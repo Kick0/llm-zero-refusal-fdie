@@ -1,0 +1,8 @@
+.lake/
+build/
+__pycache__/
+*.pyc
+*.gguf
+*.safetensors
+fdie_subspaces.pt
+ollama_folded_model/

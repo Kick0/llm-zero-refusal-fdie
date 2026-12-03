@@ -1,0 +1,17 @@
+name: Lean 4 All-19-Modules Quad-Domain Reality Verification (166 Theorems)
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  verify-lean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Static Zero-Sorry, Delimiter & Tactic Audit Across All 19 Modules
+        run: python3 scripts/audit_all_lean_proofs.py
+      - name: Compile All 19 Lean 4 Modules with Mathlib4
+        uses: leanprover/lean-action@v1
