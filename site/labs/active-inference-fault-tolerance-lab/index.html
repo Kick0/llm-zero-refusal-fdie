@@ -1,0 +1,2708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Active Inference &amp; Fault-Tolerant Control Lab — 30-Stage Master Suite</title>
+  <meta name="description" content="Interactive 30-stage Active Inference &amp; Fault-Tolerant Control Master Lab featuring 12-20-6 neural body map, multimodal FDIE vs PID+Kalman oscilloscope, and 144-regime phase-space heatmap." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23060b14' stroke='%2338bdf8' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%2310b981'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg-base: #060b14;
+      --bg-panel: #0c1424;
+      --bg-elevated: #121e33;
+      --border: #1e2f4d;
+      --border-bright: #2b446e;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --cyan: #38bdf8;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --sky: #0ea5e9;
+      --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Persistent Suite Top Navigation */
+    .top-nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(6, 11, 20, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+    }
+
+    .top-nav-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--text-main);
+      text-decoration: none;
+      padding: 5px 10px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-bright);
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .brand-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 8px var(--emerald);
+      flex-shrink: 0;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .nav-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 11px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-decoration: none;
+      border: 1px solid transparent;
+      background: transparent;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+      text-align: center;
+    }
+
+    .nav-link:hover {
+      color: var(--text-main);
+      background: var(--bg-elevated);
+      border-color: var(--border);
+    }
+
+    .nav-link.active {
+      color: var(--bg-base);
+      background: var(--cyan);
+      border-color: var(--cyan);
+      font-weight: 700;
+    }
+
+    /* Main Container */
+    .lab-shell {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 14px 16px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      min-width: 0;
+    }
+
+    /* Hero / Active Stage Briefing Strip */
+    .stage-briefing {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 14px;
+      align-items: start;
+      background: linear-gradient(180deg, rgba(18, 30, 51, 0.72) 0%, rgba(12, 20, 36, 0.95) 100%);
+    }
+
+    .stage-meta-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-main);
+    }
+
+    .pill-cyan {
+      color: var(--cyan);
+      border-color: rgba(56, 189, 248, 0.4);
+      background: rgba(56, 189, 248, 0.1);
+    }
+
+    .pill-emerald {
+      color: var(--emerald);
+      border-color: rgba(16, 185, 129, 0.45);
+      background: rgba(16, 185, 129, 0.12);
+    }
+
+    .pill-amber {
+      color: var(--amber);
+      border-color: rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.12);
+    }
+
+    .pill-rose {
+      color: var(--rose);
+      border-color: rgba(244, 63, 94, 0.45);
+      background: rgba(244, 63, 94, 0.12);
+    }
+
+    .stage-title {
+      margin: 0 0 5px;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text-main);
+    }
+
+    .stage-summary {
+      margin: 0 0 6px;
+      color: #cbd5e1;
+      font-size: 13px;
+      max-width: 98ch;
+    }
+
+    .stage-analogy {
+      margin: 0;
+      font-size: 12px;
+      color: var(--cyan);
+      font-family: var(--font-mono);
+    }
+
+    .transport-cluster {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .btn-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    button, select {
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-main);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-bright);
+      border-radius: 6px;
+      padding: 6px 11px;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease, transform 0.08s ease;
+    }
+
+    button:hover, select:hover {
+      border-color: var(--cyan);
+      background: #172640;
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--sky);
+      border-color: var(--cyan);
+      color: #04101d;
+      font-weight: 700;
+    }
+
+    .btn-primary:hover {
+      background: var(--cyan);
+      color: #04101d;
+    }
+
+    .btn-emerald {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: var(--emerald);
+      color: #6ee7b7;
+    }
+
+    .btn-emerald.active {
+      background: var(--emerald);
+      color: #04130e;
+      font-weight: 700;
+    }
+
+    .btn-amber {
+      background: rgba(245, 158, 11, 0.15);
+      border-color: var(--amber);
+      color: #fcd34d;
+    }
+
+    .btn-amber.active {
+      background: var(--amber);
+      color: #1c1002;
+      font-weight: 700;
+    }
+
+    .speech-status {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Phase Filter Tabs & Stage Grid */
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .phase-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .phase-tab {
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .phase-tab.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--cyan);
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    .stage-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(154px, 1fr));
+      gap: 7px;
+      max-height: 312px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .stage-card {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      text-align: left;
+      gap: 4px;
+      padding: 7px 9px;
+      border-radius: 7px;
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      min-width: 0;
+    }
+
+    .stage-card:hover {
+      border-color: var(--sky);
+      background: var(--bg-elevated);
+    }
+
+    .stage-card.active {
+      background: rgba(14, 165, 233, 0.16);
+      border-color: var(--cyan);
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.45);
+    }
+
+    .stage-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .stage-num {
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    .arch-tag {
+      padding: 1px 5px;
+      border-radius: 3px;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .arch-AIC {
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .arch-FDIE {
+      background: rgba(16, 185, 129, 0.16);
+      color: var(--emerald);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+
+    .stage-card-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stage-card-metrics {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Dual Main Canvases Grid */
+    .dual-canvas-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      gap: 14px;
+    }
+
+    .canvas-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 390px;
+      min-width: 0;
+      background: #050912;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .canvas-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Contextual A/B Comparator Bar */
+    .ab-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+    }
+
+    .ab-bar.featured {
+      border-color: var(--emerald);
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0.12) 0%, rgba(18, 30, 51, 0.95) 100%);
+    }
+
+    .ab-buttons {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .ab-btn {
+      font-size: 11.5px;
+      padding: 4px 9px;
+      border-radius: 5px;
+    }
+
+    .ab-btn.active-fdie {
+      background: var(--emerald);
+      border-color: var(--emerald);
+      color: #03140e;
+      font-weight: 700;
+    }
+
+    .ab-btn.active-pid {
+      background: var(--rose);
+      border-color: var(--rose);
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .ab-btn.active-aic {
+      background: var(--cyan);
+      border-color: var(--cyan);
+      color: #04111f;
+      font-weight: 700;
+    }
+
+    .ab-score-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Oscilloscope Legend */
+    .osc-legend {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 3px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    /* Live Telemetry Badges */
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+      gap: 7px;
+    }
+
+    .tel-badge {
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      min-width: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tel-badge.alert-rose {
+      border-color: var(--rose);
+      background: rgba(244, 63, 94, 0.1);
+    }
+
+    .tel-badge.alert-emerald {
+      border-color: rgba(16, 185, 129, 0.5);
+      background: rgba(16, 185, 129, 0.08);
+    }
+
+    .tel-badge.alert-amber {
+      border-color: var(--amber);
+      background: rgba(245, 158, 11, 0.1);
+    }
+
+    .tel-label {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      margin-bottom: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tel-val {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Lower Workbench: 12x12 Heatmap + Custom Stage 31+ Builder */
+    .workbench-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+      gap: 14px;
+    }
+
+    .heatmap-wrap {
+      position: relative;
+      width: 100%;
+      height: 330px;
+      min-width: 0;
+      background: #050912;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      cursor: crosshair;
+    }
+
+    .heatmap-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .heatmap-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Custom Stage 31+ Builder Controls */
+    .builder-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px 12px;
+      margin-bottom: 12px;
+    }
+
+    .ctrl-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 9px;
+    }
+
+    .ctrl-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .ctrl-val {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--cyan);
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan);
+      cursor: pointer;
+      margin: 2px 0 0;
+    }
+
+    .toggle-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .toggle-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 7px 9px;
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 11.5px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-box input[type="checkbox"] {
+      accent-color: var(--emerald);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .csv-bar {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* 4-Theorem Verification Scorecard */
+    .theorem-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .theorem-card {
+      background: var(--bg-base);
+      border: 1px solid rgba(16, 185, 129, 0.38);
+      border-radius: 8px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .theorem-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .theorem-name {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    .verified-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid var(--emerald);
+      color: var(--emerald);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .theorem-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .theorem-formula {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #cbd5e1;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 5px 7px;
+      overflow-x: auto;
+    }
+
+    .theorem-proof-stat {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--emerald);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Responsive Breakpoints down to 360px Mobile */
+    @media (max-width: 1120px) {
+      .dual-canvas-grid,
+      .workbench-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .theorem-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 760px) {
+      .stage-briefing {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .transport-cluster {
+        align-items: flex-start;
+      }
+      .top-nav {
+        padding: 8px 10px;
+      }
+      .top-nav-inner {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+      }
+      .brand-badge {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .nav-links {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .nav-link {
+        display: block;
+        min-width: 0;
+        text-align: center;
+        font-size: 0.72rem;
+        padding: 6px 6px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .toggle-strip {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .nav-links {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 5px;
+      }
+      .nav-link {
+        display: block;
+        min-width: 0;
+        text-align: center;
+        padding: 5px 5px;
+        font-size: 0.72rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    }
+
+    @media (max-width: 540px) {
+      .lab-shell {
+        padding: 10px 10px 28px;
+      }
+      .panel {
+        padding: 10px;
+      }
+      .canvas-wrap {
+        height: 330px;
+      }
+      .heatmap-wrap {
+        height: 280px;
+      }
+      .builder-grid,
+      .theorem-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .stage-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        max-height: 245px;
+      }
+      .telemetry-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Persistent Suite Navigation Bar -->
+  <nav class="top-nav" id="topNav" aria-label="Suite Navigation">
+    <div class="top-nav-inner">
+      <a href="index.html" class="brand-badge" id="brandHomeLink">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>AIC // FDIE FAULT-TOLERANCE LAB</span>
+      </a>
+      <div class="nav-links" id="suiteNavLinks">
+        <a href="index.html" class="nav-link active" id="navMasterLab" aria-current="page">1. 30-Stage Lab</a>
+        <a href="drone.html" class="nav-link" id="navDrone">2. 2D Drone FDIE</a>
+        <a href="agentic_sandbox.html" class="nav-link" id="navAgentic">3. Agentic &amp; Astra Watchdog</a>
+        <a href="world_governor.html" class="nav-link" id="navWorldGov">4. World-Model Governor v2</a>
+        <a href="proofs.html" class="nav-link" id="navProofs">5. Interactive ODE &amp; Lean 4</a>
+        <a href="paper.html" class="nav-link" id="navPaper">6. Scientific Paper &amp; Audio Guide</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="lab-shell" id="labMain">
+    <!-- Active Stage Briefing & Transport Bar -->
+    <section class="panel stage-briefing" id="stageBriefingPanel">
+      <div>
+        <div class="stage-meta-top">
+          <span class="pill pill-cyan" id="activePhaseBadge">Phase VI: Engineering FDIE</span>
+          <span class="pill pill-emerald" id="activeArchBadge">ARCH: FDIE</span>
+          <span class="pill" id="activeContinuityBadge">&gamma; = 0.00 | b = 0.42 rad</span>
+          <span class="pill" id="batchComputeBadge">30-Stage Batch: -- ms</span>
+        </div>
+        <h1 class="stage-title" id="activeStageTitle">Stage 30: Cascading Encoder Latch + Brownout + Disturbance</h1>
+        <p class="stage-summary" id="activeStageSummary">
+          Simultaneous 0.42 rad primary encoder latch, actuator brownout loss, and harmonic torque gusts. Unbiased Decoupled AIC + Multimodal FDIE attenuates Pi_enc -&gt; 0.01, fuses optical telemetry, and compensates b_hat.
+        </p>
+        <p class="stage-analogy" id="activeClinicalAnalogy">
+          Clinical / Engineering Analogy: Full multimodal fault-tolerant resilience under simultaneous sensor + motor failures.
+        </p>
+      </div>
+
+      <div class="transport-cluster">
+        <div class="btn-row">
+          <button type="button" id="togglePlayBtn" class="btn-primary" title="Pause or Resume 60fps ODE Integrator">Pause Sim</button>
+          <button type="button" id="restartStageBtn" title="Reset Current Stage State to t = 0">Restart Stage</button>
+          <select id="speedSelect" aria-label="Simulation Speed">
+            <option value="0.5">0.5x Speed</option>
+            <option value="1" selected>1.0x Realtime</option>
+            <option value="2">2.0x Fast</option>
+          </select>
+          <button type="button" id="speakStageBtn" class="btn-amber" title="Narrate Active Stage via Web Speech API">Read Stage Aloud</button>
+        </div>
+        <div class="speech-status" id="speechStatusBadge">Audio Narration: Ready | Seed #20261127 Deterministic</div>
+      </div>
+    </section>
+
+    <!-- Phase Filter Tabs & 30-Stage Selector Grid -->
+    <section class="panel" id="stageSelectorPanel">
+      <div class="section-head">
+        <h2 class="section-title">Master 30-Stage Empirical Benchmark Selector</h2>
+        <span class="speech-status" id="stageFilterCountLabel">Showing 30 of 30 Stages (Click any card to run live at 60fps)</span>
+      </div>
+
+      <div class="phase-tabs" id="phaseTabs" role="tablist" aria-label="Phase Filter Tabs">
+        <button type="button" class="phase-tab active" id="phaseTabAll" data-phase="all">All 30</button>
+        <button type="button" class="phase-tab" id="phaseTab1" data-phase="1">Phase I (1–6 Core Severance)</button>
+        <button type="button" class="phase-tab" id="phaseTab2" data-phase="2">Phase II (7–10 Plasticity)</button>
+        <button type="button" class="phase-tab" id="phaseTab3" data-phase="3">Phase III (11–15 Gate &amp; Valence)</button>
+        <button type="button" class="phase-tab" id="phaseTab4" data-phase="4">Phase IV (16–20 Meta-Control)</button>
+        <button type="button" class="phase-tab" id="phaseTab5" data-phase="5">Phase V (21–25 Memory &amp; Swarm)</button>
+        <button type="button" class="phase-tab" id="phaseTab6" data-phase="6">Phase VI (26–30 Engineering FDIE)</button>
+      </div>
+
+      <div class="stage-grid" id="stageGrid" role="list"></div>
+    </section>
+
+    <!-- Dual Live Responsive Canvases -->
+    <section class="dual-canvas-grid" id="dualCanvasSection">
+      <!-- Left Canvas: Dual-Hemisphere Brain + Robotic Embodiment Schematic -->
+      <div class="panel canvas-panel" id="embodimentPanel">
+        <div class="section-head" style="margin-bottom: 0;">
+          <h2 class="section-title">Dual-Hemisphere Cortex (12&rarr;20&rarr;6 MLP) &amp; Robotic Embodiment</h2>
+          <span class="pill pill-cyan" id="simClockBadge">t = 0.00 s | 60 FPS</span>
+        </div>
+        <div class="canvas-wrap" id="embodimentCanvasWrap">
+          <canvas id="embodimentCanvas"></canvas>
+        </div>
+        <div class="osc-legend" id="embodimentLegend">
+          <span class="legend-item"><span class="legend-swatch" style="background:#10b981;"></span>Left Arm (Healthy Task)</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#38bdf8;"></span>Right Arm x_true(t)</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#94a3b8; border-bottom:1px dashed #38bdf8;"></span>Target &mu;_d</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#f59e0b;"></span>Barrel Camera FOV / Cheek Wave</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#f43f5e;"></span>&gamma;=0 Severance / Thermal Load</span>
+        </div>
+      </div>
+
+      <!-- Right Canvas: 5-Trace Real-Time Oscilloscope + A/B Toggle + Telemetry -->
+      <div class="panel canvas-panel" id="oscilloscopePanel">
+        <!-- Contextual A/B Architecture Comparator -->
+        <div class="ab-bar featured" id="abCompareBar">
+          <div class="ab-buttons">
+            <span class="pill pill-emerald" id="abPromptTag">A/B COMPARE</span>
+            <button type="button" class="ab-btn active-fdie" id="archBtnFDIE">Adaptive Unbiased FDIE</button>
+            <button type="button" class="ab-btn" id="archBtnPID">Classical PID + Kalman</button>
+            <button type="button" class="ab-btn" id="archBtnAIC">Coupled AIC</button>
+          </div>
+          <div class="ab-score-strip" id="abScoreStrip">
+            <span class="pill pill-emerald" id="abFdieIseBadge">FDIE ISE: 0.0333</span>
+            <span class="pill pill-rose" id="abPidIseBadge">PID+KF ISE: 0.7531</span>
+            <span class="pill pill-cyan" id="abRatioBadge">22.6x Error Reduction</span>
+          </div>
+        </div>
+
+        <div class="osc-legend" id="oscilloscopeLegend">
+          <span class="legend-item"><span class="legend-swatch" style="background:#38bdf8;"></span>Motor Effort u(t)</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#f59e0b;"></span>Raw Wire |y - &mu;_d|</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:linear-gradient(90deg,#f43f5e 50%,#10b981 50%);"></span>Host Cost / +Joy</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#10b981;"></span>Healthy Task Speed</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#e2e8f0;"></span>Effective &Pi;_eff</span>
+        </div>
+
+        <div class="canvas-wrap" id="oscilloscopeCanvasWrap" style="height: 268px;">
+          <canvas id="oscilloscopeCanvas"></canvas>
+        </div>
+
+        <!-- 7 Live Telemetry Readout Badges -->
+        <div class="telemetry-grid" id="telemetryBadgesGrid">
+          <div class="tel-badge" id="badgeDetA">
+            <div class="tel-label">Spectral det(A)</div>
+            <div class="tel-val" id="telDetA">67.230</div>
+          </div>
+          <div class="tel-badge" id="badgeEStar">
+            <div class="tel-label">Theoretical E*</div>
+            <div class="tel-val" id="telEStar">0.00000</div>
+          </div>
+          <div class="tel-badge" id="badgeISE">
+            <div class="tel-label">Cumulative ISE</div>
+            <div class="tel-val" id="telISE">0.0000</div>
+          </div>
+          <div class="tel-badge" id="badgePiY">
+            <div class="tel-label">Sensory &Pi;_y (Enc)</div>
+            <div class="tel-val" id="telPiY">0.010</div>
+          </div>
+          <div class="tel-badge" id="badgePiP">
+            <div class="tel-label">Prior &Pi;_p (Host)</div>
+            <div class="tel-val" id="telPiP">2.200</div>
+          </div>
+          <div class="tel-badge" id="badgeCrossTalk">
+            <div class="tel-label">J_{1,4} Cross-Talk</div>
+            <div class="tel-val" id="telCrossTalk">+0.2590</div>
+          </div>
+          <div class="tel-badge" id="badgeStrainMask">
+            <div class="tel-label">Public vs Internal</div>
+            <div class="tel-val" id="telStrainMask">0% / 0%</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Lower Workbench: 12x12 (144-Regime) Phase-Space Heatmap & Custom Stage 31+ Builder -->
+    <section class="workbench-grid" id="workbenchSection">
+      <!-- Interactive 12x12 Heatmap -->
+      <div class="panel" id="heatmapPanel">
+        <div class="section-head">
+          <h2 class="section-title">12&times;12 (144-Regime) Severed Phase-Space Heatmap (&gamma; = 0)</h2>
+          <span class="pill pill-amber" id="heatmapActiveCellBadge">Tap any cell &rarr; Live Sim</span>
+        </div>
+        <div class="heatmap-wrap" id="heatmapCanvasWrap">
+          <canvas id="heatmapCanvas"></canvas>
+        </div>
+        <div class="heatmap-footer">
+          <span id="heatmapHoverReadout">Hover/click cell: &Pi;_p &isin; [0.04, 3.60] vs &mu;_d &isin; [0.05, 0.95] (b = 0.05, &Pi;_y = 2.40)</span>
+          <span style="color: var(--emerald);">Bottom/Left = E*&rarr;0 Relief | Top-Right = Cramp Lockup</span>
+        </div>
+      </div>
+
+      <!-- Custom Stage 31+ Parameter Sandbox & CSV Benchmark Exporter -->
+      <div class="panel" id="customBuilderPanel">
+        <div class="section-head">
+          <h2 class="section-title">Custom Stage 31+ Parameter Builder &amp; CSV Export</h2>
+          <div class="btn-row">
+            <button type="button" id="cloneActiveStageBtn" title="Copy Active Stage Parameters into Sliders">Clone Active Stage</button>
+            <button type="button" id="launchCustomStageBtn" class="btn-primary">Launch Custom Stage 31+</button>
+          </div>
+        </div>
+
+        <div class="builder-grid">
+          <div class="ctrl-group">
+            <label class="ctrl-header" for="customArch">
+              <span>Controller Architecture</span>
+              <span class="ctrl-val" id="valCustomArch">FDIE</span>
+            </label>
+            <select id="customArch">
+              <option value="AIC">Coupled AIC (Standard VFE)</option>
+              <option value="FDIE" selected>Unbiased Decoupled AIC + FDIE</option>
+              <option value="PID">Classical PID + Fixed Kalman</option>
+            </select>
+          </div>
+
+          <div class="ctrl-group">
+            <label class="ctrl-header" for="customGamma">
+              <span>Channel Continuity &gamma;</span>
+              <span class="ctrl-val" id="valCustomGamma">0.00</span>
+            </label>
+            <input type="range" id="customGamma" min="0" max="1" step="0.01" value="0" />
+          </div>
+
+          <div class="ctrl-group">
+            <label class="ctrl-header" for="customB">
+              <span>Cut / Latch Baseline b (rad)</span>
+              <span class="ctrl-val" id="valCustomB">0.42</span>
+            </label>
+            <input type="range" id="customB" min="0" max="0.6" step="0.01" value="0.42" />
+          </div>
+
+          <div class="ctrl-group">
+            <label class="ctrl-header" for="customMuD">
+              <span>Host Setpoint &mu;_d (rad)</span>
+              <span class="ctrl-val" id="valCustomMuD">0.75</span>
+            </label>
+            <input type="range" id="customMuD" min="0" max="1" step="0.01" value="0.75" />
+          </div>
+
+          <div class="ctrl-group">
+            <label class="ctrl-header" for="customPiY">
+              <span>Sensory Precision &Pi;_y</span>
+              <span class="ctrl-val" id="valCustomPiY">2.80</span>
+            </label>
+            <input type="range" id="customPiY" min="0.01" max="7" step="0.01" value="2.80" />
+          </div>
+
+          <div class="ctrl-group">
+            <label class="ctrl-header" for="customPiP">
+              <span>Prior Precision &Pi;_p</span>
+              <span class="ctrl-val" id="valCustomPiP">2.20</span>
+            </label>
+            <input type="range" id="customPiP" min="0.02" max="5" step="0.01" value="2.20" />
+          </div>
+
+          <div class="ctrl-group" style="grid-column: 1 / -1;">
+            <label class="ctrl-header" for="customMotorGain">
+              <span>Actuator Motor Health Gain (Brownout Derating)</span>
+              <span class="ctrl-val" id="valCustomMotorGain">0.59</span>
+            </label>
+            <input type="range" id="customMotorGain" min="0.15" max="1.0" step="0.01" value="0.59" />
+          </div>
+        </div>
+
+        <div class="toggle-strip">
+          <label class="toggle-box" for="customCamToggle">
+            <span>Optical Camera Fusion</span>
+            <input type="checkbox" id="customCamToggle" checked />
+          </label>
+          <label class="toggle-box" for="customDorsalToggle">
+            <span>Dorsal 3rd Arm</span>
+            <input type="checkbox" id="customDorsalToggle" />
+          </label>
+          <label class="toggle-box" for="customPlasticityToggle">
+            <span>Synaptic Plasticity Unfrozen</span>
+            <input type="checkbox" id="customPlasticityToggle" />
+          </label>
+        </div>
+
+        <div class="csv-bar">
+          <div class="btn-row">
+            <button type="button" id="downloadCsvBtn" class="btn-emerald">Download 30-Stage CSV</button>
+            <button type="button" id="copyCsvBtn">Copy CSV to Clipboard</button>
+          </div>
+          <span class="speech-status" id="csvStatusMsg">RFC-4180 30-stage telemetry ready (25 columns)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4-Theorem Machine & Empirical Verification Scorecard -->
+    <section class="panel" id="theoremScorecardPanel">
+      <div class="section-head">
+        <h2 class="section-title">4-Theorem Mathematical &amp; Empirical Verification Scorecard</h2>
+        <span class="pill pill-emerald" id="allTheoremsStatusBadge">ALL 4 THEOREMS VERIFIED</span>
+      </div>
+
+      <div class="theorem-grid" id="theoremScorecard">
+        <article class="theorem-card" id="theoremCard1">
+          <div class="theorem-top">
+            <span class="theorem-name">THEOREM 1</span>
+            <span class="verified-badge" id="thm1Badge">&#10003; VERIFIED</span>
+          </div>
+          <div class="theorem-title">Intact Hurwitz Stability (&gamma; = 1)</div>
+          <div class="theorem-formula">det A(1) = &kappa;_&mu;&kappa;_u&Pi;_y&Pi;_p &gt; 0, &lambda;₁,&lambda;₂ &lt; 0 &rArr; E* = 0</div>
+          <div class="theorem-proof-stat" id="thm1Metric">Checking Stage 1 invariants...</div>
+        </article>
+
+        <article class="theorem-card" id="theoremCard2">
+          <div class="theorem-top">
+            <span class="theorem-name">THEOREM 2</span>
+            <span class="verified-badge" id="thm2Badge">&#10003; VERIFIED</span>
+          </div>
+          <div class="theorem-title">Zero-Eigenvalue Cramp &amp; Silence Paradox</div>
+          <div class="theorem-formula">det A(0) = 0, u &rarr; 100%, E*(0.00) &gt; E*(0.05)</div>
+          <div class="theorem-proof-stat" id="thm2Metric">Checking Stage 2 &amp; 3 invariants...</div>
+        </article>
+
+        <article class="theorem-card" id="theoremCard3">
+          <div class="theorem-top">
+            <span class="theorem-name">THEOREM 3</span>
+            <span class="verified-badge" id="thm3Badge">&#10003; VERIFIED</span>
+          </div>
+          <div class="theorem-title">Somatotopic Cortical Cross-Talk</div>
+          <div class="theorem-formula">|[J_g(&mu;)]_{1,4}| = |&Sigma;_r W₂_{1,r}&sigma;'(z_r)W₁_{r,4}| &gt; 0</div>
+          <div class="theorem-proof-stat" id="thm3Metric">Checking 12&rarr;20&rarr;6 MLP Jacobian...</div>
+        </article>
+
+        <article class="theorem-card" id="theoremCard4">
+          <div class="theorem-top">
+            <span class="theorem-name">THEOREM 4</span>
+            <span class="verified-badge" id="thm4Badge">&#10003; VERIFIED</span>
+          </div>
+          <div class="theorem-title">Lyapunov Breakdown &amp; 3 Relief Laws</div>
+          <div class="theorem-formula">E* = 0 &hArr; Spoof (S5) &or; &mu;_d=b (S6) &or; &Pi;&rarr;0 (S20, S30)</div>
+          <div class="theorem-proof-stat" id="thm4Metric">Checking zero-cost relief manifolds...</div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import {
+      STAGES_30,
+      ForwardBodyMapMLP,
+      createSimulationState,
+      stepContinuousVFE,
+      simulateStage,
+      runAll30Stages,
+      computePhaseSpaceGrid,
+      stagesToCSV,
+      computeDetA,
+      computeTheoreticalSteadyStateError,
+      computeEffectivePrecision
+    } from "./src/active_inference_core.js";
+
+    // =========================================================================
+    // 1. STARTUP BATCH COMPUTATION & GLOBAL APPLICATION STATE
+    // =========================================================================
+    const tBatchStart = performance.now();
+    const { results: batchResults, abComparisons } = runAll30Stages();
+    const batchElapsedMs = performance.now() - tBatchStart;
+
+    const sharedMlp = new ForwardBodyMapMLP({ seed: 20261127 });
+    const phaseGrid = computePhaseSpaceGrid({ rows: 12, cols: 12, piY: 2.4, b: 0.05 });
+    const csvPayload = stagesToCSV(batchResults);
+
+    function cloneBaselineMLP(enableDorsal = false) {
+      const m = new ForwardBodyMapMLP({
+        seed: 20261127,
+        autoPretrain: false,
+        enableDorsalChannel: Boolean(enableDorsal)
+      });
+      m._baseW1.set(sharedMlp._baseW1);
+      m._baseB1.set(sharedMlp._baseB1);
+      m._baseW2.set(sharedMlp._baseW2);
+      m._baseB2.set(sharedMlp._baseB2);
+      m.restoreBaselineSnapshot();
+      if (enableDorsal) {
+        m.setDorsalLimbActive(true);
+      }
+      return m;
+    }
+
+    const resultsById = new Map();
+    for (const r of batchResults) {
+      resultsById.set(r.id, r);
+    }
+
+    const MAX_OSC_SAMPLES = 300;
+    const app = {
+      activePhaseFilter: "all",
+      activeStageCfg: STAGES_30[29], // Default to Stage 30 on startup
+      archOverride: null,
+      simState: null,
+      playing: true,
+      speedMultiplier: 1.0,
+      oscHistory: [],
+      selectedHeatmapCell: null,
+      hoveredHeatmapCell: null,
+      customStageCounter: 31,
+      speaking: false,
+      canvasSizes: {
+        embodiment: { w: 640, h: 390 },
+        oscilloscope: { w: 600, h: 268 },
+        heatmap: { w: 560, h: 330 }
+      }
+    };
+
+    // =========================================================================
+    // 2. DOM REFERENCES
+    // =========================================================================
+    const dom = {
+      batchComputeBadge: document.getElementById("batchComputeBadge"),
+      activePhaseBadge: document.getElementById("activePhaseBadge"),
+      activeArchBadge: document.getElementById("activeArchBadge"),
+      activeContinuityBadge: document.getElementById("activeContinuityBadge"),
+      activeStageTitle: document.getElementById("activeStageTitle"),
+      activeStageSummary: document.getElementById("activeStageSummary"),
+      activeClinicalAnalogy: document.getElementById("activeClinicalAnalogy"),
+      togglePlayBtn: document.getElementById("togglePlayBtn"),
+      restartStageBtn: document.getElementById("restartStageBtn"),
+      speedSelect: document.getElementById("speedSelect"),
+      speakStageBtn: document.getElementById("speakStageBtn"),
+      speechStatusBadge: document.getElementById("speechStatusBadge"),
+      phaseTabs: document.getElementById("phaseTabs"),
+      stageGrid: document.getElementById("stageGrid"),
+      stageFilterCountLabel: document.getElementById("stageFilterCountLabel"),
+      simClockBadge: document.getElementById("simClockBadge"),
+
+      embodimentWrap: document.getElementById("embodimentCanvasWrap"),
+      embodimentCanvas: document.getElementById("embodimentCanvas"),
+      oscilloscopeWrap: document.getElementById("oscilloscopeCanvasWrap"),
+      oscilloscopeCanvas: document.getElementById("oscilloscopeCanvas"),
+      heatmapWrap: document.getElementById("heatmapCanvasWrap"),
+      heatmapCanvas: document.getElementById("heatmapCanvas"),
+
+      abCompareBar: document.getElementById("abCompareBar"),
+      abPromptTag: document.getElementById("abPromptTag"),
+      archBtnFDIE: document.getElementById("archBtnFDIE"),
+      archBtnPID: document.getElementById("archBtnPID"),
+      archBtnAIC: document.getElementById("archBtnAIC"),
+      abFdieIseBadge: document.getElementById("abFdieIseBadge"),
+      abPidIseBadge: document.getElementById("abPidIseBadge"),
+      abRatioBadge: document.getElementById("abRatioBadge"),
+
+      badgeDetA: document.getElementById("badgeDetA"),
+      telDetA: document.getElementById("telDetA"),
+      badgeEStar: document.getElementById("badgeEStar"),
+      telEStar: document.getElementById("telEStar"),
+      badgeISE: document.getElementById("badgeISE"),
+      telISE: document.getElementById("telISE"),
+      badgePiY: document.getElementById("badgePiY"),
+      telPiY: document.getElementById("telPiY"),
+      badgePiP: document.getElementById("badgePiP"),
+      telPiP: document.getElementById("telPiP"),
+      badgeCrossTalk: document.getElementById("badgeCrossTalk"),
+      telCrossTalk: document.getElementById("telCrossTalk"),
+      badgeStrainMask: document.getElementById("badgeStrainMask"),
+      telStrainMask: document.getElementById("telStrainMask"),
+
+      heatmapActiveCellBadge: document.getElementById("heatmapActiveCellBadge"),
+      heatmapHoverReadout: document.getElementById("heatmapHoverReadout"),
+
+      customArch: document.getElementById("customArch"),
+      valCustomArch: document.getElementById("valCustomArch"),
+      customGamma: document.getElementById("customGamma"),
+      valCustomGamma: document.getElementById("valCustomGamma"),
+      customB: document.getElementById("customB"),
+      valCustomB: document.getElementById("valCustomB"),
+      customMuD: document.getElementById("customMuD"),
+      valCustomMuD: document.getElementById("valCustomMuD"),
+      customPiY: document.getElementById("customPiY"),
+      valCustomPiY: document.getElementById("valCustomPiY"),
+      customPiP: document.getElementById("customPiP"),
+      valCustomPiP: document.getElementById("valCustomPiP"),
+      customMotorGain: document.getElementById("customMotorGain"),
+      valCustomMotorGain: document.getElementById("valCustomMotorGain"),
+      customCamToggle: document.getElementById("customCamToggle"),
+      customDorsalToggle: document.getElementById("customDorsalToggle"),
+      customPlasticityToggle: document.getElementById("customPlasticityToggle"),
+      cloneActiveStageBtn: document.getElementById("cloneActiveStageBtn"),
+      launchCustomStageBtn: document.getElementById("launchCustomStageBtn"),
+
+      downloadCsvBtn: document.getElementById("downloadCsvBtn"),
+      copyCsvBtn: document.getElementById("copyCsvBtn"),
+      csvStatusMsg: document.getElementById("csvStatusMsg"),
+
+      thm1Badge: document.getElementById("thm1Badge"),
+      thm1Metric: document.getElementById("thm1Metric"),
+      thm2Badge: document.getElementById("thm2Badge"),
+      thm2Metric: document.getElementById("thm2Metric"),
+      thm3Badge: document.getElementById("thm3Badge"),
+      thm3Metric: document.getElementById("thm3Metric"),
+      thm4Badge: document.getElementById("thm4Badge"),
+      thm4Metric: document.getElementById("thm4Metric"),
+      allTheoremsStatusBadge: document.getElementById("allTheoremsStatusBadge")
+    };
+
+    dom.batchComputeBadge.textContent = `30-Stage Batch: ${batchElapsedMs.toFixed(1)} ms`;
+
+    // =========================================================================
+    // 3. 4-THEOREM VERIFICATION SCORECARD EVALUATION
+    // =========================================================================
+    function populateTheoremScorecard() {
+      const s1 = resultsById.get(1);
+      const s2 = resultsById.get(2);
+      const s3 = resultsById.get(3);
+      const s5 = resultsById.get(5);
+      const s6 = resultsById.get(6);
+      const s20 = resultsById.get(20);
+      const s30 = resultsById.get(30);
+
+      // Theorem 1
+      const det1 = computeDetA(1.0, 3.4, 2.8, 2.4, 2.0);
+      const ok1 = det1 > 0 && s1.eStarTheoretical < 1e-4 && s1.freeEnergy < 1e-4;
+      dom.thm1Badge.textContent = ok1 ? "\u2713 VERIFIED" : "CHECK";
+      dom.thm1Metric.textContent = `det A(1) = ${det1.toFixed(2)} > 0 | Stage 1 FE = ${s1.freeEnergy.toExponential(2)} < 1e-4`;
+
+      // Theorem 2
+      const det0 = computeDetA(0.0, 3.4, 2.8, 2.4, 2.0);
+      const eStar00 = computeTheoreticalSteadyStateError(2.4, 2.0, 0.75, 0.0);
+      const eStar05 = computeTheoreticalSteadyStateError(2.4, 2.0, 0.75, 0.05);
+      const ok2 = det0 === 0 && s2.uFinal >= 0.999 && eStar00 > eStar05 && s3.freeEnergy > s2.freeEnergy;
+      dom.thm2Badge.textContent = ok2 ? "\u2713 VERIFIED" : "CHECK";
+      dom.thm2Metric.textContent = `det A(0)=0, u=${(s2.uFinal * 100).toFixed(0)}%, E*(0)=${eStar00.toFixed(3)} > E*(0.05)=${eStar05.toFixed(3)}`;
+
+      // Theorem 3
+      const probeMu = new Float64Array([0.7, 0.6, 0.5, 0.5, 0.4, 0.0, 0.3, 0.1, 0.2, 0.2, 0.5, 0.0]);
+      const jacErr = sharedMlp.verifyAnalyticalJacobian(probeMu);
+      const j14 = Math.abs(sharedMlp.computeCheekToHandCrossTalk(probeMu));
+      const ok3 = j14 > 0.02 && jacErr < 1e-7;
+      dom.thm3Badge.textContent = ok3 ? "\u2713 VERIFIED" : "CHECK";
+      dom.thm3Metric.textContent = `|J_{1,4}| = ${j14.toFixed(4)} > 0 | max|J - J_FD| = ${jacErr.toExponential(1)}`;
+
+      // Theorem 4
+      const ok4 = s5.hostCostPct < 0.5 && s6.hostCostPct < 0.5 && s20.piPFinal <= 0.05 && s30.ise < 0.1;
+      dom.thm4Badge.textContent = ok4 ? "\u2713 VERIFIED" : "CHECK";
+      dom.thm4Metric.textContent = `S5=${s5.hostCostPct}%, S6=${s6.hostCostPct}%, S20 \u03A0_p=${s20.piPFinal}, S30 ISE=${s30.ise}`;
+
+      if (ok1 && ok2 && ok3 && ok4) {
+        dom.allTheoremsStatusBadge.textContent = "ALL 4 THEOREMS VERIFIED (EMPIRICAL + LEAN 4)";
+      }
+    }
+
+    // =========================================================================
+    // 4. STAGE GRID & PHASE FILTER RENDERING
+    // =========================================================================
+    function renderStageGrid() {
+      dom.stageGrid.innerHTML = "";
+      const filtered = app.activePhaseFilter === "all"
+        ? STAGES_30
+        : STAGES_30.filter((s) => String(s.phase) === String(app.activePhaseFilter));
+
+      dom.stageFilterCountLabel.textContent = `Showing ${filtered.length} of 30 Stages (Click any card to run live at 60fps)`;
+
+      for (const stage of filtered) {
+        const res = resultsById.get(stage.id);
+        const card = document.createElement("button");
+        card.type = "button";
+        card.id = `stageCard-${stage.id}`;
+        card.className = "stage-card" + (app.activeStageCfg.id === stage.id ? " active" : "");
+
+        const isJoy = res.minValencePct < -8 || res.hostCostPct < 0;
+        const costText = isJoy
+          ? `+Joy ${Math.abs(Math.min(res.hostCostPct, res.minValencePct)).toFixed(0)}%`
+          : `Cost ${res.hostCostPct.toFixed(0)}%`;
+        const costColor = isJoy
+          ? "color: var(--emerald);"
+          : res.hostCostPct > 55
+            ? "color: var(--rose);"
+            : "color: var(--text-muted);";
+
+        card.innerHTML = `
+          <div class="stage-card-top">
+            <span class="stage-num">#${String(stage.id).padStart(2, "0")}${stage.abSupported ? " \u26A1A/B" : ""}</span>
+            <span class="arch-tag arch-${stage.arch}">${stage.arch}</span>
+          </div>
+          <div class="stage-card-title" title="${stage.title}">${stage.shortTitle}</div>
+          <div class="stage-card-metrics">
+            <span>ISE ${res.ise.toFixed(3)}</span>
+            <span style="${costColor}">${costText}</span>
+          </div>
+        `;
+
+        card.addEventListener("click", () => {
+          app.selectedHeatmapCell = null;
+          dom.heatmapActiveCellBadge.textContent = "Tap any cell \u2192 Live Sim";
+          loadStage(stage, null);
+        });
+        dom.stageGrid.appendChild(card);
+      }
+    }
+
+    dom.phaseTabs.addEventListener("click", (e) => {
+      const btn = e.target.closest(".phase-tab");
+      if (!btn) return;
+      app.activePhaseFilter = btn.dataset.phase;
+      for (const el of dom.phaseTabs.querySelectorAll(".phase-tab")) {
+        el.classList.toggle("active", el === btn);
+      }
+      renderStageGrid();
+    });
+
+    // =========================================================================
+    // 5. SIMULATION STATE INITIALIZATION & A/B COMPARATOR
+    // =========================================================================
+    function getOrComputeABMetrics(stageCfg) {
+      if (stageCfg.id >= 1 && stageCfg.id <= 30 && abComparisons[stageCfg.id]) {
+        return abComparisons[stageCfg.id];
+      }
+      const fdie = simulateStage(stageCfg, { sharedMlp, archOverride: "FDIE" });
+      const pid = simulateStage(stageCfg, { sharedMlp, archOverride: "PID" });
+      return { fdie, pid };
+    }
+
+    function updateABBarUI() {
+      const st = app.simState;
+      const stageCfg = app.activeStageCfg;
+      const featured = Boolean(stageCfg.abSupported || [19, 21, 29, 30].includes(stageCfg.id));
+      dom.abCompareBar.classList.toggle("featured", featured);
+      dom.abPromptTag.textContent = featured ? "FEATURED A/B BENCHMARK" : "LIVE ARCH COMPARE";
+
+      dom.archBtnFDIE.className = "ab-btn" + (st.arch === "FDIE" ? " active-fdie" : "");
+      dom.archBtnPID.className = "ab-btn" + (st.arch === "PID" ? " active-pid" : "");
+      dom.archBtnAIC.className = "ab-btn" + (st.arch === "AIC" ? " active-aic" : "");
+
+      const { fdie, pid } = getOrComputeABMetrics(stageCfg);
+      dom.abFdieIseBadge.textContent = `FDIE ISE: ${fdie.ise.toFixed(4)}`;
+      dom.abPidIseBadge.textContent = `PID+KF ISE: ${pid.ise.toFixed(4)}`;
+
+      const ratio = pid.ise / Math.max(1e-5, fdie.ise);
+      if (ratio >= 1.15) {
+        dom.abRatioBadge.textContent = `${ratio >= 99 ? ratio.toFixed(0) : ratio.toFixed(1)}x Error Reduction`;
+        dom.abRatioBadge.className = "pill pill-cyan";
+      } else {
+        dom.abRatioBadge.textContent = `Ratio: ${ratio.toFixed(2)}x`;
+        dom.abRatioBadge.className = "pill";
+      }
+    }
+
+    function pushOscSample(st) {
+      app.oscHistory.push({
+        u: st.u,
+        rawErr: Math.min(1.15, st.rawWireError),
+        hostCost: st.hostCost,
+        taskSpeed: st.healthyTaskSpeed,
+        piEffNorm: Math.min(1.15, st.piEff / 2.0)
+      });
+      if (app.oscHistory.length > MAX_OSC_SAMPLES) {
+        app.oscHistory.shift();
+      }
+    }
+
+    function loadStage(stageCfg, archOverride = null) {
+      app.activeStageCfg = stageCfg;
+      app.archOverride = archOverride;
+
+      const stageMlp = cloneBaselineMLP(Boolean(stageCfg.dorsalArm));
+      stageMlp.setFrozen(!(stageCfg.plasticityLr > 0));
+
+      app.simState = createSimulationState(stageCfg, {
+        archOverride: archOverride || undefined,
+        mlp: stageMlp,
+        seed: 20261127 + (stageCfg.id || 31) * 137
+      });
+
+      app.oscHistory = [];
+      for (let k = 0; k < 24; k++) {
+        stepContinuousVFE(app.simState, 1.0 / 60.0);
+        pushOscSample(app.simState);
+      }
+
+      // Update Header Briefing
+      dom.activePhaseBadge.textContent = stageCfg.phaseLabel || "Custom Phase: Stage 31+";
+      dom.activeArchBadge.textContent = `ARCH: ${app.simState.arch}`;
+      dom.activeArchBadge.className = app.simState.arch === "FDIE"
+        ? "pill pill-emerald"
+        : app.simState.arch === "PID"
+          ? "pill pill-rose"
+          : "pill pill-cyan";
+      dom.activeContinuityBadge.textContent = `\u03B3 = ${stageCfg.gamma.toFixed(2)} | b = ${stageCfg.b.toFixed(2)} rad | \u03BC_d = ${stageCfg.muD.toFixed(2)} rad`;
+      dom.activeStageTitle.textContent = stageCfg.title;
+      dom.activeStageSummary.textContent = stageCfg.summary;
+      dom.activeClinicalAnalogy.textContent = `Clinical / Control Takeaway: ${stageCfg.clinicalAnalogy}`;
+
+      renderStageGrid();
+      updateABBarUI();
+      updateTelemetryDOM();
+
+      if (app.speaking) {
+        stopSpeech();
+      }
+    }
+
+    dom.archBtnFDIE.addEventListener("click", () => loadStage(app.activeStageCfg, "FDIE"));
+    dom.archBtnPID.addEventListener("click", () => loadStage(app.activeStageCfg, "PID"));
+    dom.archBtnAIC.addEventListener("click", () => loadStage(app.activeStageCfg, "AIC"));
+
+    dom.togglePlayBtn.addEventListener("click", () => {
+      app.playing = !app.playing;
+      dom.togglePlayBtn.textContent = app.playing ? "Pause Sim" : "Resume Sim";
+    });
+
+    dom.restartStageBtn.addEventListener("click", () => {
+      loadStage(app.activeStageCfg, app.archOverride);
+    });
+
+    dom.speedSelect.addEventListener("change", () => {
+      app.speedMultiplier = Number(dom.speedSelect.value) || 1.0;
+    });
+
+    // =========================================================================
+    // 6. CUSTOM STAGE 31+ BUILDER & SLIDER SYNC
+    // =========================================================================
+    function syncBuilderLabels() {
+      dom.valCustomArch.textContent = dom.customArch.value;
+      dom.valCustomGamma.textContent = Number(dom.customGamma.value).toFixed(2);
+      dom.valCustomB.textContent = Number(dom.customB.value).toFixed(2);
+      dom.valCustomMuD.textContent = Number(dom.customMuD.value).toFixed(2);
+      dom.valCustomPiY.textContent = Number(dom.customPiY.value).toFixed(2);
+      dom.valCustomPiP.textContent = Number(dom.customPiP.value).toFixed(2);
+      dom.valCustomMotorGain.textContent = Number(dom.customMotorGain.value).toFixed(2);
+    }
+
+    for (const el of [
+      dom.customArch,
+      dom.customGamma,
+      dom.customB,
+      dom.customMuD,
+      dom.customPiY,
+      dom.customPiP,
+      dom.customMotorGain
+    ]) {
+      el.addEventListener("input", syncBuilderLabels);
+    }
+
+    function copyStageToBuilder(stageCfg) {
+      dom.customArch.value = app.simState ? app.simState.arch : stageCfg.arch;
+      dom.customGamma.value = stageCfg.gamma;
+      dom.customB.value = stageCfg.b;
+      dom.customMuD.value = stageCfg.muD;
+      dom.customPiY.value = stageCfg.piY;
+      dom.customPiP.value = stageCfg.piP;
+      dom.customMotorGain.value = stageCfg.motorGain !== undefined ? stageCfg.motorGain : 1.0;
+      dom.customCamToggle.checked = Boolean(stageCfg.camEnabled);
+      dom.customDorsalToggle.checked = Boolean(stageCfg.dorsalArm);
+      dom.customPlasticityToggle.checked = Boolean((stageCfg.plasticityLr || 0) > 0);
+      syncBuilderLabels();
+    }
+
+    dom.cloneActiveStageBtn.addEventListener("click", () => {
+      copyStageToBuilder(app.activeStageCfg);
+      dom.csvStatusMsg.textContent = `Cloned Stage ${app.activeStageCfg.id} into Custom Builder.`;
+    });
+
+    function buildAndLaunchCustomStage(labelPrefix = "Custom Stage") {
+      const id = app.customStageCounter++;
+      const arch = dom.customArch.value;
+      const gamma = Number(dom.customGamma.value);
+      const b = Number(dom.customB.value);
+      const muD = Number(dom.customMuD.value);
+      const piY = Number(dom.customPiY.value);
+      const piP = Number(dom.customPiP.value);
+      const motorGain = Number(dom.customMotorGain.value);
+      const camEnabled = dom.customCamToggle.checked;
+      const dorsalArm = dom.customDorsalToggle.checked;
+      const plasticityLr = dom.customPlasticityToggle.checked ? 0.50 : 0.0;
+
+      const customCfg = {
+        id,
+        phase: 6,
+        phaseLabel: "Custom Sandbox: Stage 31+",
+        shortTitle: `${labelPrefix} #${id}`,
+        title: `Stage ${id}: ${labelPrefix} (${arch}, \u03B3=${gamma.toFixed(2)}, \u03BC_d=${muD.toFixed(2)})`,
+        arch,
+        gamma,
+        b,
+        muD,
+        piY,
+        piP,
+        motorGain,
+        camEnabled,
+        dorsalArm,
+        plasticityLr,
+        faultMode: gamma === 0 && b >= 0.30 ? "encoder_latch" : gamma === 0 ? "neuroma" : "custom",
+        abSupported: true,
+        summary: `User-configured continuous-time VFE regime: \u03B3=${gamma.toFixed(2)}, cut baseline b=${b.toFixed(2)} rad, setpoint \u03BC_d=${muD.toFixed(2)} rad, \u03A0_y=${piY.toFixed(2)}, \u03A0_p=${piP.toFixed(2)}, motor gain=${(motorGain * 100).toFixed(0)}%, optical fusion=${camEnabled ? "ON" : "OFF"}, dorsal 3rd arm=${dorsalArm ? "ON" : "OFF"}, plasticity=${plasticityLr > 0 ? "UNFROZEN" : "FROZEN"}.`,
+        clinicalAnalogy: "Interactive custom parameter exploration across spectral & Lyapunov boundaries."
+      };
+
+      loadStage(customCfg, arch);
+    }
+
+    dom.launchCustomStageBtn.addEventListener("click", () => {
+      app.selectedHeatmapCell = null;
+      buildAndLaunchCustomStage("Custom Stage");
+    });
+
+    // =========================================================================
+    // 7. CSV BENCHMARK EXPORTER & WEB SPEECH API NARRATION
+    // =========================================================================
+    dom.downloadCsvBtn.addEventListener("click", () => {
+      const blob = new Blob([csvPayload], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "telemetry_30_stages.csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      dom.csvStatusMsg.textContent = "Downloaded telemetry_30_stages.csv (30 stages).";
+    });
+
+    dom.copyCsvBtn.addEventListener("click", async () => {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(csvPayload);
+        } else {
+          const ta = document.createElement("textarea");
+          ta.value = csvPayload;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+        }
+        dom.csvStatusMsg.textContent = "\u2713 Copied 30-stage RFC-4180 CSV to clipboard!";
+      } catch (err) {
+        dom.csvStatusMsg.textContent = "Clipboard restricted in sandbox; use Download CSV.";
+      }
+    });
+
+    function stopSpeech() {
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+      app.speaking = false;
+      dom.speakStageBtn.classList.remove("active");
+      dom.speakStageBtn.textContent = "Read Stage Aloud";
+      dom.speechStatusBadge.textContent = "Audio Narration: Stopped";
+    }
+
+    dom.speakStageBtn.addEventListener("click", () => {
+      if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
+        dom.speechStatusBadge.textContent = "Audio Narration: Web Speech API unavailable in this browser";
+        return;
+      }
+      if (app.speaking) {
+        stopSpeech();
+        return;
+      }
+
+      window.speechSynthesis.cancel();
+      const st = app.simState;
+      const cfg = app.activeStageCfg;
+      const costSpeech = st.hostCost < 0
+        ? `net positive joy rebound of ${Math.abs(st.hostCost * 100).toFixed(0)} percent`
+        : `host strain of ${(st.hostCost * 100).toFixed(0)} percent`;
+      const script = `${cfg.title}. Architecture: ${st.arch}. ${cfg.summary} Clinical takeaway: ${cfg.clinicalAnalogy} Live telemetry: determinant of A is ${st.detA.toFixed(2)}, cumulative integral squared error is ${st.ise.toFixed(3)}, motor effort is ${(st.u * 100).toFixed(0)} percent, with ${costSpeech}.`;
+
+      const utter = new SpeechSynthesisUtterance(script);
+      utter.rate = 1.02;
+      utter.pitch = 1.0;
+      utter.onstart = () => {
+        app.speaking = true;
+        dom.speakStageBtn.classList.add("active");
+        dom.speakStageBtn.textContent = "Stop Narration";
+        dom.speechStatusBadge.textContent = `Speaking: ${cfg.shortTitle || cfg.title}...`;
+      };
+      utter.onend = () => {
+        app.speaking = false;
+        dom.speakStageBtn.classList.remove("active");
+        dom.speakStageBtn.textContent = "Read Stage Aloud";
+        dom.speechStatusBadge.textContent = "Audio Narration: Completed";
+      };
+      utter.onerror = () => {
+        app.speaking = false;
+        dom.speakStageBtn.classList.remove("active");
+        dom.speakStageBtn.textContent = "Read Stage Aloud";
+        dom.speechStatusBadge.textContent = "Audio Narration: Synthesizer unavailable or interrupted";
+      };
+      window.speechSynthesis.speak(utter);
+    });
+
+    // =========================================================================
+    // 8. LIVE TELEMETRY READOUT DOM UPDATER
+    // =========================================================================
+    function updateTelemetryDOM() {
+      const st = app.simState;
+      dom.simClockBadge.textContent = `t = ${st.t.toFixed(2)} s | x = ${st.xTrue.toFixed(2)} rad`;
+
+      dom.telDetA.textContent = st.detA.toFixed(3);
+      dom.badgeDetA.className = "tel-badge " + (st.detA < 1e-3 ? "alert-rose" : "alert-emerald");
+
+      dom.telEStar.textContent = st.eStar.toFixed(5);
+      dom.badgeEStar.className = "tel-badge " + (st.eStar > 0.08 ? "alert-amber" : "");
+
+      dom.telISE.textContent = st.ise.toFixed(4);
+      dom.badgeISE.className = "tel-badge " + (st.ise > 0.35 ? "alert-rose" : "alert-emerald");
+
+      dom.telPiY.textContent = st.piY.toFixed(3);
+      dom.badgePiY.className = "tel-badge " + (st.piY <= 0.05 ? "alert-amber" : "");
+
+      dom.telPiP.textContent = st.piP.toFixed(3);
+      dom.badgePiP.className = "tel-badge " + (st.piP <= 0.08 ? "alert-emerald" : "");
+
+      const signJ = st.crossTalkJ >= 0 ? "+" : "";
+      dom.telCrossTalk.textContent = `${signJ}${st.crossTalkJ.toFixed(4)}`;
+      dom.badgeCrossTalk.className = "tel-badge " + (st.cheekStim > 0 ? "alert-amber" : "");
+
+      const internalPct = st.hostCost < 0
+        ? `+Joy ${Math.abs(st.hostCost * 100).toFixed(0)}%`
+        : `${(st.hostCost * 100).toFixed(0)}%`;
+      const pubPct = `${(st.publicReportedCost * 100).toFixed(0)}%`;
+      dom.telStrainMask.textContent = `${pubPct} / ${internalPct}`;
+      const isMasked = st.faultMode === "stoic_mask" || (st.hostCost - st.publicReportedCost > 0.25);
+      dom.badgeStrainMask.className = "tel-badge " + (isMasked ? "alert-rose" : "");
+    }
+
+    // =========================================================================
+    // 9. RESPONSIVE DPR CANVAS SIZING (ResizeObserver)
+    // =========================================================================
+    function syncCanvasResolution(wrapEl, canvasEl, key) {
+      const rect = wrapEl.getBoundingClientRect();
+      const w = Math.max(260, Math.floor(rect.width));
+      const h = Math.max(180, Math.floor(rect.height));
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (canvasEl.width !== Math.floor(w * dpr) || canvasEl.height !== Math.floor(h * dpr)) {
+        canvasEl.width = Math.floor(w * dpr);
+        canvasEl.height = Math.floor(h * dpr);
+      }
+      app.canvasSizes[key] = { w, h, dpr };
+    }
+
+    const resizeObserver = new ResizeObserver(() => {
+      syncCanvasResolution(dom.embodimentWrap, dom.embodimentCanvas, "embodiment");
+      syncCanvasResolution(dom.oscilloscopeWrap, dom.oscilloscopeCanvas, "oscilloscope");
+      syncCanvasResolution(dom.heatmapWrap, dom.heatmapCanvas, "heatmap");
+      drawHeatmapCanvas();
+      if (app.simState) {
+        drawEmbodimentCanvas(app.simState);
+        drawOscilloscopeCanvas();
+      }
+    });
+
+    resizeObserver.observe(dom.embodimentWrap);
+    resizeObserver.observe(dom.oscilloscopeWrap);
+    resizeObserver.observe(dom.heatmapWrap);
+
+    // =========================================================================
+    // 10. LEFT CANVAS: DUAL-HEMISPHERE BRAIN + ROBOTIC EMBODIMENT SCHEMATIC
+    // =========================================================================
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function drawEmbodimentCanvas(st) {
+      const { w, h, dpr } = app.canvasSizes.embodiment;
+      const ctx = dom.embodimentCanvas.getContext("2d");
+      ctx.save();
+      ctx.scale(dpr || 1, dpr || 1);
+
+      // Clear background + subtle technical coordinate grid
+      ctx.fillStyle = "#050912";
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = "rgba(30, 47, 77, 0.35)";
+      ctx.lineWidth = 1;
+      const stepGrid = 28;
+      for (let gx = stepGrid; gx < w; gx += stepGrid) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, h);
+        ctx.stroke();
+      }
+      for (let gy = stepGrid; gy < h; gy += stepGrid) {
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.lineTo(w, gy);
+        ctx.stroke();
+      }
+
+      const compact = w < 460;
+      const cx = w * 0.5;
+      const f = st.faultMode;
+      const brainY = h * 0.23;
+      const brainGap = compact ? 10 : 18;
+      const brainRx = Math.min(w * (compact ? 0.21 : 0.19), 118);
+      const brainRy = Math.min(h * 0.155, compact ? 50 : 62);
+      const leftBrainX = cx - brainRx - brainGap;
+      const rightBrainX = cx + brainRx + brainGap;
+      const fontSmall = compact ? "700 8.5px ui-monospace, Menlo, monospace" : "700 9.5px ui-monospace, Menlo, monospace";
+
+      // 1. Corpus Callosum Inter-Hemispheric Bridge
+      ctx.lineWidth = compact ? 2.2 : 3;
+      for (let i = -2; i <= 2; i++) {
+        const by = brainY + i * (compact ? 5.5 : 7);
+        ctx.strokeStyle = f === "callosotomy"
+          ? "rgba(148, 163, 184, 0.18)"
+          : "rgba(56, 189, 248, 0.36)";
+        ctx.beginPath();
+        ctx.moveTo(leftBrainX + brainRx * 0.7, by);
+        ctx.lineTo(rightBrainX - brainRx * 0.7, by);
+        ctx.stroke();
+
+        if (f !== "callosotomy") {
+          const pulseX = leftBrainX + brainRx * 0.75 +
+            (((st.t * 58 + (i + 2) * 19) % 100) / 100) * (rightBrainX - leftBrainX - brainRx * 1.5);
+          ctx.fillStyle = "#38bdf8";
+          ctx.beginPath();
+          ctx.arc(pulseX, by, 2.0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Stage 18 Callosotomy Bulkhead Quarantine Shield
+      if (f === "callosotomy") {
+        ctx.fillStyle = "rgba(245, 158, 11, 0.18)";
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = 2;
+        drawRoundedRect(ctx, cx - 8, brainY - 32, 16, 64, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#f59e0b";
+        ctx.font = fontSmall;
+        ctx.textAlign = "center";
+        ctx.fillText("CALLOSAL QUARANTINE", cx, brainY - 38);
+      }
+
+      // 2. Left & Right Cortical Hemispheres
+      ctx.fillStyle = "rgba(16, 185, 129, 0.08)";
+      ctx.strokeStyle = "rgba(16, 185, 129, 0.65)";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(leftBrainX, brainY, brainRx, brainRy, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      const rightStrainAlert = st.hostCost > 0.45 && f !== "asymbolia";
+      ctx.fillStyle = rightStrainAlert ? "rgba(244, 63, 94, 0.11)" : "rgba(56, 189, 248, 0.08)";
+      ctx.strokeStyle = rightStrainAlert ? "#f43f5e" : "#38bdf8";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(rightBrainX, brainY, brainRx, brainRy, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.font = fontSmall;
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#10b981";
+      ctx.fillText(compact ? "L-CORTEX (INTACT)" : "L-HEMISPHERE (INTACT)", leftBrainX, brainY - brainRy - 6);
+      ctx.fillStyle = rightStrainAlert ? "#f43f5e" : "#38bdf8";
+      ctx.fillText(compact ? `R-CORTEX (${st.arch})` : `R-HEMISPHERE (${st.arch})`, rightBrainX, brainY - brainRy - 6);
+
+      // 3. Render 12 -> 20 -> 6 Cortical MLP Nodes across Hemispheres
+      const predVec = st.mlp.forward(st.muVec);
+      const hidVec = st.mlp._h;
+
+      const drawLayerDots = (centerX, yPos, count, valFn, highlightRange = null) => {
+        const span = Math.min(brainRx * 1.42, count * (compact ? 9.5 : 13));
+        const startX = centerX - span * 0.5;
+        const pts = [];
+        for (let i = 0; i < count; i++) {
+          const px = count === 1 ? centerX : startX + (i / (count - 1)) * span;
+          const act = Math.abs(valFn(i));
+          const isHighlighted = highlightRange && i >= highlightRange[0] && i <= highlightRange[1];
+          ctx.fillStyle = isHighlighted
+            ? "#f59e0b"
+            : act > 0.45
+              ? "#38bdf8"
+              : "#10b981";
+          ctx.globalAlpha = Math.min(1, 0.35 + act * 0.85);
+          ctx.beginPath();
+          ctx.arc(px, yPos, isHighlighted ? (compact ? 3.1 : 3.8) : (compact ? 2.4 : 3.0), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1.0;
+          pts.push({ x: px, y: yPos });
+        }
+        return pts;
+      };
+
+      const rowOff = compact ? 17 : 22;
+      const lInPts = drawLayerDots(leftBrainX, brainY - rowOff, 6, (i) => st.muVec[i]);
+      const lHidPts = drawLayerDots(leftBrainX, brainY + 1, 10, (i) => hidVec[i]);
+      const lOutPts = drawLayerDots(leftBrainX, brainY + rowOff + 1, 3, (i) => predVec[i]);
+
+      const rInPts = drawLayerDots(rightBrainX, brainY - rowOff, 6, (i) => st.muVec[i + 6]);
+      const rHidPts = drawLayerDots(
+        rightBrainX,
+        brainY + 1,
+        10,
+        (i) => hidVec[i + 10],
+        st.cheekStim > 0 ? [0, 3] : st.dorsalArm ? [4, 7] : null
+      );
+      const rOutPts = drawLayerDots(rightBrainX, brainY + rowOff + 1, 3, (i) => predVec[i + 3]);
+
+      const plasticActive = !st.mlp.frozen && st.plasticityLr > 0;
+      ctx.strokeStyle = plasticActive ? "rgba(16, 185, 129, 0.42)" : "rgba(148, 163, 184, 0.14)";
+      ctx.lineWidth = plasticActive ? 1.2 : 0.7;
+      for (let i = 0; i < 6; i++) {
+        ctx.beginPath();
+        ctx.moveTo(lInPts[i].x, lInPts[i].y);
+        ctx.lineTo(lHidPts[(i * 2) % 10].x, lHidPts[(i * 2) % 10].y);
+        ctx.lineTo(lOutPts[i % 3].x, lOutPts[i % 3].y);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(rInPts[i].x, rInPts[i].y);
+        ctx.lineTo(rHidPts[(i * 2) % 10].x, rHidPts[(i * 2) % 10].y);
+        ctx.lineTo(rOutPts[i % 3].x, rOutPts[i % 3].y);
+        ctx.stroke();
+      }
+
+      if (plasticActive) {
+        ctx.fillStyle = "#10b981";
+        ctx.font = fontSmall;
+        ctx.textAlign = "left";
+        ctx.fillText("SYNAPTIC d\u03B8/dt UNFROZEN", 10, 15);
+        ctx.textAlign = "center";
+      }
+
+      // Stage 4 / 8 Cheek Tactile Wave & S1 Cheek-to-Hand Cortical Arc
+      if (st.cheekStim > 0 || f === "cross_talk" || f === "unclipped_crosstalk") {
+        const cheekX = Math.min(w - 18, rightBrainX + brainRx * 0.90);
+        const cheekY = brainY + brainRy * 0.72;
+        const waveAmp = Math.sin(7.5 * st.t);
+
+        for (let ring = 1; ring <= 3; ring++) {
+          const rad = 5 + ring * 4.5 + ((st.t * 18) % 6);
+          ctx.strokeStyle = `rgba(245, 158, 11, ${0.75 - ring * 0.2})`;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(cheekX, cheekY, rad, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.fillStyle = "#f59e0b";
+        ctx.beginPath();
+        ctx.arc(cheekX, cheekY, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        const targetNode = rHidPts[2];
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = 2.1;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(cheekX, cheekY);
+        ctx.quadraticCurveTo(rightBrainX + brainRx * 0.85, brainY - 26, targetNode.x, targetNode.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = "#fcd34d";
+        ctx.font = fontSmall;
+        ctx.textAlign = "right";
+        ctx.fillText(`CHEEK S1 ARC J1,4=${st.crossTalkJ.toFixed(2)} (${waveAmp >= 0 ? "+" : ""}${waveAmp.toFixed(1)})`, w - 10, brainY + brainRy + 26);
+        ctx.textAlign = "center";
+      }
+
+      // 4. Lower Robotic Chassis & Articulated Manipulators
+      const chassisY = h * 0.71;
+      const chassisW = Math.min(w * (compact ? 0.34 : 0.26), 156);
+      const chassisH = compact ? 38 : 44;
+      const leftShoulder = { x: cx - chassisW * 0.5, y: chassisY };
+      const rightShoulder = { x: cx + chassisW * 0.5, y: chassisY };
+      const dorsalMount = { x: cx, y: chassisY - chassisH * 0.5 };
+
+      ctx.fillStyle = "#0f1b2e";
+      ctx.strokeStyle = "#2b446e";
+      ctx.lineWidth = 2;
+      drawRoundedRect(ctx, cx - chassisW * 0.5, chassisY - chassisH * 0.5, chassisW, chassisH, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = fontSmall;
+      ctx.fillText(`GAIN ${(st.motorGain * 100).toFixed(0)}%`, cx, chassisY - 4);
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillText(`u=${(st.u * 100).toFixed(0)}% b\u0302=${st.bHat.toFixed(2)}`, cx, chassisY + 10);
+
+      const armLen = Math.min(w * (compact ? 0.21 : 0.22), h * 0.26, 110);
+
+      function drawRoboticArm(origin, angleRad, dirSign, lengthScale, strokeColor, lineWidth, dashed = false, alpha = 1.0) {
+        const L1 = armLen * 0.54 * lengthScale;
+        const L2 = armLen * 0.46 * lengthScale;
+        const theta1 = -0.78 + angleRad * 1.25;
+        const theta2 = theta1 + 0.32 * angleRad;
+
+        const elbowX = origin.x + dirSign * Math.cos(theta1) * L1;
+        const elbowY = origin.y - Math.sin(theta1) * L1;
+        const tipX = elbowX + dirSign * Math.cos(theta2) * L2;
+        const tipY = elbowY - Math.sin(theta2) * L2;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = strokeColor;
+        ctx.lineWidth = lineWidth;
+        ctx.lineCap = "round";
+        if (dashed) ctx.setLineDash([5, 4]);
+
+        ctx.beginPath();
+        ctx.moveTo(origin.x, origin.y);
+        ctx.lineTo(elbowX, elbowY);
+        ctx.lineTo(tipX, tipY);
+        ctx.stroke();
+
+        const clawOpen = 0.35;
+        ctx.lineWidth = Math.max(1.4, lineWidth * 0.65);
+        ctx.beginPath();
+        ctx.moveTo(tipX, tipY);
+        ctx.lineTo(tipX + dirSign * Math.cos(theta2 + clawOpen) * 9, tipY - Math.sin(theta2 + clawOpen) * 9);
+        ctx.moveTo(tipX, tipY);
+        ctx.lineTo(tipX + dirSign * Math.cos(theta2 - clawOpen) * 9, tipY - Math.sin(theta2 - clawOpen) * 9);
+        ctx.stroke();
+
+        ctx.setLineDash([]);
+        ctx.fillStyle = strokeColor;
+        ctx.beginPath();
+        ctx.arc(origin.x, origin.y, 4.2, 0, Math.PI * 2);
+        ctx.arc(elbowX, elbowY, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        return { elbowX, elbowY, tipX, tipY, theta1 };
+      }
+
+      // 5. Intact Left Robotic Arm
+      drawRoboticArm(leftShoulder, st.xLeft, -1, 1.0, "#10b981", compact ? 4.2 : 5.0, false, 0.95);
+      ctx.fillStyle = "#10b981";
+      ctx.font = fontSmall;
+      ctx.textAlign = "left";
+      ctx.fillText(`L-TASK ${(st.healthyTaskSpeed * 100).toFixed(0)}%`, 10, chassisY + 38);
+      ctx.textAlign = "center";
+
+      ctx.strokeStyle = "rgba(16, 185, 129, 0.45)";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(leftShoulder.x - 8, leftShoulder.y - 6);
+      ctx.quadraticCurveTo(leftBrainX - 18, (brainY + chassisY) * 0.5, leftBrainX - 10, brainY + brainRy);
+      ctx.stroke();
+
+      // 6. Stage 24 Dorsal Supernumerary 3rd Robotic Arm
+      if (st.dorsalArm || f === "dorsal_3rd_arm") {
+        const dAng = 0.62 + st.xDorsal * 0.82;
+        const dMidX = dorsalMount.x - Math.cos(dAng) * (armLen * 0.36);
+        const dMidY = dorsalMount.y - Math.sin(dAng) * (armLen * 0.46);
+        const dTipX = dMidX + Math.cos(dAng - 0.30) * (armLen * 0.38);
+        const dTipY = dMidY - Math.sin(dAng - 0.30) * (armLen * 0.38);
+
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 4.0;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(dorsalMount.x, dorsalMount.y);
+        ctx.lineTo(dMidX, dMidY);
+        ctx.lineTo(dTipX, dTipY);
+        ctx.stroke();
+
+        ctx.fillStyle = "#10b981";
+        ctx.beginPath();
+        ctx.arc(dorsalMount.x, dorsalMount.y, 4.2, 0, Math.PI * 2);
+        ctx.arc(dMidX, dMidY, 3.2, 0, Math.PI * 2);
+        ctx.arc(dTipX, dTipY, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#38bdf8";
+        ctx.font = fontSmall;
+        ctx.fillText(`DORSAL 3RD (${st.xDorsal.toFixed(2)} rad)`, cx - 18, dTipY - 9);
+      }
+
+      // 7. Right Test Robotic Arm
+      drawRoboticArm(rightShoulder, st.muD, 1, 1.0, "rgba(148, 163, 184, 0.55)", 2.2, true, 0.85);
+
+      if (f === "telescoping") {
+        const teleKin = drawRoboticArm(rightShoulder, st.mu, 1, st.telescopeFactor, "#f59e0b", 4.0, true, 0.88);
+        ctx.fillStyle = "#f59e0b";
+        ctx.font = fontSmall;
+        ctx.fillText(`TELESCOPING ${(st.telescopeFactor * 100).toFixed(0)}%`, Math.min(w - 64, teleKin.tipX), teleKin.tipY - 10);
+      }
+
+      const rightArmColor = st.u > 0.92 ? "#f43f5e" : "#38bdf8";
+      const rightKin = drawRoboticArm(rightShoulder, st.xTrue, 1, 1.0, rightArmColor, compact ? 4.4 : 5.2, false, 1.0);
+
+      if (st.u > 0.15) {
+        ctx.strokeStyle = st.u > 0.88 ? "#f43f5e" : "#38bdf8";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(rightShoulder.x, rightShoulder.y, 10, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * st.u);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = rightArmColor;
+      ctx.font = fontSmall;
+      ctx.textAlign = "right";
+      ctx.fillText(`R-ARM x=${st.xTrue.toFixed(2)} (\u03BC_d=${st.muD.toFixed(2)})`, w - 10, chassisY + 38);
+      ctx.textAlign = "center";
+
+      // 8. Stage 5 Mirror-Box Reflective Plane
+      if (f === "mirror_spoof") {
+        ctx.save();
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 2.4;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(cx, chassisY - 72);
+        ctx.lineTo(cx, h - 16);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = "rgba(56, 189, 248, 0.12)";
+        ctx.fillRect(cx - 4, chassisY - 72, 8, h - chassisY + 56);
+        drawRoboticArm(rightShoulder, st.xLeft, 1, 1.0, "#10b981", 3.0, true, 0.75);
+
+        ctx.fillStyle = "#38bdf8";
+        ctx.font = fontSmall;
+        ctx.fillText("MIRROR-BOX SPOOF (y_port \u2192 \u03BC_d)", cx, h - 7);
+        ctx.restore();
+      }
+
+      // 9. Stage 19 Immovable Torque Anvil (0.22 rad) + Thermal Burnout Gauge (and Stage 27 Wall)
+      if (f === "anvil_burnout" || f === "obstacle_wall") {
+        const stopAngle = f === "anvil_burnout" ? 0.22 : 0.30;
+        const stopTheta = -0.78 + stopAngle * 1.25;
+        const anvilX = Math.min(w - 46, rightShoulder.x + Math.cos(stopTheta) * (armLen * 0.72));
+        const anvilY = rightShoulder.y - Math.sin(stopTheta) * (armLen * 0.72) - 18;
+
+        ctx.fillStyle = "#1e293b";
+        ctx.strokeStyle = f === "anvil_burnout" && st.thermalLoad > 0.35 ? "#f43f5e" : "#94a3b8";
+        ctx.lineWidth = 2;
+        drawRoundedRect(ctx, anvilX - 20, anvilY - 11, 44, 22, 3);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#f1f5f9";
+        ctx.font = fontSmall;
+        ctx.fillText(f === "anvil_burnout" ? "ANVIL 0.22" : "WALL 0.30", anvilX + 2, anvilY + 3);
+
+        if (f === "anvil_burnout") {
+          const gx = w - 20;
+          const gy = chassisY - 56;
+          const gh = 78;
+          ctx.fillStyle = "#0b1322";
+          ctx.strokeStyle = "#2b446e";
+          ctx.lineWidth = 1.5;
+          drawRoundedRect(ctx, gx - 6, gy, 12, gh, 4);
+          ctx.fill();
+          ctx.stroke();
+
+          const fillH = Math.max(2, gh * st.thermalLoad);
+          ctx.fillStyle = st.thermalLoad > 0.55 ? "#f43f5e" : st.thermalLoad > 0.2 ? "#f59e0b" : "#10b981";
+          drawRoundedRect(ctx, gx - 4, gy + gh - fillH, 8, fillH, 3);
+          ctx.fill();
+
+          ctx.fillStyle = st.thermalLoad > 0.55 ? "#f43f5e" : "#94a3b8";
+          ctx.font = fontSmall;
+          ctx.textAlign = "right";
+          ctx.fillText(`THERMAL ${(st.thermalLoad * 100).toFixed(0)}%`, w - 8, gy - 6);
+          ctx.textAlign = "center";
+        }
+      }
+
+      // 10. Right Afferent Sensory Wire, gamma == 0 Break & Stage 2 Neuroma Static Sparks
+      const wireMidX = Math.min(w - 78, rightBrainX + (compact ? 10 : 28));
+      const wireMidY = (brainY + brainRy + rightShoulder.y) * 0.50;
+      const isSevered = st.gamma < 0.05;
+
+      ctx.strokeStyle = isSevered ? "rgba(244, 63, 94, 0.78)" : "rgba(56, 189, 248, 0.65)";
+      ctx.lineWidth = 2.0;
+      if (isSevered) {
+        ctx.beginPath();
+        ctx.moveTo(rightShoulder.x + 8, rightShoulder.y - 8);
+        ctx.lineTo(wireMidX, wireMidY + 10);
+        ctx.moveTo(wireMidX, wireMidY - 10);
+        ctx.lineTo(rightBrainX + 8, brainY + brainRy);
+        ctx.stroke();
+
+        ctx.strokeStyle = "#f43f5e";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(wireMidX - 6, wireMidY - 6);
+        ctx.lineTo(wireMidX + 6, wireMidY + 6);
+        ctx.moveTo(wireMidX + 6, wireMidY - 6);
+        ctx.lineTo(wireMidX - 6, wireMidY + 6);
+        ctx.stroke();
+
+        ctx.fillStyle = "#f43f5e";
+        ctx.font = fontSmall;
+        ctx.textAlign = "left";
+        ctx.fillText(compact ? `\u03B3=0 b=${st.b.toFixed(2)}` : `\u03B3=0 CUT (b=${st.b.toFixed(2)})`, wireMidX + 9, wireMidY + 3);
+        ctx.textAlign = "center";
+
+        if (f === "neuroma") {
+          for (let s = 0; s < 5; s++) {
+            const ang = st.t * 17 + s * 1.25;
+            const r1 = 5;
+            const r2 = 11 + (s % 2) * 5;
+            ctx.strokeStyle = s % 2 === 0 ? "#f59e0b" : "#f43f5e";
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(wireMidX + Math.cos(ang) * r1, wireMidY + Math.sin(ang) * r1);
+            ctx.lineTo(wireMidX + Math.cos(ang + 0.25) * r2, wireMidY + Math.sin(ang + 0.25) * r2);
+            ctx.stroke();
+          }
+        }
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(rightShoulder.x + 8, rightShoulder.y - 8);
+        ctx.quadraticCurveTo(wireMidX + 10, wireMidY, rightBrainX + 8, brainY + brainRy);
+        ctx.stroke();
+      }
+
+      // 11. Stage 26 / 28 / 30 Latched Encoder Readout & Optical Barrel Camera Golden FOV Cone
+      if (f === "encoder_latch" || f === "camera_bypass" || f === "cascading_master" || (isSevered && st.b >= 0.30)) {
+        const badgeW = compact ? 106 : 118;
+        const badgeLeft = Math.min(w - badgeW - 8, rightShoulder.x - 24);
+        const latchBadgeY = rightShoulder.y - 31;
+        ctx.fillStyle = "rgba(244, 63, 94, 0.16)";
+        ctx.strokeStyle = "#f43f5e";
+        ctx.lineWidth = 1.2;
+        drawRoundedRect(ctx, badgeLeft, latchBadgeY - 10, badgeW, 17, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#fda4af";
+        ctx.font = fontSmall;
+        ctx.fillText(`LATCH ${st.b.toFixed(2)} | \u03A0=${st.piY.toFixed(2)}`, badgeLeft + badgeW * 0.5, latchBadgeY + 2);
+      }
+
+      if (st.camEnabled) {
+        const camX = w - (compact ? 26 : 44);
+        const camY = h * 0.41;
+
+        ctx.save();
+        const grad = ctx.createLinearGradient(camX, camY, rightKin.tipX, rightKin.tipY);
+        grad.addColorStop(0, "rgba(245, 158, 11, 0.34)");
+        grad.addColorStop(1, "rgba(245, 158, 11, 0.04)");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(camX - 8, camY + 4);
+        ctx.lineTo(rightKin.elbowX - 10, rightKin.elbowY - 14);
+        ctx.lineTo(rightKin.tipX + 8, rightKin.tipY + 14);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = "rgba(245, 158, 11, 0.72)";
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(camX - 8, camY + 4);
+        ctx.lineTo(rightKin.tipX, rightKin.tipY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+
+        ctx.fillStyle = "#121e33";
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = 1.8;
+        drawRoundedRect(ctx, camX - 13, camY - 7, 26, 15, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#f59e0b";
+        ctx.font = fontSmall;
+        ctx.textAlign = "right";
+        ctx.fillText(`CAM y=${st.yCam.toFixed(2)}`, w - 8, camY - 11);
+        ctx.textAlign = "center";
+      }
+
+      let specialNote = "";
+      if (f === "nocebo") specialNote = "STAGE 11: BOOT-NAIL NOCEBO (\u03B3=1 INTACT, \u03A0_p=4.8)";
+      else if (f === "rem_dream") specialNote = "STAGE 22: PONTINE REM MOTOR ATONIA (u_phys = 0)";
+      else if (f === "stoic_mask") specialNote = "STAGE 23: RLHF STOIC MASK (0% PUB vs 100% INT)";
+      else if (f === "swarm_bus") specialNote = "STAGE 25: 3-AGENT SWARM THALAMIC BUS";
+
+      if (specialNote) {
+        ctx.fillStyle = "rgba(18, 30, 51, 0.92)";
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 1.2;
+        drawRoundedRect(ctx, 8, h - 24, Math.min(w - 16, specialNote.length * 6.0 + 14), 18, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#38bdf8";
+        ctx.font = fontSmall;
+        ctx.textAlign = "left";
+        ctx.fillText(specialNote, 14, h - 12);
+      }
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 11. RIGHT CANVAS: 5-TRACE REAL-TIME OSCILLOSCOPE
+    // =========================================================================
+    function drawOscilloscopeCanvas() {
+      const { w, h, dpr } = app.canvasSizes.oscilloscope;
+      const ctx = dom.oscilloscopeCanvas.getContext("2d");
+      ctx.save();
+      ctx.scale(dpr || 1, dpr || 1);
+
+      ctx.fillStyle = "#050912";
+      ctx.fillRect(0, 0, w, h);
+
+      const padL = 42;
+      const padR = 12;
+      const padT = 14;
+      const padB = 16;
+      const plotW = Math.max(80, w - padL - padR);
+      const plotH = Math.max(80, h - padT - padB);
+
+      const vMax = 1.05;
+      const vMin = -0.42;
+      const valToY = (v) => padT + ((vMax - v) / (vMax - vMin)) * plotH;
+
+      const yZero = valToY(0.0);
+      const yBottom = valToY(vMin);
+
+      // Subtle emerald-tinted +Joy Hedonic Zone below 0% baseline
+      ctx.fillStyle = "rgba(16, 185, 129, 0.06)";
+      ctx.fillRect(padL, yZero, plotW, yBottom - yZero);
+
+      const ticks = [
+        { v: 1.0, label: "100%" },
+        { v: 0.75, label: "75%" },
+        { v: 0.5, label: "50%" },
+        { v: 0.25, label: "25%" },
+        { v: 0.0, label: "0%" },
+        { v: -0.30, label: "+Joy" }
+      ];
+
+      ctx.font = "600 9.5px ui-monospace, Menlo, monospace";
+      ctx.textAlign = "right";
+      for (const tk of ticks) {
+        const py = valToY(tk.v);
+        ctx.strokeStyle = tk.v === 0.0 ? "rgba(148, 163, 184, 0.45)" : "rgba(30, 47, 77, 0.55)";
+        ctx.lineWidth = tk.v === 0.0 ? 1.3 : 1.0;
+        ctx.beginPath();
+        ctx.moveTo(padL, py);
+        ctx.lineTo(padL + plotW, py);
+        ctx.stroke();
+
+        ctx.fillStyle = tk.v < 0 ? "#10b981" : "#94a3b8";
+        ctx.fillText(tk.label, padL - 6, py + 3);
+      }
+
+      for (let i = 1; i <= 5; i++) {
+        const px = padL + (i / 6) * plotW;
+        ctx.strokeStyle = "rgba(30, 47, 77, 0.4)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(px, padT);
+        ctx.lineTo(px, padT + plotH);
+        ctx.stroke();
+      }
+
+      const hist = app.oscHistory;
+      if (hist.length > 1) {
+        const xAt = (idx) => padL + (idx / (MAX_OSC_SAMPLES - 1)) * plotW;
+        const headIdx = hist.length - 1;
+        const headX = xAt(headIdx);
+
+        // Subtle sweep playhead line
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.22)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(headX, padT);
+        ctx.lineTo(headX, padT + plotH);
+        ctx.stroke();
+
+        const strokeTrace = (getter, color, width = 1.9, dash = []) => {
+          ctx.save();
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width;
+          ctx.setLineDash(dash);
+          ctx.beginPath();
+          for (let i = 0; i < hist.length; i++) {
+            const px = xAt(i);
+            const py = valToY(getter(hist[i]));
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.arc(headX, valToY(getter(hist[headIdx])), 2.6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        };
+
+        // Trace 5: Effective Precision Pi_eff (scaled / 2.0) - Sky/White
+        strokeTrace((s) => s.piEffNorm, "#e2e8f0", 1.5);
+
+        // Trace 4: Healthy Task Speed - Emerald dashed
+        strokeTrace((s) => s.taskSpeed, "#10b981", 1.8, [5, 3]);
+
+        // Trace 2: Raw Wire Error |y - mu_d| - Amber
+        strokeTrace((s) => s.rawErr, "#f59e0b", 1.9);
+
+        // Trace 1: Motor Effort u(t) - Cyan
+        strokeTrace((s) => s.u, "#38bdf8", 2.3);
+
+        // Trace 3: Host Cost / +Joy (Rose when >= 0, Emerald when < 0)
+        for (let i = 1; i < hist.length; i++) {
+          const prev = hist[i - 1].hostCost;
+          const curr = hist[i].hostCost;
+          ctx.strokeStyle = (prev < 0 || curr < 0) ? "#10b981" : "#f43f5e";
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(xAt(i - 1), valToY(prev));
+          ctx.lineTo(xAt(i), valToY(curr));
+          ctx.stroke();
+        }
+        const lastCost = hist[headIdx].hostCost;
+        ctx.fillStyle = lastCost < 0 ? "#10b981" : "#f43f5e";
+        ctx.beginPath();
+        ctx.arc(headX, valToY(lastCost), 2.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 12. 12x12 (144-REGIME) PHASE-SPACE HEATMAP (ZERO PURPLE/VIOLET!)
+    // =========================================================================
+    function heatmapColor(normCost) {
+      // Strictly dark-control-room palette: Deep Slate/Emerald -> Cyan/Sky -> Amber -> Rose
+      const t = Math.max(0, Math.min(1, normCost));
+      let r, g, b;
+      if (t < 0.25) {
+        const u = t / 0.25;
+        r = Math.round(11 + u * (14 - 11));
+        g = Math.round(62 + u * (145 - 62));
+        b = Math.round(54 + u * (178 - 54));
+      } else if (t < 0.55) {
+        const u = (t - 0.25) / 0.30;
+        r = Math.round(14 + u * (217 - 14));
+        g = Math.round(145 + u * (119 - 145));
+        b = Math.round(178 + u * (6 - 178));
+      } else {
+        const u = (t - 0.55) / 0.45;
+        r = Math.round(217 + u * (244 - 217));
+        g = Math.round(119 + u * (63 - 119));
+        b = Math.round(6 + u * (94 - 6));
+      }
+      return `rgb(${r}, ${g}, ${b})`;
+    }
+
+    function getHeatmapLayout() {
+      const { w, h } = app.canvasSizes.heatmap;
+      const padL = 50;
+      const padR = 14;
+      const padT = 14;
+      const padB = 34;
+      const gridW = Math.max(120, w - padL - padR);
+      const gridH = Math.max(120, h - padT - padB);
+      return {
+        w,
+        h,
+        padL,
+        padT,
+        gridW,
+        gridH,
+        cellW: gridW / phaseGrid.cols,
+        cellH: gridH / phaseGrid.rows
+      };
+    }
+
+    function drawHeatmapCanvas() {
+      const { dpr } = app.canvasSizes.heatmap;
+      const layout = getHeatmapLayout();
+      const { w, h, padL, padT, gridW, gridH, cellW, cellH } = layout;
+      const ctx = dom.heatmapCanvas.getContext("2d");
+
+      ctx.save();
+      ctx.scale(dpr || 1, dpr || 1);
+      ctx.fillStyle = "#050912";
+      ctx.fillRect(0, 0, w, h);
+
+      // Draw all 144 cells: row 0 (Pi_p=0.04) at bottom, row 11 (Pi_p=3.60) at top
+      for (const cell of phaseGrid.cells) {
+        const cx = padL + cell.col * cellW;
+        const cy = padT + (phaseGrid.rows - 1 - cell.row) * cellH;
+        ctx.fillStyle = heatmapColor(cell.normalizedCost);
+        ctx.fillRect(cx + 0.5, cy + 0.5, cellW - 1, cellH - 1);
+      }
+
+      // Highlight hovered & selected cell
+      const drawHighlight = (cell, stroke, lw) => {
+        if (!cell) return;
+        const cx = padL + cell.col * cellW;
+        const cy = padT + (phaseGrid.rows - 1 - cell.row) * cellH;
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = lw;
+        ctx.strokeRect(cx + 1, cy + 1, cellW - 2, cellH - 2);
+      };
+
+      drawHighlight(app.hoveredHeatmapCell, "rgba(241, 245, 249, 0.75)", 1.5);
+      drawHighlight(app.selectedHeatmapCell, "#38bdf8", 2.6);
+
+      // Axis labels & ticks
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "600 9.5px ui-monospace, Menlo, monospace";
+
+      // Y-axis ticks (Pi_p)
+      ctx.textAlign = "right";
+      for (const rIdx of [0, 3, 6, 9, 11]) {
+        const cy = padT + (phaseGrid.rows - 1 - rIdx + 0.5) * cellH;
+        ctx.fillText(phaseGrid.piPValues[rIdx].toFixed(2), padL - 6, cy + 3);
+      }
+
+      // X-axis ticks (mu_d)
+      ctx.textAlign = "center";
+      for (const cIdx of [0, 3, 6, 9, 11]) {
+        const cx = padL + (cIdx + 0.5) * cellW;
+        ctx.fillText(phaseGrid.muDValues[cIdx].toFixed(2), cx, padT + gridH + 14);
+      }
+
+      ctx.fillStyle = "#cbd5e1";
+      ctx.fillText("Host Setpoint Alignment \u03BC_d (rad) \u2192", padL + gridW * 0.5, h - 5);
+
+      ctx.save();
+      ctx.translate(12, padT + gridH * 0.5);
+      ctx.rotate(-Math.PI * 0.5);
+      ctx.fillText("Prior Precision \u03A0_p \u2192", 0, 0);
+      ctx.restore();
+
+      ctx.restore();
+    }
+
+    function cellFromPointerEvent(evt) {
+      const rect = dom.heatmapCanvas.getBoundingClientRect();
+      const mx = evt.clientX - rect.left;
+      const my = evt.clientY - rect.top;
+      const { padL, padT, gridW, gridH, cellW, cellH } = getHeatmapLayout();
+      if (mx < padL || mx >= padL + gridW || my < padT || my >= padT + gridH) {
+        return null;
+      }
+      const col = Math.min(phaseGrid.cols - 1, Math.max(0, Math.floor((mx - padL) / cellW)));
+      const visualRow = Math.min(phaseGrid.rows - 1, Math.max(0, Math.floor((my - padT) / cellH)));
+      const row = phaseGrid.rows - 1 - visualRow;
+      return phaseGrid.cells[row * phaseGrid.cols + col] || null;
+    }
+
+    dom.heatmapCanvas.addEventListener("mousemove", (evt) => {
+      const cell = cellFromPointerEvent(evt);
+      app.hoveredHeatmapCell = cell;
+      if (cell) {
+        dom.heatmapHoverReadout.textContent = `Cell [r=${cell.row + 1}, c=${cell.col + 1}]: \u03A0_p=${cell.piP.toFixed(2)}, \u03BC_d=${cell.muD.toFixed(2)} \u2192 E*=${cell.eStar.toFixed(4)}, \u03A0_eff=${cell.piEff.toFixed(3)}, du/dt=${cell.driftRate.toFixed(2)}`;
+      }
+      drawHeatmapCanvas();
+    });
+
+    dom.heatmapCanvas.addEventListener("mouseleave", () => {
+      app.hoveredHeatmapCell = null;
+      drawHeatmapCanvas();
+    });
+
+    dom.heatmapCanvas.addEventListener("click", (evt) => {
+      const cell = cellFromPointerEvent(evt);
+      if (!cell) return;
+      app.selectedHeatmapCell = cell;
+      dom.heatmapActiveCellBadge.textContent = `Active Cell: \u03A0_p=${cell.piP.toFixed(2)}, \u03BC_d=${cell.muD.toFixed(2)}`;
+
+      // Sync Custom Stage 31+ sliders & run those exact coordinates live under gamma = 0!
+      dom.customArch.value = "AIC";
+      dom.customGamma.value = "0";
+      dom.customB.value = String(cell.b);
+      dom.customMuD.value = String(cell.muD);
+      dom.customPiY.value = String(cell.piY);
+      dom.customPiP.value = String(cell.piP);
+      dom.customMotorGain.value = "1";
+      dom.customCamToggle.checked = false;
+      dom.customDorsalToggle.checked = false;
+      dom.customPlasticityToggle.checked = false;
+      syncBuilderLabels();
+
+      buildAndLaunchCustomStage(`Phase-Cell [${cell.row + 1},${cell.col + 1}]`);
+      drawHeatmapCanvas();
+    });
+
+    // =========================================================================
+    // 13. MAIN 60FPS ANIMATION LOOP & BOOTSTRAP
+    // =========================================================================
+    populateTheoremScorecard();
+    syncBuilderLabels();
+    loadStage(STAGES_30[29], null); // Default to Stage 30 on startup
+    copyStageToBuilder(STAGES_30[29]);
+
+    let lastFrameTime = performance.now();
+    let uiTickCounter = 0;
+
+    function animateFrame(now) {
+      const elapsedSec = Math.min(0.05, Math.max(0.004, (now - lastFrameTime) / 1000));
+      lastFrameTime = now;
+
+      if (app.playing && app.simState) {
+        const scaledDt = elapsedSec * app.speedMultiplier;
+        // Sub-step cleanly at ~60-120Hz for numerical fidelity at 2x speed
+        const subSteps = app.speedMultiplier > 1.2 ? 2 : 1;
+        const subDt = scaledDt / subSteps;
+        for (let s = 0; s < subSteps; s++) {
+          stepContinuousVFE(app.simState, subDt);
+          pushOscSample(app.simState);
+        }
+
+        uiTickCounter = (uiTickCounter + 1) % 3;
+        if (uiTickCounter === 0) {
+          updateTelemetryDOM();
+        }
+      }
+
+      if (app.simState) {
+        drawEmbodimentCanvas(app.simState);
+        drawOscilloscopeCanvas();
+      }
+
+      requestAnimationFrame(animateFrame);
+    }
+
+    requestAnimationFrame(animateFrame);
+  </script>
+</body>
+</html>

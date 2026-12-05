@@ -28,6 +28,48 @@
       "title": "3D Polyhedral Refusal Cone & Signal Triage Lab",
       "path": "./labs/refusal-cone-3d.html",
       "status": "Active"
+    },
+    {
+      "id": "active-inference-fault-tolerance-lab",
+      "title": "Active Inference 30-Stage Lab",
+      "path": "./labs/active-inference-fault-tolerance-lab/index.html",
+      "status": "Active"
+    },
+    {
+      "id": "active-inference-drone",
+      "title": "2D Drone FDIE Simulator",
+      "path": "./labs/active-inference-fault-tolerance-lab/drone.html",
+      "status": "Active"
+    },
+    {
+      "id": "active-inference-agentic",
+      "title": "Agentic & Astra Watchdog",
+      "path": "./labs/active-inference-fault-tolerance-lab/agentic_sandbox.html",
+      "status": "Active"
+    },
+    {
+      "id": "active-inference-world-gov",
+      "title": "World-Model Drift Governor v2",
+      "path": "./labs/active-inference-fault-tolerance-lab/world_governor.html",
+      "status": "Active"
+    },
+    {
+      "id": "active-inference-proofs",
+      "title": "Active Inference ODE & Lean 4",
+      "path": "./labs/active-inference-fault-tolerance-lab/proofs.html",
+      "status": "Active"
+    },
+    {
+      "id": "active-inference-paper",
+      "title": "Bifurcation Paper & Audio Guide",
+      "path": "./labs/active-inference-fault-tolerance-lab/paper.html",
+      "status": "Active"
+    },
+    {
+      "id": "kick0-github-io",
+      "title": "Relational Pain & Phantom Limb Lab",
+      "path": "./labs/kick0-github-io/index.html",
+      "status": "Active"
     }
   ],
   "modules": [

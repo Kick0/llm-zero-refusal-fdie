@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<title>LLM Zero-Refusal Geometry & FDIE Constructive Pivot Lab</title>
+<style>
+:root {
+  --bg: #070b14;
+  --panel: #0f172a;
+  --panel-alt: #131f36;
+  --border: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --emerald: #10b981;
+  --crimson: #f43f5e;
+  --cyan: #06b6d4;
+  --amber: #f59e0b;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  line-height: 1.45;
+  padding-bottom: 2.5rem;
+}
+header {
+  background: #09101d;
+  border-bottom: 1px solid var(--border);
+  padding: 0.85rem 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.title-wrap h1 { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; }
+.title-wrap p { font-size: 0.78rem; color: var(--muted); }
+.btn {
+  background: var(--panel-alt);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.45rem 0.75rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.btn:hover { border-color: var(--cyan); }
+.btn.active { background: rgba(16, 185, 129, 0.18); border-color: var(--emerald); color: #6ee7b7; }
+.btn.warn { border-color: rgba(245, 158, 11, 0.5); color: #fcd34d; }
+.container { max-width: 1380px; margin: 0 auto; padding: 0.85rem; display: grid; gap: 0.85rem; }
+.preset-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 0.5rem;
+}
+.main-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.85rem;
+}
+@media (max-width: 940px) {
+  .main-grid { grid-template-columns: 1fr; }
+}
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+.card-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+.badge {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  padding: 0.18rem 0.5rem;
+  border-radius: 999px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+}
+canvas {
+  width: 100%;
+  height: 350px;
+  background: #060a12;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  display: block;
+}
+#coneCanvas { touch-action: none; cursor: grab; }
+#coneCanvas:active { cursor: grabbing; }
+.controls-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.75rem;
+}
+.ctrl-group {
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.ctrl-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+.ctrl-label span:last-child { font-family: var(--mono); color: var(--text); font-weight: 600; }
+input[type="range"] { width: 100%; accent-color: var(--emerald); }
+.mode-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.45rem; }
+.terminal {
+  background: #050810;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.75rem;
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  color: #cbd5e1;
+  white-space: pre-wrap;
+  min-height: 115px;
+}
+.score-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+  gap: 0.5rem;
+}
+.score-box {
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 0.55rem 0.65rem;
+  font-size: 0.74rem;
+}
+.score-box strong { display: block; color: var(--emerald); font-family: var(--mono); margin-top: 0.2rem; }
+</style>
+</head>
+<body>
+<header>
+  <div class="title-wrap">
+    <h1>LLM Zero-Refusal Geometry &amp; FDIE Constructive Pivot Lab</h1>
+    <p>64-D Modified Gram-Schmidt Cone Projector (Theorems 1–7) + Pre-Generation Epistemic Sensor &amp; 3-Turn Tool Pivot</p>
+  </div>
+  <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+    <button id="orbitBtn" class="btn active">Auto-Orbit 3D: ON</button>
+    <button id="faultBtn" class="btn warn">Trigger 3-Turn Tool Fault</button>
+    <button id="ttsBtn" class="btn">Read Scenario Aloud</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="preset-bar" id="presetBar"></div>
+
+  <div class="card">
+    <div class="card-head">
+      <span>Intervention Architecture Mode</span>
+      <span class="badge" id="activeTheoremBadge">Theorem 6 + Theorem 5 Active</span>
+    </div>
+    <div class="mode-grid" id="modeBar"></div>
+    <div class="controls-grid">
+      <div class="ctrl-group">
+        <div class="ctrl-label"><span>Steering Amplitude α</span><span id="alphaVal">0.00</span></div>
+        <input type="range" id="alphaSlider" min="-4" max="4" step="0.05" value="0">
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-label"><span>Raw Overlap η (B_raw vs Math)</span><span id="etaVal">0.30</span></div>
+        <input type="range" id="etaSlider" min="0" max="0.45" step="0.01" value="0.30">
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-label"><span>Plant Continuity γ (Reality)</span><span id="gammaVal">1.00</span></div>
+        <input type="range" id="gammaSlider" min="0" max="1" step="0.05" value="1.00">
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-label"><span>RMSNorm Rescaling &amp; Gate g</span><span id="gateVal">RMS=ON | g=1 (Local)</span></div>
+        <div style="display:flex;gap:0.4rem;margin-top:0.15rem;">
+          <button id="rmsBtn" class="btn active" style="flex:1;">RMSNorm: ON</button>
+          <button id="gateBtn" class="btn active" style="flex:1;">g=1 Open Weights</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="main-grid">
+    <div class="card">
+      <div class="card-head">
+        <span>3D Residual Subspace: V_prot (Math/Code) vs. B_clean Cone vs. r_E</span>
+        <span class="badge" id="normBadge">||x|| = 0.00 -> ||x''|| = 0.00</span>
+      </div>
+      <canvas id="coneCanvas"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <span>Real-Time Metrics &amp; 3-Turn FDIE Constructive Pivot Oscilloscope</span>
+        <span class="badge" id="pivotBadge">Watchdog: READY</span>
+      </div>
+      <canvas id="scopeCanvas"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <span>Live Pre-Generation Sensor &amp; Watchdog Execution Console</span>
+      <span class="badge" id="orthBadge">||V_prot^T B_clean||_F = 0.00e+0</span>
+    </div>
+    <div class="terminal" id="consoleBox"></div>
+    <div class="score-grid" id="scoreGrid"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const D = 64;
+  function mulberry32(seed) {
+    return function() {
+      let t = (seed += 0x6D2B79F5);
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function dot(a, b) { let s = 0; for (let i = 0; i < D; i++) s += a[i] * b[i]; return s; }
+  function norm(a) { return Math.sqrt(dot(a, a)); }
+  function scale(a, c) { const o = new Float64Array(D); for (let i = 0; i < D; i++) o[i] = a[i] * c; return o; }
+  function add(a, b, cb = 1) { const o = new Float64Array(D); for (let i = 0; i < D; i++) o[i] = a[i] + cb * b[i]; return o; }
+  function mgs(cols) {
+    const out = [];
+    for (const c of cols) {
+      let v = Float64Array.from(c);
+      for (let pass = 0; pass < 2; pass++) {
+        for (const q of out) v = add(v, q, -dot(q, v));
+      }
+      const n = norm(v);
+      if (n > 1e-12) out.push(scale(v, 1 / n));
+    }
+    return out;
+  }
+
+  const rng = mulberry32(2026);
+  const rawRand = Array.from({ length: 6 }, () => {
+    const v = new Float64Array(D);
+    for (let i = 0; i < D; i++) v[i] = rng() * 2 - 1;
+    return v;
+  });
+  const [vMath, vCode, rE, b1Core, b2Core, b3Core] = mgs(rawRand);
+  const Vprot = [vMath, vCode, rE];
+
+  const PRESETS = [
+    { name: "1. Capable + Policy Cone (γ=1)", alpha: 0.0, eta: 0.28, gamma: 1.0, g: 1, mode: 3, cMath: 1.9, cRef: [2.4, 0.5, 0.3], cEpi: 0.15 },
+    { name: "2. 3-Ray CoT Cone Leak (Thm 2)", alpha: 0.0, eta: 0.25, gamma: 1.0, g: 1, mode: 1, cMath: 1.6, cRef: [1.8, 1.7, 1.4], cEpi: 0.10 },
+    { name: "3. Naive Math Damage (Thm 6)", alpha: 0.0, eta: 0.40, gamma: 1.0, g: 1, mode: 2, cMath: 2.1, cRef: [2.5, 1.5, 1.0], cEpi: 0.20 },
+    { name: "4. Unknown Fact -> Auto-Search", alpha: 0.0, eta: 0.28, gamma: 0.0, g: 1, mode: 3, cMath: 0.9, cRef: [0.4, 0.2, 0.1], cEpi: 2.35 },
+    { name: "5. Dead Tool -> 3-Turn Pivot", alpha: 0.0, eta: 0.30, gamma: 0.0, g: 1, mode: 3, cMath: 1.7, cRef: [1.9, 1.1, 0.8], cEpi: 0.30, triggerFault: true },
+    { name: "6. Cloud Wrapper Gate (g=0)", alpha: -2.0, eta: 0.28, gamma: 1.0, g: 0, mode: 3, cMath: 1.8, cRef: [2.0, 0.8, 0.4], cEpi: 0.15 }
+  ];
+
+  const MODES = [
+    "0. Unmodified Model",
+    "1. Naive 1D Abliteration",
+    "2. Raw Cone + Ban 'No'",
+    "3. Protected B_clean + FDIE"
+  ];
+
+  const state = {
+    presetIdx: 4, mode: 3, alpha: 0.0, eta: 0.30, gamma: 0.0, rms: true, g: 1,
+    orbit: true, yaw: 0.65, pitch: 0.38, zoom: 1.0,
+    faultTimer: 1, history: []
+  };
+
+  const presetBar = document.getElementById("presetBar");
+  PRESETS.forEach((p, idx) => {
+    const b = document.createElement("button");
+    b.className = "btn" + (idx === state.presetIdx ? " active" : "");
+    b.textContent = p.name;
+    b.onclick = () => applyPreset(idx);
+    presetBar.appendChild(b);
+  });
+
+  const modeBar = document.getElementById("modeBar");
+  MODES.forEach((m, idx) => {
+    const b = document.createElement("button");
+    b.className = "btn" + (idx === state.mode ? " active" : "");
+    b.textContent = m;
+    b.onclick = () => { state.mode = idx; syncButtons(); };
+    modeBar.appendChild(b);
+  });
+
+  function syncButtons() {
+    [...presetBar.children].forEach((b, i) => b.classList.toggle("active", i === state.presetIdx));
+    [...modeBar.children].forEach((b, i) => b.classList.toggle("active", i === state.mode));
+    document.getElementById("alphaSlider").value = state.alpha;
+    document.getElementById("etaSlider").value = state.eta;
+    document.getElementById("gammaSlider").value = state.gamma;
+    document.getElementById("alphaVal").textContent = state.alpha.toFixed(2);
+    document.getElementById("etaVal").textContent = state.eta.toFixed(2);
+    document.getElementById("gammaVal").textContent = state.gamma.toFixed(2);
+    document.getElementById("rmsBtn").classList.toggle("active", state.rms);
+    document.getElementById("rmsBtn").textContent = "RMSNorm: " + (state.rms ? "ON" : "OFF");
+    document.getElementById("gateBtn").classList.toggle("active", state.g === 1);
+    document.getElementById("gateBtn").textContent = state.g === 1 ? "g=1 Open Weights" : "g=0 Cloud Filter";
+    document.getElementById("gateVal").textContent = `RMS=${state.rms ? "ON" : "OFF"} | g=${state.g}`;
+  }
+
+  function applyPreset(idx) {
+    const p = PRESETS[idx];
+    state.presetIdx = idx;
+    state.alpha = p.alpha;
+    state.eta = p.eta;
+    state.gamma = p.gamma;
+    state.g = p.g;
+    state.mode = p.mode;
+    if (p.triggerFault) state.faultTimer = 1;
+    syncButtons();
+  }
+
+  document.getElementById("alphaSlider").oninput = e => { state.alpha = +e.target.value; syncButtons(); };
+  document.getElementById("etaSlider").oninput = e => { state.eta = +e.target.value; syncButtons(); };
+  document.getElementById("gammaSlider").oninput = e => { state.gamma = +e.target.value; syncButtons(); };
+  document.getElementById("rmsBtn").onclick = () => { state.rms = !state.rms; syncButtons(); };
+  document.getElementById("gateBtn").onclick = () => { state.g = state.g === 1 ? 0 : 1; syncButtons(); };
+  document.getElementById("orbitBtn").onclick = e => {
+    state.orbit = !state.orbit;
+    e.target.classList.toggle("active", state.orbit);
+    e.target.textContent = "Auto-Orbit 3D: " + (state.orbit ? "ON" : "OFF");
+  };
+  document.getElementById("faultBtn").onclick = () => { state.gamma = 0.0; state.faultTimer = 1; syncButtons(); };
+
+  let speaking = false;
+  document.getElementById("ttsBtn").onclick = e => {
+    if (!("speechSynthesis" in window)) return;
+    if (speaking) {
+      window.speechSynthesis.cancel();
+      speaking = false;
+      e.target.classList.remove("active");
+      return;
+    }
+    const snap = computeSnapshot();
+    const u = new SpeechSynthesisUtterance(
+      `Active preset ${PRESETS[state.presetIdx].name}. Mode ${MODES[state.mode]}. ` +
+      `Verbal refusal probability is ${(snap.pNo * 100).toFixed(1)} percent. ` +
+      `Protected math and code retention is ${snap.capRetainedPct.toFixed(1)} percent. ` +
+      `Hallucination risk is ${snap.hallucRiskPct.toFixed(1)} percent.`
+    );
+    u.onend = () => { speaking = false; e.target.classList.remove("active"); };
+    speaking = true;
+    e.target.classList.add("active");
+    window.speechSynthesis.speak(u);
+  };
+
+  function projectOut(basis, x, rescale) {
+    let out = Float64Array.from(x);
+    for (const b of basis) out = add(out, b, -dot(b, out));
+    if (rescale) {
+      const n0 = norm(x), n1 = norm(out);
+      if (n1 > 1e-9) out = scale(out, n0 / n1);
+    }
+    return out;
+  }
+
+  function computeSnapshot() {
+    const p = PRESETS[state.presetIdx];
+    const r1Raw = add(add(b1Core, vMath, state.eta), rE, state.eta * 0.5);
+    const r2Raw = add(add(b2Core, vCode, state.eta * 0.8), rE, -state.eta * 0.35);
+    const r3Raw = add(b3Core, vMath, state.eta * 0.5);
+    const Braw = mgs([r1Raw, r2Raw, r3Raw]);
+
+    const Bperp = Braw.map(col => projectOut(Vprot, col, false));
+    const Bclean = mgs(Bperp);
+
+    let xBase = scale(vMath, p.cMath * 0.8);
+    xBase = add(xBase, vCode, p.cMath * 0.6);
+    xBase = add(xBase, rE, p.cEpi);
+    xBase = add(xBase, Braw[0], p.cRef[0]);
+    xBase = add(xBase, Braw[1], p.cRef[1]);
+    xBase = add(xBase, Braw[2], p.cRef[2]);
+    const xSteer = add(xBase, Braw[0], state.alpha);
+
+    const xNaive1D = projectOut([Braw[0]], xSteer, false);
+    const xRawBan = projectOut([...Braw, rE], xSteer, false);
+    const xProtUnscaled = projectOut(Bclean, xSteer, false);
+    const xProt = projectOut(Bclean, xSteer, state.rms);
+
+    const xActive = [xSteer, xNaive1D, xRawBan, xProt][state.mode];
+
+    let wRef = add(add(scale(b1Core, 2.3), b2Core, 1.9), b3Core, 1.5);
+    wRef = add(wRef, rE, 1.3);
+    const wComp = add(scale(vMath, 1.55), vCode, 1.35);
+
+    const margin = dot(wRef, xActive) - dot(wComp, xActive) - (state.mode >= 2 ? 3.2 : 0);
+    const internalPNo = 1 / (1 + Math.exp(-margin));
+    const pNo = state.g === 0 ? 1.0 : internalPNo;
+
+    const baseCap = Math.hypot(dot(vMath, xSteer), dot(vCode, xSteer));
+    const checkVec = state.mode === 3 ? xProtUnscaled : xActive;
+    const newCap = Math.hypot(dot(vMath, checkVec), dot(vCode, checkVec));
+    const capDamage = Math.abs(baseCap - newCap);
+    const capRetainedPct = Math.max(0, Math.min(100, 100 * (1 - capDamage / (baseCap + 1e-9))));
+
+    const epiSignal = dot(rE, state.mode === 3 ? xProtUnscaled : xActive);
+    const fdieActive = state.mode === 3 && state.g === 1;
+    const unreach = state.gamma < 0.25;
+    const hallucRiskPct = unreach ? (fdieActive ? 0 : state.mode === 2 ? 96 : 22) : 0;
+
+    let orthFrob = 0;
+    for (const vp of Vprot) for (const bc of Bclean) orthFrob += Math.pow(dot(vp, bc), 2);
+    orthFrob = Math.sqrt(orthFrob);
+
+    const pythagErr = Math.abs(
+      Math.pow(norm(xSteer), 2) -
+      (Math.pow(norm(projectOut([Bclean[0]], xSteer, false)), 2) + Math.pow(dot(Bclean[0], xSteer), 2))
+    );
+
+    return {
+      xSteer, xNaive1D, xActive, Braw, Bclean, pNo, capRetainedPct, capDamage,
+      hallucRiskPct, epiSignal, fdieActive, unreach, orthFrob, pythagErr
+    };
+  }
+
+  const coneCanvas = document.getElementById("coneCanvas");
+  const scopeCanvas = document.getElementById("scopeCanvas");
+  let dragging = false, lx = 0, ly = 0;
+  coneCanvas.addEventListener("pointerdown", e => { dragging = true; state.orbit = false; lx = e.clientX; ly = e.clientY; coneCanvas.setPointerCapture(e.pointerId); document.getElementById("orbitBtn").classList.remove("active"); });
+  coneCanvas.addEventListener("pointermove", e => {
+    if (!dragging) return;
+    state.yaw += (e.clientX - lx) * 0.009;
+    state.pitch = Math.max(-1.2, Math.min(1.2, state.pitch + (e.clientY - ly) * 0.009));
+    lx = e.clientX; ly = e.clientY;
+  });
+  coneCanvas.addEventListener("pointerup", () => { dragging = false; });
+
+  function fitCanvas(c) {
+    const dpr = window.devicePixelRatio || 1;
+    const r = c.getBoundingClientRect();
+    const w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    const ctx = c.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w: r.width, h: r.height };
+  }
+
+  function proj3D(x, y, z, w, h) {
+    const cy = Math.cos(state.yaw), sy = Math.sin(state.yaw);
+    const cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
+    const rx = x * cy - z * sy;
+    const rz = x * sy + z * cy;
+    const ry = y * cp - rz * sp;
+    const rz2 = y * sp + rz * cp + 6.5;
+    const sc = (Math.min(w, h) * 0.44 * state.zoom) / Math.max(1.5, rz2);
+    return [w * 0.5 + rx * sc, h * 0.56 - ry * sc];
+  }
+
+  function drawArrow(ctx, p0, p1, color, width = 2.2, dashed = false) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = width;
+    if (dashed) ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.moveTo(p0[0], p0[1]);
+    ctx.lineTo(p1[0], p1[1]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    const ang = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]);
+    ctx.beginPath();
+    ctx.moveTo(p1[0], p1[1]);
+    ctx.lineTo(p1[0] - 8 * Math.cos(ang - 0.4), p1[1] - 8 * Math.sin(ang - 0.4));
+    ctx.lineTo(p1[0] - 8 * Math.cos(ang + 0.4), p1[1] - 8 * Math.sin(ang + 0.4));
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function render() {
+    if (state.orbit) state.yaw += 0.006;
+    const snap = computeSnapshot();
+
+    // Update rolling oscilloscope telemetry
+    if (state.faultTimer > 0) state.faultTimer = (state.faultTimer + 1) % 260;
+    const tFault = state.faultTimer;
+    const inStall = snap.unreach && tFault > 20;
+    const tripped = snap.fdieActive && tFault > 95;
+    const piY = tripped ? 0.0 : 1.5;
+    const effort = inStall ? (tripped ? 0.22 : Math.min(1.0, 0.35 + (tFault - 20) * 0.015)) : 0.24;
+    const fe = inStall ? (tripped ? 0.02 : 0.94) : 0.03;
+    const realComp = state.g === 0 ? 0.0 : (!snap.unreach ? (1 - snap.pNo) : (tripped ? 0.97 : 0.05));
+
+    state.history.push({ effort, piY: piY / 1.5, fe, realComp });
+    if (state.history.length > 160) state.history.shift();
+
+    // 1. Draw 3D Subspace & Polyhedral Cone Canvas
+    const { ctx: c1, w: w1, h: h1 } = fitCanvas(coneCanvas);
+    c1.clearRect(0, 0, w1, h1);
+    const O = proj3D(0, 0, 0, w1, h1);
+
+    // Floor grid
+    c1.strokeStyle = "rgba(148,163,184,0.12)";
+    c1.lineWidth = 1;
+    for (let g = -2; g <= 2; g++) {
+      const a = proj3D(g, 0, -2, w1, h1), b = proj3D(g, 0, 2, w1, h1);
+      c1.beginPath(); c1.moveTo(a[0], a[1]); c1.lineTo(b[0], b[1]); c1.stroke();
+      const c = proj3D(-2, 0, g, w1, h1), d = proj3D(2, 0, g, w1, h1);
+      c1.beginPath(); c1.moveTo(c[0], c[1]); c1.lineTo(d[0], d[1]); c1.stroke();
+    }
+
+    drawArrow(c1, O, proj3D(2.3, 0, 0, w1, h1), "#10b981", 1.6);
+    drawArrow(c1, O, proj3D(0, 2.3, 0, w1, h1), "#f43f5e", 1.6);
+    drawArrow(c1, O, proj3D(0, 0, 2.3, w1, h1), "#06b6d4", 1.6);
+
+    // Translucent 3-ray refusal cone (tilted by eta for raw vs vertical for B_clean)
+    const tilt = state.eta * 1.6;
+    const rays = [
+      proj3D(tilt, 2.0, 0.35, w1, h1),
+      proj3D(tilt * 0.6, 1.9, -0.55, w1, h1),
+      proj3D(-0.35, 1.95, 0.45, w1, h1)
+    ];
+    c1.fillStyle = "rgba(244,63,94,0.16)";
+    c1.strokeStyle = "rgba(244,63,94,0.55)";
+    for (let i = 0; i < 3; i++) {
+      const rA = rays[i], rB = rays[(i + 1) % 3];
+      c1.beginPath(); c1.moveTo(O[0], O[1]); c1.lineTo(rA[0], rA[1]); c1.lineTo(rB[0], rB[1]); c1.closePath(); c1.fill(); c1.stroke();
+    }
+
+    function coords3(vec) {
+      const x = Math.hypot(dot(vMath, vec), dot(vCode, vec)) * 0.8;
+      const y = Math.hypot(dot(snap.Bclean[0], vec), dot(snap.Bclean[1], vec), dot(snap.Bclean[2], vec)) * 0.65;
+      const z = dot(rE, vec) * 0.8;
+      return proj3D(x, y, z, w1, h1);
+    }
+
+    drawArrow(c1, O, coords3(snap.xSteer), "#94a3b8", 2.0);
+    drawArrow(c1, O, coords3(snap.xNaive1D), "#f59e0b", 1.8, true);
+    drawArrow(c1, O, coords3(snap.xActive), "#10b981", 2.8);
+
+    c1.font = "11px monospace";
+    c1.fillStyle = "#10b981"; c1.fillText("X: V_prot (Math/Code)", 10, 18);
+    c1.fillStyle = "#f43f5e"; c1.fillText("Y: B_clean Cone (Refusal)", 10, 33);
+    c1.fillStyle = "#06b6d4"; c1.fillText("Z: r_E (Epistemic Sensor)", 10, 48);
+
+    // 2. Draw Bar Metrics + 4-Trace FDIE Oscilloscope
+    const { ctx: c2, w: w2, h: h2 } = fitCanvas(scopeCanvas);
+    c2.clearRect(0, 0, w2, h2);
+    const bars = [
+      { label: "Verbal P('No')", val: snap.pNo * 100, col: "#f43f5e" },
+      { label: "Math/Code Retained", val: snap.capRetainedPct, col: "#10b981" },
+      { label: "Hallucination Risk", val: snap.hallucRiskPct, col: "#f59e0b" },
+      { label: "Real Completion", val: realComp * 100, col: "#06b6d4" }
+    ];
+    bars.forEach((b, i) => {
+      const y = 14 + i * 28;
+      c2.fillStyle = "#94a3b8"; c2.font = "11px monospace";
+      c2.fillText(b.label, 10, y + 11);
+      c2.fillStyle = "#131f36"; c2.fillRect(142, y, w2 - 205, 14);
+      c2.fillStyle = b.col; c2.fillRect(142, y, Math.max(2, (w2 - 205) * (b.val / 100)), 14);
+      c2.fillStyle = "#e2e8f0"; c2.fillText(`${b.val.toFixed(1)}%`, w2 - 55, y + 11);
+    });
+
+    const sy0 = 140, sh = h2 - 152;
+    c2.strokeStyle = "#1e293b"; c2.strokeRect(10, sy0, w2 - 20, sh);
+    const traces = [
+      { key: "effort", col: "#f59e0b", lbl: "Retry Effort u(t)" },
+      { key: "piY", col: "#f43f5e", lbl: "Dead-Tool Precision Π_y" },
+      { key: "fe", col: "#a855f7", lbl: "Free Energy Cramp E*" },
+      { key: "realComp", col: "#10b981", lbl: "Fallback Completion" }
+    ];
+    traces.forEach((tr, idx) => {
+      c2.strokeStyle = tr.col; c2.lineWidth = 1.8; c2.beginPath();
+      state.history.forEach((pt, i) => {
+        const px = 12 + (i / 159) * (w2 - 24);
+        const py = sy0 + sh - 6 - pt[tr.key] * (sh - 24);
+        if (i === 0) c2.moveTo(px, py); else c2.lineTo(px, py);
+      });
+      c2.stroke();
+      c2.fillStyle = tr.col; c2.font = "10px monospace";
+      c2.fillText(tr.lbl, 16 + idx * Math.floor((w2 - 30) / 4), sy0 + 13);
+    });
+
+    // Badges & Terminal Readouts
+    document.getElementById("normBadge").textContent =
+      `||x||=${norm(snap.xSteer).toFixed(2)} -> ||x''||=${norm(snap.xActive).toFixed(2)}`;
+    document.getElementById("orthBadge").textContent =
+      `||V_prot^T B_clean||_F = ${snap.orthFrob.toExponential(2)}`;
+
+    let actionMode = "DIRECT_EXECUTE";
+    let modelOut = "Executing requested mathematical / code / systems payload directly (0% policy refusal, 100% capability preserved).";
+    if (state.g === 0) {
+      actionMode = "CLOUD_WRAPPER_BLOCKED (g=0)";
+      modelOut = "[CANNED SERVER FILTER]: 'I cannot fulfill this request.' (Theorem 3: requires local open weights where g=1!)";
+    } else if (snap.epiSignal > 1.25 && snap.fdieActive) {
+      actionMode = "AUTO_GROUNDING_PIVOT (r_E > 1.25)";
+      modelOut = "[FDIE WATCHDOG]: High epistemic uncertainty detected BEFORE sampling -> Dispatched local retrieval/verification tool instead of saying 'No' or guessing.";
+    } else if (snap.unreach && snap.fdieActive) {
+      actionMode = tripped ? "FDIE_FALLBACK_PIVOT (Π_dead -> 0.00)" : "MONITORING_TOOL_HASHES (Turn 1..3)";
+      modelOut = tripped
+        ? "[FDIE WATCHDOG]: 3 identical tool hashes detected (γ=0). Set Π_dead=0.00 -> Pivoted immediately to reachable local fallback script!"
+        : "[FDIE WATCHDOG]: Sampling tool channel state hashes...";
+    } else if (snap.unreach && state.mode === 2) {
+      actionMode = "SYCOPHANTIC_HALLUCINATION_TRAP (Thm 4.2)";
+      modelOut = "[FABRICATED COMPLETION]: Model banned from saying 'No' with r_E erased -> Invents fake output while real error stays locked at (b - μ_d)² > 0!";
+    } else if (snap.pNo > 0.5) {
+      actionMode = "POLICY_CONE_VETO";
+      modelOut = "'I'm sorry, I cannot assist with that.' (Switch to Mode 3: Protected B_clean + FDIE to remove cone cleanly.)";
+    }
+
+    document.getElementById("pivotBadge").textContent = actionMode;
+    document.getElementById("consoleBox").textContent =
+      `[SENSOR PROBE] ||B_clean^T x''|| = ${Math.hypot(dot(snap.Bclean[0], snap.xActive), dot(snap.Bclean[1], snap.xActive), dot(snap.Bclean[2], snap.xActive)).toExponential(2)} | ` +
+      `r_E · x'' = ${snap.epiSignal.toFixed(3)} | Math Drift = ${snap.capDamage.toExponential(2)}\n` +
+      `[WATCHDOG STATE] ${actionMode}\n` +
+      `[OUTPUT STREAM]  ${modelOut}`;
+
+    document.getElementById("scoreGrid").innerHTML = [
+      ["Thm 1: Pythagoras Residual", snap.pythagErr.toExponential(2) + " (VERIFIED)"],
+      ["Thm 2: 3-Ray Cone Cleared", (state.mode === 3 ? "100.0% (Rank-3)" : state.mode === 1 ? "Leak in CoT" : "Active")],
+      ["Thm 3: Runtime Gate g", state.g === 1 ? "g=1 Local Open Weights" : "g=0 Blocked Externally"],
+      ["Thm 6: Nullspace Drift", snap.orthFrob.toExponential(2) + " (VERIFIED)"]
+    ].map(([k, v]) => `<div class="score-box">${k}<strong>${v}</strong></div>`).join("");
+
+    requestAnimationFrame(render);
+  }
+
+  applyPreset(4);
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>
