@@ -1,0 +1,44 @@
+name: Lean 4 & Unit Test Verification CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  verify:
+    name: Build & Verify Lean 4 Proofs
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build and verify Lean 4 formalization
+        uses: leanprover/lean-action@v1
+        with:
+          use-mathlib-cache: "true"
+
+  unit-tests:
+    name: Verify Node Core & Python Astra Watchdog
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run deterministic JS core verification
+        run: node scripts/verify_core.mjs
+
+      - name: Run Python Astra watchdog unit tests
+        run: python3 -m unittest discover -s tests -v

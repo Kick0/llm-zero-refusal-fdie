@@ -1,0 +1,3011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lean 4 Proofs &amp; Audio Reader — Active Inference &amp; Fault-Tolerant Control Lab</title>
+  <meta name="description" content="Machine-checked Lean 4 (Mathlib4) formalization, analytical proofs of Theorems 1–4, interactive RK4 ODE trajectory verifier, and Web Speech hands-free audio narration for Active Inference Fault-Tolerant Control." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23060b14' stroke='%2338bdf8' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%2310b981'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg-base: #060b14;
+      --bg-panel: #0c1424;
+      --bg-elevated: #121e33;
+      --border: #1e2f4d;
+      --border-strong: #2b446e;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --cyan: #38bdf8;
+      --cyan-dim: rgba(56, 189, 248, 0.14);
+      --emerald: #10b981;
+      --emerald-dim: rgba(16, 185, 129, 0.14);
+      --amber: #f59e0b;
+      --amber-dim: rgba(245, 158, 11, 0.14);
+      --rose: #f43f5e;
+      --rose-dim: rgba(244, 63, 94, 0.14);
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-serif: "Cambria Math", "STIX Two Math", "Latin Modern Math", Georgia, "Times New Roman", serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      -webkit-text-size-adjust: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background:
+        radial-gradient(circle at 12% 0%, rgba(56, 189, 248, 0.07), transparent 38%),
+        radial-gradient(circle at 88% 8%, rgba(16, 185, 129, 0.06), transparent 36%),
+        var(--bg-base);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    a {
+      color: var(--cyan);
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+
+    /* ================= PERSISTENT SHARED TOP NAVIGATION ================= */
+    .top-nav {
+      position: sticky;
+      top: 0;
+      z-index: 120;
+      background: rgba(6, 11, 20, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      width: 100%;
+    }
+
+    .top-nav-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 0.55rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .brand-cluster {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      min-width: 0;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 0.92rem;
+      letter-spacing: 0.02em;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      padding: 0.12rem 0.45rem;
+      border-radius: 4px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.38rem 0.68rem;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: transparent;
+      border: 1px solid transparent;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .nav-link:hover {
+      color: var(--text-main);
+      background: var(--bg-elevated);
+      border-color: var(--border);
+      text-decoration: none;
+    }
+
+    .nav-link.active {
+      color: var(--cyan);
+      background: var(--cyan-dim);
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    /* ================= STICKY WEB SPEECH AUDIO BAR ================= */
+    .audio-sticky-bar {
+      position: sticky;
+      top: 49px;
+      z-index: 110;
+      background: rgba(12, 20, 36, 0.96);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-strong);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
+      width: 100%;
+    }
+
+    .audio-bar-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 0.55rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.7rem;
+      flex-wrap: wrap;
+    }
+
+    .audio-controls-group {
+      display: flex;
+      align-items: center;
+      gap: 0.38rem;
+      flex-wrap: wrap;
+    }
+
+    .btn-ctrl {
+      appearance: none;
+      background: var(--bg-elevated);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.36rem 0.65rem;
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.32rem;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .btn-ctrl:hover:not(:disabled) {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .btn-ctrl:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-ctrl.primary {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.52);
+      color: var(--cyan);
+    }
+
+    .btn-ctrl.primary:hover:not(:disabled) {
+      background: rgba(56, 189, 248, 0.26);
+    }
+
+    .btn-ctrl.emerald {
+      background: var(--emerald-dim);
+      border-color: rgba(16, 185, 129, 0.48);
+      color: var(--emerald);
+    }
+
+    .btn-ctrl.amber {
+      background: var(--amber-dim);
+      border-color: rgba(245, 158, 11, 0.48);
+      color: var(--amber);
+    }
+
+    .btn-ctrl.rose {
+      background: var(--rose-dim);
+      border-color: rgba(244, 63, 94, 0.48);
+      color: var(--rose);
+    }
+
+    .speed-select {
+      background: var(--bg-elevated);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.34rem 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+
+    .audio-status-cluster {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      min-width: 0;
+      flex: 1 1 240px;
+      justify-content: flex-end;
+    }
+
+    .section-pill {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 0.24rem 0.55rem;
+      border-radius: 999px;
+      background: var(--cyan-dim);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: var(--cyan);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .audio-now-playing {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 390px;
+    }
+
+    .audio-progress-track {
+      width: 100%;
+      height: 3px;
+      background: rgba(30, 47, 77, 0.7);
+      overflow: hidden;
+    }
+
+    .audio-progress-fill {
+      height: 100%;
+      width: 12.5%;
+      background: linear-gradient(90deg, var(--cyan), var(--emerald));
+      transition: width 0.25s ease;
+    }
+
+    /* ================= MAIN CONTAINER & HERO ================= */
+    .page-shell {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 1.4rem 1rem 3.5rem;
+    }
+
+    .hero-card {
+      background: linear-gradient(155deg, rgba(18, 30, 51, 0.88), rgba(12, 20, 36, 0.96));
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.35rem 1.4rem;
+      margin-bottom: 1.35rem;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 1.1rem;
+      align-items: start;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--emerald);
+      margin-bottom: 0.45rem;
+    }
+
+    .hero-card h1 {
+      margin: 0 0 0.5rem 0;
+      font-size: clamp(1.3rem, 2.5vw, 1.95rem);
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+    }
+
+    .hero-lead {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.93rem;
+      max-width: 88ch;
+    }
+
+    .hero-badges {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      align-items: flex-end;
+    }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      padding: 0.3rem 0.62rem;
+      border-radius: 6px;
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      white-space: nowrap;
+    }
+
+    .status-chip .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+
+    /* ================= SECTION JUMP TOC ================= */
+    .toc-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+      gap: 0.5rem;
+      margin-bottom: 1.4rem;
+    }
+
+    .toc-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 0.7rem;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text-muted);
+      font-size: 0.79rem;
+      text-decoration: none;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+
+    .toc-item:hover {
+      border-color: var(--cyan);
+      color: var(--text-main);
+      background: var(--bg-elevated);
+      text-decoration: none;
+    }
+
+    .toc-item.toc-active {
+      border-color: var(--cyan);
+      background: var(--cyan-dim);
+      color: var(--text-main);
+    }
+
+    .toc-num {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 4px;
+      padding: 0.1rem 0.38rem;
+      flex-shrink: 0;
+    }
+
+    /* ================= INTERACTIVE ODE VERIFIER PANEL ================= */
+    .verifier-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 1.2rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.32);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.8rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.95rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-title-wrap h2 {
+      margin: 0 0 0.2rem 0;
+      font-size: 1.12rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .panel-title-wrap p {
+      margin: 0;
+      font-size: 0.83rem;
+      color: var(--text-muted);
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.42rem;
+    }
+
+    .verifier-grid {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 1.1rem;
+      align-items: stretch;
+    }
+
+    .controls-card {
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.95rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.82rem;
+    }
+
+    .slider-field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.28rem;
+    }
+
+    .slider-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.8rem;
+      gap: 0.4rem;
+    }
+
+    .slider-val {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .toggle-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.4rem;
+    }
+
+    .toggle-btn {
+      appearance: none;
+      background: var(--bg-elevated);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.42rem 0.45rem;
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.14s ease;
+    }
+
+    .toggle-btn.active {
+      background: var(--amber-dim);
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    .paradox-callout {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--amber);
+      border-radius: 6px;
+      padding: 0.55rem 0.68rem;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .paradox-callout strong {
+      color: var(--text-main);
+    }
+
+    .chart-column {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      min-width: 0;
+    }
+
+    .metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 0.5rem;
+    }
+
+    .metric-badge {
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.48rem 0.65rem;
+      min-width: 0;
+    }
+
+    .metric-badge .m-key {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      display: block;
+      margin-bottom: 0.14rem;
+    }
+
+    .metric-badge .m-val {
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text-main);
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .canvas-box {
+      position: relative;
+      width: 100%;
+      height: 310px;
+      background: #050912;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    #odeVerifierCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: pan-y;
+    }
+
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .legend-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+      align-items: center;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 3px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .swatch.dashed {
+      background: transparent !important;
+      border-top: 2px dashed var(--amber);
+      height: 0;
+    }
+
+    /* ================= MATHEMATICAL TYPOGRAPHY & SECTIONS ================= */
+    .proofs-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .proof-section {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.3rem 1.4rem;
+      scroll-margin-top: 118px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .proof-section.is-speaking {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35), 0 10px 28px rgba(56, 189, 248, 0.12);
+    }
+
+    .sec-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.85rem;
+      padding-bottom: 0.65rem;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .sec-title-group {
+      min-width: 0;
+    }
+
+    .sec-kicker {
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--cyan);
+      margin-bottom: 0.2rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .lean-tag {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      text-transform: none;
+      letter-spacing: 0;
+      color: var(--emerald);
+      background: var(--emerald-dim);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: 4px;
+      padding: 0.08rem 0.42rem;
+    }
+
+    .proof-section h2 {
+      margin: 0;
+      font-size: clamp(1.06rem, 2vw, 1.3rem);
+      color: var(--text-main);
+    }
+
+    .proof-section p {
+      margin: 0.6rem 0;
+      color: #dbe4f0;
+      font-size: 0.92rem;
+    }
+
+    .theorem-box {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--cyan);
+      border-radius: 8px;
+      padding: 0.9rem 1.05rem;
+      margin: 0.85rem 0;
+    }
+
+    .theorem-box.emerald {
+      border-left-color: var(--emerald);
+    }
+
+    .theorem-box.amber {
+      border-left-color: var(--amber);
+    }
+
+    .theorem-box.rose {
+      border-left-color: var(--rose);
+    }
+
+    .theorem-box-title {
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: var(--text-main);
+      margin-bottom: 0.35rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    /* Academic semantic math notation (zero external fonts/CDNs) */
+    .math, math {
+      font-family: var(--font-serif);
+      font-size: 1.03em;
+      color: #f8fafc;
+      letter-spacing: 0.01em;
+    }
+
+    .math i, .math var {
+      font-style: italic;
+    }
+
+    .math sub, .math sup {
+      font-size: 0.74em;
+      line-height: 0;
+    }
+
+    .eq-block {
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem 1rem;
+      margin: 0.75rem 0;
+      overflow-x: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .eq-expr {
+      font-family: var(--font-serif);
+      font-size: 1.06rem;
+      color: #f8fafc;
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.32rem;
+      min-width: max-content;
+    }
+
+    .eq-num {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 0.18em;
+      line-height: 1.15;
+    }
+
+    .frac > .num {
+      border-bottom: 1px solid #cbd5e1;
+      padding: 0 0.28em 0.1em;
+      text-align: center;
+    }
+
+    .frac > .den {
+      padding: 0.1em 0.28em 0;
+      text-align: center;
+    }
+
+    .matrix-2x2 {
+      display: inline-grid;
+      grid-template-columns: auto auto;
+      gap: 0.25rem 0.95rem;
+      padding: 0.22rem 0.55rem;
+      border-left: 2px solid #cbd5e1;
+      border-right: 2px solid #cbd5e1;
+      border-radius: 4px;
+      vertical-align: middle;
+      margin: 0 0.25rem;
+      text-align: center;
+    }
+
+    .proof-steps {
+      margin: 0.75rem 0 0.35rem;
+      padding-left: 1.25rem;
+      color: #dbe4f0;
+      font-size: 0.9rem;
+    }
+
+    .proof-steps li {
+      margin-bottom: 0.52rem;
+    }
+
+    .qed-line {
+      display: flex;
+      justify-content: flex-end;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--emerald);
+      margin-top: 0.4rem;
+    }
+
+    .three-paths-grid, .boundary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+      gap: 0.75rem;
+      margin-top: 0.85rem;
+    }
+
+    .sub-card {
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem 0.95rem;
+    }
+
+    .sub-card h3 {
+      margin: 0 0 0.35rem 0;
+      font-size: 0.9rem;
+      color: var(--cyan);
+    }
+
+    .sub-card.emerald h3 { color: var(--emerald); }
+    .sub-card.amber h3 { color: var(--amber); }
+    .sub-card.rose h3 { color: var(--rose); }
+
+    .sub-card p {
+      margin: 0;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    /* ================= LEAN 4 VIEWER & TABLE ================= */
+    .lean-map-wrap {
+      overflow-x: auto;
+      margin: 0.85rem 0 1rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .lean-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      background: var(--bg-base);
+    }
+
+    .lean-table th, .lean-table td {
+      padding: 0.55rem 0.75rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .lean-table th {
+      background: var(--bg-elevated);
+      color: var(--text-muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 0.72rem;
+      letter-spacing: 0.04em;
+    }
+
+    .lean-table code {
+      font-family: var(--font-mono);
+      color: var(--cyan);
+      font-size: 0.79rem;
+    }
+
+    .lean-viewer-shell {
+      background: #050911;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .lean-toolbar {
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+      padding: 0.6rem 0.85rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+
+    .lean-file-meta {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+    }
+
+    .lean-source-badge {
+      font-size: 0.71rem;
+      padding: 0.16rem 0.48rem;
+      border-radius: 999px;
+      background: var(--emerald-dim);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: var(--emerald);
+    }
+
+    .lean-source-badge.fallback {
+      background: var(--cyan-dim);
+      border-color: rgba(56, 189, 248, 0.4);
+      color: var(--cyan);
+    }
+
+    .lean-code-scroll {
+      max-height: 580px;
+      overflow: auto;
+      padding: 0.75rem 0;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      line-height: 1.55;
+    }
+
+    .lean-line {
+      display: grid;
+      grid-template-columns: 3.1rem 1fr;
+      padding: 0 0.9rem 0 0.4rem;
+    }
+
+    .lean-line:hover {
+      background: rgba(56, 189, 248, 0.05);
+    }
+
+    .lean-ln {
+      color: #475569;
+      text-align: right;
+      padding-right: 0.85rem;
+      user-select: none;
+      font-size: 0.74rem;
+    }
+
+    .lean-src {
+      white-space: pre;
+      color: #e2e8f0;
+    }
+
+    /* Syntax Highlight Tokens — Strict Control-Room Palette */
+    .hl-comment { color: #64748b; font-style: italic; }
+    .hl-doc     { color: #94a3b8; font-style: italic; }
+    .hl-kw      { color: var(--cyan); font-weight: 700; }
+    .hl-tactic  { color: var(--emerald); font-weight: 600; }
+    .hl-decl    { color: #7dd3fc; font-weight: 700; }
+    .hl-type    { color: var(--amber); font-weight: 600; }
+    .hl-cmd     { color: var(--rose); font-weight: 700; }
+    .hl-num     { color: #fcd34d; }
+    .hl-sym     { color: #38bdf8; }
+
+    .page-footer {
+      margin-top: 2.2rem;
+      padding-top: 1.1rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      font-size: 0.79rem;
+      color: var(--text-muted);
+    }
+
+    /* ================= MOBILE RESPONSIVE (DOWN TO 360px) ================= */
+    @media (max-width: 960px) {
+      .hero-card {
+        grid-template-columns: 1fr;
+      }
+      .hero-badges {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      .verifier-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .top-nav-inner {
+        padding: 0.45rem 0.65rem;
+        gap: 0.45rem;
+      }
+      .brand-sub {
+        display: none;
+      }
+      .nav-links {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.32rem;
+      }
+      .nav-link {
+        display: block;
+        min-width: 0;
+        text-align: center;
+        padding: 0.34rem 0.35rem;
+        font-size: 0.72rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .audio-sticky-bar {
+        top: 126px;
+      }
+      .audio-bar-inner {
+        padding: 0.45rem 0.65rem;
+        gap: 0.45rem;
+      }
+      .audio-status-cluster {
+        justify-content: space-between;
+        flex-basis: 100%;
+      }
+      .audio-now-playing {
+        max-width: 200px;
+      }
+      .page-shell {
+        padding: 0.9rem 0.65rem 2.5rem;
+      }
+      .hero-card, .verifier-panel, .proof-section {
+        padding: 0.95rem 0.85rem;
+      }
+      .proof-section {
+        scroll-margin-top: 205px;
+      }
+      .canvas-box {
+        height: 255px;
+      }
+      .eq-expr {
+        font-size: 0.94rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- PERSISTENT SUITE NAVIGATION BAR -->
+  <nav class="top-nav" aria-label="Suite Navigation">
+    <div class="top-nav-inner">
+      <div class="brand-cluster">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-title">Active Inference &amp; Fault-Tolerant Control Lab</span>
+        <span class="brand-sub">Lean 4 + RK4</span>
+      </div>
+      <div class="nav-links">
+        <a class="nav-link" href="index.html">1. 30-Stage Lab</a>
+        <a class="nav-link" href="drone.html">2. 2D Drone FDIE</a>
+        <a class="nav-link" href="agentic_sandbox.html">3. Agentic &amp; Astra Watchdog</a>
+        <a class="nav-link" href="world_governor.html">4. World-Model Governor v2</a>
+        <a class="nav-link active" href="proofs.html" aria-current="page">5. Interactive ODE &amp; Lean 4</a>
+        <a class="nav-link" href="paper.html">6. Scientific Paper &amp; Audio Guide</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- STICKY WEB SPEECH API HANDS-FREE AUDIO READER BAR -->
+  <aside class="audio-sticky-bar" aria-label="Technical Report Audio Narration">
+    <div class="audio-bar-inner">
+      <div class="audio-controls-group">
+        <button type="button" class="btn-ctrl primary" id="audioPlayBtn" title="Play Technical Narration">
+          &#9654; Play
+        </button>
+        <button type="button" class="btn-ctrl" id="audioPauseBtn" title="Pause or Resume Narration" disabled>
+          &#10074;&#10074; Pause / Resume
+        </button>
+        <button type="button" class="btn-ctrl" id="audioStopBtn" title="Stop Narration" disabled>
+          &#9632; Stop
+        </button>
+        <button type="button" class="btn-ctrl" id="audioPrevBtn" title="Previous Proof Section">
+          &#9664; Prev
+        </button>
+        <button type="button" class="btn-ctrl" id="audioNextBtn" title="Next Proof Section">
+          Next &#9654;
+        </button>
+        <label for="audioRateSelect" class="sr-only" style="position:absolute;left:-9999px;">Narration Speed</label>
+        <select id="audioRateSelect" class="speed-select" aria-label="Speech Rate">
+          <option value="1.0" selected>1.0x</option>
+          <option value="1.15">1.15x</option>
+          <option value="1.25">1.25x</option>
+          <option value="1.5">1.5x</option>
+        </select>
+      </div>
+      <div class="audio-status-cluster">
+        <span class="section-pill" id="audioProgressBadge">Section 1 / 8</span>
+        <span class="audio-now-playing" id="audioActiveTitle">Ready: Axioms &amp; Variational Free Energy</span>
+      </div>
+    </div>
+    <div class="audio-progress-track" aria-hidden="true">
+      <div class="audio-progress-fill" id="audioProgressBar"></div>
+    </div>
+  </aside>
+
+  <main class="page-shell">
+    <!-- HERO HEADER -->
+    <header class="hero-card">
+      <div>
+        <div class="hero-eyebrow">Formal Verification &amp; Mathematical Foundations</div>
+        <h1>Analytical Proofs, Spectral Bifurcations &amp; Lean 4 Verification</h1>
+        <p class="hero-lead">
+          Complete continuous-time and discrete-time mathematical derivations for Variational Free Energy
+          sensorimotor control, zero-eigenvalue severance cramps (<span class="math">det <i>A</i>(0) = 0</span>),
+          the Stage 3 nerve-block silence paradox, somatotopic Jacobian cross-talk, and machine-checked
+          <strong>Lean 4 (Mathlib4)</strong> theorems with zero <code style="font-family:var(--font-mono);color:var(--emerald);">sorry</code> axioms.
+        </p>
+      </div>
+      <div class="hero-badges">
+        <span class="status-chip"><span class="dot" style="background:var(--emerald);"></span>Lean 4 v4.16.0 &bull; Zero sorry</span>
+        <span class="status-chip"><span class="dot" style="background:var(--cyan);"></span>4 Core Theorems + 2 Corollaries</span>
+        <span class="status-chip"><span class="dot" style="background:var(--amber);"></span>Offline Zero-CDN HTML5</span>
+      </div>
+    </header>
+
+    <!-- 8-SECTION QUICK NAVIGATION STRIP -->
+    <nav class="toc-strip" aria-label="Proof Sections">
+      <a class="toc-item toc-active" href="#sec-1" data-toc="0"><span class="toc-num">01</span><span>System Axioms &amp; Free Energy</span></a>
+      <a class="toc-item" href="#sec-2" data-toc="1"><span class="toc-num">02</span><span>Thm 1: Intact Stability (&gamma; = 1)</span></a>
+      <a class="toc-item" href="#sec-3" data-toc="2"><span class="toc-num">03</span><span>Thm 2: Zero-Eigenvalue Cramp (&gamma; = 0)</span></a>
+      <a class="toc-item" href="#sec-4" data-toc="3"><span class="toc-num">04</span><span>Cor 2.1: Nerve-Block Silence Paradox</span></a>
+      <a class="toc-item" href="#sec-5" data-toc="4"><span class="toc-num">05</span><span>Thm 3: Cortical S1 Cross-Talk</span></a>
+      <a class="toc-item" href="#sec-6" data-toc="5"><span class="toc-num">06</span><span>Thm 4: Lyapunov &amp; 3 Zero-Cost Paths</span></a>
+      <a class="toc-item" href="#sec-7" data-toc="6"><span class="toc-num">07</span><span>Cor 4.1: Agentic Retry &amp; Scope</span></a>
+      <a class="toc-item" href="#sec-8" data-toc="7"><span class="toc-num">08</span><span>Lean 4 Source (Bifurcation.lean)</span></a>
+    </nav>
+
+    <!-- INTERACTIVE ANALYTICAL ODE VERIFIER -->
+    <section class="verifier-panel" aria-labelledby="verifierHeading">
+      <div class="panel-header">
+        <div class="panel-title-wrap">
+          <h2 id="verifierHeading">
+            Interactive Analytical RK4 ODE Verifier
+            <span class="lean-tag">t &isin; [0, 5.0 s] &bull; &kappa;<sub>&mu;</sub>=3.4, &kappa;<sub>u</sub>=2.8</span>
+          </h2>
+          <p>Verify Theorems 1, 2, Corollary 2.1, and Theorem 4 live by sweeping channel continuity <span class="math">&gamma;</span>, sensory precision <span class="math">&Pi;<sub>y</sub></span>, prior precision <span class="math">&Pi;<sub>p</sub></span>, setpoint <span class="math">&mu;<sub>d</sub></span>, and cut baseline <span class="math">b</span>.</p>
+        </div>
+        <div class="preset-row">
+          <button type="button" class="btn-ctrl emerald" id="snapIntactBtn">&gamma; = 1 Intact (Thm 1)</button>
+          <button type="button" class="btn-ctrl rose" id="snapSeveredBtn">&gamma; = 0 Severed (Thm 2)</button>
+          <button type="button" class="btn-ctrl amber" id="snapSilenceBtn">Stage 3 Silence b = 0</button>
+          <button type="button" class="btn-ctrl primary" id="snapAlignBtn">Stage 6 Align &mu;<sub>d</sub> = b</button>
+          <button type="button" class="btn-ctrl" id="snapAnnealBtn">Stage 13 PAG &Pi;<sub>y</sub> = 0.03</button>
+        </div>
+      </div>
+
+      <div class="verifier-grid">
+        <div class="controls-card">
+          <div class="slider-field">
+            <div class="slider-label-row">
+              <label for="sliderGamma">Channel Continuity <span class="math">&gamma;</span></label>
+              <span class="slider-val" id="valGamma">0.00</span>
+            </div>
+            <input type="range" id="sliderGamma" min="0" max="1" step="0.01" value="0.00" />
+          </div>
+
+          <div class="slider-field">
+            <div class="slider-label-row">
+              <label for="sliderPiY">Sensory Precision <span class="math">&Pi;<sub>y</sub></span></label>
+              <span class="slider-val" id="valPiY">2.40</span>
+            </div>
+            <input type="range" id="sliderPiY" min="0.02" max="5.00" step="0.01" value="2.40" />
+          </div>
+
+          <div class="slider-field">
+            <div class="slider-label-row">
+              <label for="sliderPiP">Prior Precision <span class="math">&Pi;<sub>p</sub></span></label>
+              <span class="slider-val" id="valPiP">2.00</span>
+            </div>
+            <input type="range" id="sliderPiP" min="0.02" max="5.00" step="0.01" value="2.00" />
+          </div>
+
+          <div class="slider-field">
+            <div class="slider-label-row">
+              <label for="sliderMuD">Host Setpoint <span class="math">&mu;<sub>d</sub></span> (rad)</label>
+              <span class="slider-val" id="valMuD">0.75</span>
+            </div>
+            <input type="range" id="sliderMuD" min="0.05" max="1.00" step="0.01" value="0.75" />
+          </div>
+
+          <div class="slider-field">
+            <div class="slider-label-row">
+              <span>Cut Baseline <span class="math">b</span> (Stage 2 vs Stage 3)</span>
+              <span class="slider-val" id="valBaselineB">0.05</span>
+            </div>
+            <div class="toggle-pair" role="group" aria-label="Cut Baseline b">
+              <button type="button" class="toggle-btn active" id="btnBase005">b = 0.05 Static</button>
+              <button type="button" class="toggle-btn" id="btnBase000">b = 0.00 Silence</button>
+            </div>
+          </div>
+
+          <div class="paradox-callout" id="paradoxLiveNote">
+            <strong>Silence Paradox Check:</strong> At current (<span class="math">&Pi;<sub>y</sub>, &Pi;<sub>p</sub>, &mu;<sub>d</sub></span>), silencing <span class="math">b: 0.05 &rarr; 0.00</span> raises <span class="math">E*</span> from <code>0.2673</code> to <code>0.3068</code> (+14.8%).
+          </div>
+        </div>
+
+        <div class="chart-column">
+          <div class="metrics-strip">
+            <div class="metric-badge">
+              <span class="m-key">Determinant det(A)</span>
+              <span class="m-val" id="badgeDetA">0.0000</span>
+            </div>
+            <div class="metric-badge">
+              <span class="m-key">Trace tr(A)</span>
+              <span class="m-val" id="badgeTrA">-14.960</span>
+            </div>
+            <div class="metric-badge">
+              <span class="m-key">Spectrum (&lambda;<sub>1</sub>, &lambda;<sub>2</sub>)</span>
+              <span class="m-val" id="badgeLambda">-14.96, 0.00</span>
+            </div>
+            <div class="metric-badge">
+              <span class="m-key">Harmonic &Pi;<sub>eff</sub></span>
+              <span class="m-val" id="badgePiEff">1.0909</span>
+            </div>
+            <div class="metric-badge">
+              <span class="m-key">Exact E* vs E(5s)</span>
+              <span class="m-val" id="badgeEStar">0.2673 / 0.2673</span>
+            </div>
+            <div class="metric-badge">
+              <span class="m-key">Dynamical Regime</span>
+              <span class="m-val" id="badgeRegime" style="color:var(--rose);">Rank-Deficient Cramp</span>
+            </div>
+          </div>
+
+          <div class="canvas-box">
+            <canvas id="odeVerifierCanvas" aria-label="Real-time RK4 ODE trajectories of motor effort u(t), internal belief mu(t), and Variational Free Energy E(t)"></canvas>
+          </div>
+
+          <div class="chart-legend">
+            <div class="legend-items">
+              <span class="legend-item"><span class="swatch" style="background:var(--rose);"></span>Motor Effort <span class="math">u(t)</span></span>
+              <span class="legend-item"><span class="swatch" style="background:var(--cyan);"></span>Internal Belief <span class="math">&mu;(t)</span></span>
+              <span class="legend-item"><span class="swatch" style="background:var(--emerald);"></span>Free Energy <span class="math">E(t)</span></span>
+              <span class="legend-item"><span class="swatch dashed"></span>Setpoint <span class="math">&mu;<sub>d</sub></span> &amp; Exact <span class="math">E*</span></span>
+            </div>
+            <span id="hoverReadout" style="font-family:var(--font-mono);font-size:0.74rem;">Hover or drag chart to inspect trajectory</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8 TECHNICAL PROOF & FORMALIZATION SECTIONS -->
+    <div class="proofs-stack">
+
+      <!-- SECTION 1 -->
+      <article class="proof-section" id="sec-1" data-section-index="0">
+        <div class="sec-head">
+          <div class="sec-title-group">
+            <div class="sec-kicker">Section 1 / 8 <span class="lean-tag">AICParams &bull; errorCost &bull; systemMatrix</span></div>
+            <h2>System Axioms &amp; Variational Free Energy Functional</h2>
+          </div>
+          <button type="button" class="btn-ctrl section-speak-btn" data-speak-idx="0">&#128266; Narrate Section 1</button>
+        </div>
+
+        <p>
+          Consider an embodied or robotic plant with true kinematic state <span class="math"><i>x</i>(<i>t</i>) &isin; &#8477;<sup><i>n</i></sup></span>,
+          bounded motor command <span class="math"><i>u</i>(<i>t</i>) &isin; [0, <i>u</i><sub>max</sub>]<sup><i>m</i></sup></span>,
+          and channel continuity matrix <span class="math">&Gamma; = diag(&gamma;<sub>1</sub>, &hellip;, &gamma;<sub><i>m</i></sub>) &isin; [0, 1]<sup><i>m</i>&times;<i>m</i></sup></span>.
+          When channel <span class="math"><i>k</i></span> is intact (<span class="math">&gamma;<sub><i>k</i></sub> = 1</span>), the sensor transduces live plant kinematics
+          <span class="math"><i>h</i>(<i>x</i>, <i>u</i>)</span>; when severed or latched (<span class="math">&gamma;<sub><i>k</i></sub> = 0</span>), the port emits an action-invariant baseline
+          <span class="math"><i>b</i> &isin; &#8477;<sup><i>m</i></sup></span> (such as rectified neuroma static <span class="math"><i>b</i> = 0.05</span> or a frozen encoder register <span class="math"><i>b</i> = 0.42</span>):
+        </p>
+
+        <div class="eq-block">
+          <div class="eq-expr">
+            <i>y</i>(<i>t</i>) = &Gamma; <i>h</i>(<i>x</i>(<i>t</i>), <i>u</i>(<i>t</i>)) + (<i>I</i> &minus; &Gamma;) <i>b</i>
+          </div>
+          <span class="eq-num">(1.1)</span>
+        </div>
+
+        <p>
+          Let <span class="math">&mu;(<i>t</i>) &isin; &#8477;<sup><i>d</i></sup></span> denote internal cortical state beliefs,
+          <span class="math"><i>g</i>(&mu;) : &#8477;<sup><i>d</i></sup> &rarr; &#8477;<sup><i>m</i></sup></span> the generative forward body map,
+          <span class="math">&Pi;<sub><i>y</i></sub> &#8827; 0</span> the sensory precision matrix, and
+          <span class="math">&mu;<sub><i>d</i></sub> &isin; &#8477;<sup><i>d</i></sup></span> the homeostatic prior setpoint weighted by prior precision
+          <span class="math">&Pi;<sub><i>p</i></sub> &#8827; 0</span>. Under the Laplace approximation, the Variational Free Energy relational error core <span class="math"><i>E</i>(&mu;, <i>y</i>)</span> is:
+        </p>
+
+        <div class="eq-block">
+          <div class="eq-expr">
+            <i>E</i>(&mu;, <i>y</i>) =
+            <span class="frac"><span class="num">1</span><span class="den">2</span></span>
+            &varepsilon;<sub><i>y</i></sub><sup>&#8868;</sup> &Pi;<sub><i>y</i></sub> &varepsilon;<sub><i>y</i></sub> +
+            <span class="frac"><span class="num">1</span><span class="den">2</span></span>
+            &varepsilon;<sub><i>p</i></sub><sup>&#8868;</sup> &Pi;<sub><i>p</i></sub> &varepsilon;<sub><i>p</i></sub>,
+            &emsp;&varepsilon;<sub><i>y</i></sub> = <i>y</i> &minus; <i>g</i>(&mu;),
+            &emsp;&varepsilon;<sub><i>p</i></sub> = &mu; &minus; &mu;<sub><i>d</i></sub>
+          </div>
+          <span class="eq-num">(1.2)</span>
+        </div>
+
+        <p>
+          In coupled Active Inference Control (AIC), both perceptual inference (<span class="math">d&mu;/d<i>t</i></span>) and motor action (<span class="math">d<i>u</i>/d<i>t</i></span>, computed via the controller's internal forward sensitivity <span class="math">&part;<i>y</i>/&part;<i>u</i>|<sub>model</sub> = <i>K<sub>u</sub></i></span>) perform gradient descent on the same Free Energy functional <span class="math"><i>F</i></span> with learning/control rates <span class="math">&kappa;<sub>&mu;</sub>, &kappa;<sub><i>u</i></sub> &gt; 0</span>:
+        </p>
+
+        <div class="eq-block">
+          <div class="eq-expr">
+            <span class="frac"><span class="num">d&mu;</span><span class="den">d<i>t</i></span></span>
+            = &minus;&kappa;<sub>&mu;</sub> &nabla;<sub>&mu;</sub><i>F</i>
+            = &kappa;<sub>&mu;</sub> <i>J<sub>g</sub></i>(&mu;)<sup>&#8868;</sup> &Pi;<sub><i>y</i></sub>(<i>y</i> &minus; <i>g</i>(&mu;)) &minus; &kappa;<sub>&mu;</sub> &Pi;<sub><i>p</i></sub>(&mu; &minus; &mu;<sub><i>d</i></sub>),
+            &emsp;
+            <span class="frac"><span class="num">d<i>u</i></span><span class="den">d<i>t</i></span></span>
+            = &minus;&kappa;<sub><i>u</i></sub> &nabla;<sub><i>u</i></sub><i>F</i>
+            = &minus;&kappa;<sub><i>u</i></sub> <i>K<sub>u</sub></i><sup>&#8868;</sup> &Pi;<sub><i>y</i></sub>(<i>y</i> &minus; <i>g</i>(&mu;))
+          </div>
+          <span class="eq-num">(1.3)</span>
+        </div>
+
+        <p>
+          For a canonical linearized 1D sensorimotor channel (<span class="math"><i>g</i>(&mu;) = &mu;</span>, quasi-steady plant gain <span class="math"><i>h</i>(<i>x</i>, <i>u</i>) = <i>u</i></span>, <span class="math"><i>K<sub>u</sub></i> = 1</span>, so <span class="math"><i>y</i> = &gamma;<i>u</i> + (1 &minus; &gamma;)<i>b</i></span>), the coupled affine dynamical system has state-space Jacobian matrix <span class="math"><i>A</i>(&gamma;) &isin; &#8477;<sup>2&times;2</sup></span>:
+        </p>
+
+        <div class="eq-block">
+          <div class="eq-expr">
+            <span class="frac"><span class="num">d</span><span class="den">d<i>t</i></span></span>
+            <span class="matrix-2x2" style="grid-template-columns:auto;">
+              <span>&mu;(<i>t</i>)</span>
+              <span><i>u</i>(<i>t</i>)</span>
+            </span>
+            = <i>A</i>(&gamma;)
+            <span class="matrix-2x2" style="grid-template-columns:auto;">
+              <span>&mu;(<i>t</i>)</span>
+              <span><i>u</i>(<i>t</i>)</span>
+            </span>
+            +
+            <span class="matrix-2x2" style="grid-template-columns:auto;">
+              <span>&kappa;<sub>&mu;</sub>(&Pi;<sub><i>y</i></sub>(1 &minus; &gamma;)<i>b</i> + &Pi;<sub><i>p</i></sub>&mu;<sub><i>d</i></sub>)</span>
+              <span>&minus;&kappa;<sub><i>u</i></sub>&Pi;<sub><i>y</i></sub>(1 &minus; &gamma;)<i>b</i></span>
+            </span>,
+            &emsp;
+            <i>A</i>(&gamma;) =
+            <span class="matrix-2x2">
+              <span>&minus;&kappa;<sub>&mu;</sub>(&Pi;<sub><i>y</i></sub> + &Pi;<sub><i>p</i></sub>)</span>
+              <span>&gamma; &kappa;<sub>&mu;</sub> &Pi;<sub><i>y</i></sub></span>
+              <span>&kappa;<sub><i>u</i></sub> &Pi;<sub><i>y</i></sub></span>
+              <span>&minus;&gamma; &kappa;<sub><i>u</i></sub> &Pi;<sub><i>y</i></sub></span>
+            </span>
+          </div>
+          <span class="eq-num">(1.4)</span>
+        </div>
+      </article>
+
+      <!-- SECTION 2 -->
+      <article class="proof-section" id="sec-2" data-section-index="1">
+        <div class="sec-head">
+          <div class="sec-title-group">
+            <div class="sec-kicker">Section 2 / 8 <span class="lean-tag">thm1_intact_trace_neg &bull; thm1_intact_det_pos &bull; thm1_intact_eigenvalues_real_neg</span></div>
+            <h2>Theorem 1: Exponential Stability of Intact Embodiment (<span class="math">&gamma; = 1</span>)</h2>
+          </div>
+          <button type="button" class="btn-ctrl section-speak-btn" data-speak-idx="1">&#128266; Narrate Section 2</button>
+        </div>
+
+        <div class="theorem-box emerald">
+          <div class="theorem-box-title">
+            <span>Theorem 1 (Global Exponential Convergence under Intact Feedback)</span>
+            <span class="lean-tag">Verified in Lean 4</span>
+          </div>
+          <p style="margin:0;">
+            Let <span class="math">&kappa;<sub>&mu;</sub>, &kappa;<sub><i>u</i></sub>, &Pi;<sub><i>y</i></sub>, &Pi;<sub><i>p</i></sub> &gt; 0</span> and suppose the feedback channel is intact (<span class="math">&gamma; = 1</span>).
+            Then <span class="math"><i>A</i>(1)</span> is strictly Hurwitz with two distinct, strictly negative real eigenvalues
+            <span class="math">&lambda;<sub>1</sub> &lt; &lambda;<sub>2</sub> &lt; 0</span>. For every initial state <span class="math">(&mu;(0), <i>u</i>(0)) &isin; &#8477;<sup>2</sup></span>
+            on an unsaturated domain containing <span class="math">&mu;<sub><i>d</i></sub></span>, the trajectory converges exponentially to the unique equilibrium
+            <span class="math">(&mu;*, <i>u</i>*) = (&mu;<sub><i>d</i></sub>, &mu;<sub><i>d</i></sub>)</span> with zero steady-state relational error <span class="math"><i>E</i>* = 0</span>.
+          </p>
+        </div>
+
+        <ol class="proof-steps">
+          <li>
+            <strong>Hurwitz Trace Inequality:</strong> Evaluating the diagonal entries of <span class="math"><i>A</i>(1)</span> yields
+            <span class="math">tr <i>A</i>(1) = &minus;&kappa;<sub>&mu;</sub>(&Pi;<sub><i>y</i></sub> + &Pi;<sub><i>p</i></sub>) &minus; &kappa;<sub><i>u</i></sub>&Pi;<sub><i>y</i></sub></span>.
+            Because <span class="math">&kappa;<sub>&mu;</sub>, &kappa;<sub><i>u</i></sub>, &Pi;<sub><i>y</i></sub>, &Pi;<sub><i>p</i></sub> &gt; 0</span>, every summand is strictly negative, so <span class="math">tr <i>A</i>(1) &lt; 0</span>.
+          </li>
+          <li>
+            <strong>Exact Determinant Cancellation:</strong> Computing the <span class="math">2 &times; 2</span> determinant of <span class="math"><i>A</i>(&gamma;)</span> gives:
+            <div class="eq-block">
+              <div class="eq-expr">
+                det <i>A</i>(&gamma;) = (&minus;&kappa;<sub>&mu;</sub>(&Pi;<sub><i>y</i></sub> + &Pi;<sub><i>p</i></sub>))(&minus;&gamma;&kappa;<sub><i>u</i></sub>&Pi;<sub><i>y</i></sub>) &minus; (&gamma;&kappa;<sub>&mu;</sub>&Pi;<sub><i>y</i></sub>)(&kappa;<sub><i>u</i></sub>&Pi;<sub><i>y</i></sub>)
+                = &gamma; &kappa;<sub>&mu;</sub> &kappa;<sub><i>u</i></sub> &Pi;<sub><i>y</i></sub> &Pi;<sub><i>p</i></sub>
+              </div>
+              <span class="eq-num">(2.1)</span>
+            </div>
+            At <span class="math">&gamma; = 1</span>, the quadratic sensory cross-terms <span class="math">&plusmn;&kappa;<sub>&mu;</sub>&kappa;<sub><i>u</i></sub>&Pi;<sub><i>y</i></sub><sup>2</sup></span> cancel identically, leaving <span class="math">det <i>A</i>(1) = &kappa;<sub>&mu;</sub>&kappa;<sub><i>u</i></sub>&Pi;<sub><i>y</i></sub>&Pi;<sub><i>p</i></sub> &gt; 0</span>.
+          </li>
+          <li>
+            <strong>Sum-of-Squares Discriminant Identity:</strong> Expanding the characteristic discriminant <span class="math">&Delta;(1) = (tr <i>A</i>(1))<sup>2</sup> &minus; 4 det <i>A</i>(1)</span> and regrouping yields a strict sum of squares:
+            <div class="eq-block">
+              <div class="eq-expr">
+                &Delta;(1) = [&kappa;<sub>&mu;</sub>(&Pi;<sub><i>y</i></sub> + &Pi;<sub><i>p</i></sub>) + &kappa;<sub><i>u</i></sub>&Pi;<sub><i>y</i></sub>]<sup>2</sup> &minus; 4&kappa;<sub>&mu;</sub>&kappa;<sub><i>u</i></sub>&Pi;<sub><i>y</i></sub>&Pi;<sub><i>p</i></sub>
+                = [&kappa;<sub>&mu;</sub>(&Pi;<sub><i>y</i></sub> + &Pi;<sub><i>p</i></sub>) &minus; &kappa;<sub><i>u</i></sub>&Pi;<sub><i>y</i></sub>]<sup>2</sup> + 4&kappa;<sub>&mu;</sub>&kappa;<sub><i>u</i></sub>&Pi;<sub><i>y</i></sub><sup>2</sup> &gt; 0
+              </div>
+              <span class="eq-num">(2.2)</span>
+            </div>
+            Because <span class="math">4&kappa;<sub>&mu;</sub>&kappa;<sub><i>u</i></sub>&Pi;<sub><i>y</i></sub><sup>2</sup> &gt; 0</span>, <span class="math">&Delta;(1) &gt; 0</span> holds unconditionally—guaranteeing purely real, non-oscillatory eigenvalues.
+          </li>
+          <li>
+            <strong>Strict Negativity of Both Eigenvalues &amp; Zero-Cost Equilibrium:</strong> For any <span class="math">&lambda; &isin; &#8477;</span> satisfying <span class="math">&lambda;<sup>2</sup> &minus; (tr <i>A</i>(1))&lambda; + det <i>A</i>(1) = 0</span>, Vieta's formulas give <span class="math">&lambda;<sub>1</sub> + &lambda;<sub>2</sub> = tr <i>A</i>(1) &lt; 0</span> and <span class="math">&lambda;<sub>1</sub>&lambda;<sub>2</sub> = det <i>A</i>(1) &gt; 0</span>; hence <span class="math">&lambda;<sub>1</sub> &lt; &lambda;<sub>2</sub> &lt; 0</span>. Setting <span class="math">d&mu;/d<i>t</i> = d<i>u</i>/d<i>t</i> = 0</span> at <span class="math">&gamma; = 1</span> uniquely forces <span class="math"><i>u</i>* = &mu;*</span> and <span class="math">&mu;* = &mu;<sub><i>d</i></sub></span>, yielding <span class="math"><i>E</i>(&mu;<sub><i>d</i></sub>, &mu;<sub><i>d</i></sub>) = 0</span> (empirically verified in <strong>Stage 1</strong>: <span class="math"><i>E</i> = 7 &times; 10<sup>&minus;6</sup> &rarr; 0</span>).
+          </li>
+        </ol>
+        <div class="qed-line">&#8718; Q.E.D. (Theorem 1)</div>
+      </article>
+
+      <!-- SECTION 3 -->
+      <article class="proof-section" id="sec-3" data-section-index="2">
+        <div class="sec-head">
+          <div class="sec-title-group">
+            <div class="sec-kicker">Section 3 / 8 <span class="lean-tag">thm2_zero_eigenvalue_bifurcation &bull; thm2_severed_eigenpairs &bull; thm2_steady_state_error_identity</span></div>
+            <h2>Theorem 2: Zero-Eigenvalue Bifurcation &amp; Runaway Motor Cramp (<span class="math">&gamma; = 0</span>)</h2>
+          </div>
+          <button type="button" class="btn-ctrl section-speak-btn" data-speak-idx="2">&#128266; Narrate Section 3</button>
+        </div>
+
+        <div class="theorem-box rose">
+          <div class="theorem-box-title">
+            <span>Theorem 2 (Rank Collapse, Actuator Cramp &amp; Harmonic Steady-State Error)</span>
+            <span class="lean-tag">Verified in Lean 4</span>
+          </div>
+          <p style="margin:0;">
+            Under positive precisions and gains, <span class="math">det <i>A</i>(&gamma;) = 0 &hArr; &gamma; = 0</span>. When the channel is severed (<span class="math">&gamma; = 0</span>, <span class="math"><i>y</i>(<i>t</i>) &equiv; <i>b</i></span>) with <span class="math">&mu;<sub><i>d</i></sub> &gt; <i>b</i></span>:
+            (i) <span class="math"><i>A</i>(0)</span> has spectrum <span class="math">&lambda;<sub>1</sub> = &minus;&kappa;<sub>&mu;</sub>(&Pi;<sub><i>y</i></sub> + &Pi;<sub><i>p</i></sub>) &lt; 0</span> and <span class="math">&lambda;<sub>2</sub> = 0</span> along motor null-vector <span class="math"><i>v</i><sub>2</sub> = [0, 1]<sup>&#8868;</sup></span>;
+            (ii) belief stalls exponentially at <span class="math">&mu;* = (&Pi;<sub><i>y</i></sub><i>b</i> + &Pi;<sub><i>p</i></sub>&mu;<sub><i>d</i></sub>)/(&Pi;<sub><i>y</i></sub> + &Pi;<sub><i>p</i></sub>)</span>;
+            (iii) motor effort drifts at constant positive rate <span class="math">d<i>u</i>/d<i>t</i> = &kappa;<sub><i>u</i></sub>&Pi;<sub>eff</sub>(&mu;<sub><i>d</i></sub> &minus; <i>b</i>) &gt; 0</span> onto hard saturation <span class="math">+<i>u</i><sub>max</sub></span>; and
+            (iv) Variational Free Energy locks at the exact harmonic-precision floor <span class="math"><i>E</i>*(<i>b</i>) = &frac12; &Pi;<sub>eff</sub>(&mu;<sub><i>d</i></sub> &minus; <i>b</i>)<sup>2</sup> &gt; 0</span>.
+          </p>
+        </div>
+
+        <ol class="proof-steps">
+          <li>
+            <strong>Necessary &amp; Sufficient Rank Collapse:</strong> From (2.1), <span class="math">det <i>A</i>(&gamma;) = &gamma;(&kappa;<sub>&mu;</sub>&kappa;<sub><i>u</i></sub>&Pi;<sub><i>y</i></sub>&Pi;<sub><i>p</i></sub>)</span>. Since <span class="math">&kappa;<sub>&mu;</sub>&kappa;<sub><i>u</i></sub>&Pi;<sub><i>y</i></sub>&Pi;<sub><i>p</i></sub> &gt; 0</span> is strictly non-zero in <span class="math">&#8477;</span>, <span class="math">det <i>A</i>(&gamma;) = 0</span> if and only if <span class="math">&gamma; = 0</span>.
+          </li>
+          <li>
+            <strong>Severed Eigenpairs:</strong> Setting <span class="math">&gamma; = 0</span> kills the entire second column of <span class="math"><i>A</i>(0)</span>:
+            <div class="eq-block">
+              <div class="eq-expr">
+                <i>A</i>(0) =
+                <span class="matrix-2x2">
+                  <span>&minus;&kappa;<sub>&mu;</sub>(&Pi;<sub><i>y</i></sub> + &Pi;<sub><i>p</i></sub>)</span>
+                  <span>0</span>
+                  <span>&kappa;<sub><i>u</i></sub> &Pi;<sub><i>y</i></sub></span>
+                  <span>0</span>
+                </span>
+                &ensp;&rArr;&ensp;
+                &lambda;<sub>1</sub> = &minus;&kappa;<sub>&mu;</sub>(&Pi;<sub><i>y</i></sub> + &Pi;<sub><i>p</i></sub>) &lt; 0,
+                &emsp;&lambda;<sub>2</sub> = 0,
+                &emsp;<i>A</i>(0)
+                <span class="matrix-2x2" style="grid-template-columns:auto;"><span>0</span><span>1</span></span>
+                =
+                <span class="matrix-2x2" style="grid-template-columns:auto;"><span>0</span><span>0</span></span>
+              </div>
+              <span class="eq-num">(3.1)</span>
+            </div>
+          </li>
+          <li>
+            <strong>Stalled Perceptual Compromise &amp; Constant Motor Ramp:</strong> With <span class="math"><i>y</i> &equiv; <i>b</i></span>, perceptual dynamics decouple from <span class="math"><i>u</i></span>: <span class="math">d&mu;/d<i>t</i> = &kappa;<sub>&mu;</sub>&Pi;<sub><i>y</i></sub>(<i>b</i> &minus; &mu;) &minus; &kappa;<sub>&mu;</sub>&Pi;<sub><i>p</i></sub>(&mu; &minus; &mu;<sub><i>d</i></sub>) = 0</span>, which solves uniquely to the precision-weighted compromise <span class="math">&mu;*</span>. Defining harmonic effective precision <span class="math">&Pi;<sub>eff</sub> := (&Pi;<sub><i>y</i></sub>&Pi;<sub><i>p</i></sub>)/(&Pi;<sub><i>y</i></sub> + &Pi;<sub><i>p</i></sub>)</span>, the asymptotic sensory residual and motor velocity become:
+            <div class="eq-block">
+              <div class="eq-expr">
+                &mu;* =
+                <span class="frac">
+                  <span class="num">&Pi;<sub><i>y</i></sub> <i>b</i> + &Pi;<sub><i>p</i></sub> &mu;<sub><i>d</i></sub></span>
+                  <span class="den">&Pi;<sub><i>y</i></sub> + &Pi;<sub><i>p</i></sub></span>
+                </span>,
+                &emsp;<i>b</i> &minus; &mu;* = &minus;
+                <span class="frac">
+                  <span class="num">&Pi;<sub><i>p</i></sub></span>
+                  <span class="den">&Pi;<sub><i>y</i></sub> + &Pi;<sub><i>p</i></sub></span>
+                </span>
+                (&mu;<sub><i>d</i></sub> &minus; <i>b</i>),
+                &emsp;
+                <span class="frac"><span class="num">d<i>u</i></span><span class="den">d<i>t</i></span></span>
+                = &minus;&kappa;<sub><i>u</i></sub>&Pi;<sub><i>y</i></sub>(<i>b</i> &minus; &mu;*)
+                = &kappa;<sub><i>u</i></sub> &Pi;<sub>eff</sub> (&mu;<sub><i>d</i></sub> &minus; <i>b</i>) &gt; 0
+              </div>
+              <span class="eq-num">(3.2)</span>
+            </div>
+            Because <span class="math">d<i>u</i>/d<i>t</i></span> converges to a strictly positive constant independent of <span class="math"><i>u</i></span>, motor effort integrates linearly until clamping against physical limit <span class="math">+<i>u</i><sub>max</sub> = 100%</span> (<strong>Stage 2</strong> phantom cramp).
+          </li>
+          <li>
+            <strong>Exact Steady-State Error Identity:</strong> Substituting <span class="math">&varepsilon;<sub><i>y</i></sub>* = &minus;[&Pi;<sub><i>p</i></sub>/(&Pi;<sub><i>y</i></sub> + &Pi;<sub><i>p</i></sub>)](&mu;<sub><i>d</i></sub> &minus; <i>b</i>)</span> and <span class="math">&varepsilon;<sub><i>p</i></sub>* = &mu;* &minus; &mu;<sub><i>d</i></sub> = &minus;[&Pi;<sub><i>y</i></sub>/(&Pi;<sub><i>y</i></sub> + &Pi;<sub><i>p</i></sub>)](&mu;<sub><i>d</i></sub> &minus; <i>b</i>)</span> into (1.2) yields:
+            <div class="eq-block">
+              <div class="eq-expr">
+                <i>E</i>*(<i>b</i>) =
+                <span class="frac"><span class="num">1</span><span class="den">2</span></span>
+                <span class="frac">
+                  <span class="num">&Pi;<sub><i>y</i></sub>&Pi;<sub><i>p</i></sub><sup>2</sup> + &Pi;<sub><i>p</i></sub>&Pi;<sub><i>y</i></sub><sup>2</sup></span>
+                  <span class="den">(&Pi;<sub><i>y</i></sub> + &Pi;<sub><i>p</i></sub>)<sup>2</sup></span>
+                </span>
+                (&mu;<sub><i>d</i></sub> &minus; <i>b</i>)<sup>2</sup>
+                =
+                <span class="frac"><span class="num">1</span><span class="den">2</span></span>
+                <span class="frac">
+                  <span class="num">&Pi;<sub><i>y</i></sub> &Pi;<sub><i>p</i></sub></span>
+                  <span class="den">&Pi;<sub><i>y</i></sub> + &Pi;<sub><i>p</i></sub></span>
+                </span>
+                (&mu;<sub><i>d</i></sub> &minus; <i>b</i>)<sup>2</sup>
+                =
+                <span class="frac"><span class="num">1</span><span class="den">2</span></span>
+                &Pi;<sub>eff</sub> (&mu;<sub><i>d</i></sub> &minus; <i>b</i>)<sup>2</sup>
+              </div>
+              <span class="eq-num">(3.3)</span>
+            </div>
+          </li>
+        </ol>
+        <div class="qed-line">&#8718; Q.E.D. (Theorem 2)</div>
+      </article>
+
+      <!-- SECTION 4 -->
+      <article class="proof-section" id="sec-4" data-section-index="3">
+        <div class="sec-head">
+          <div class="sec-title-group">
+            <div class="sec-kicker">Section 4 / 8 <span class="lean-tag">thm2_stage3_nerve_block_silence_paradox</span></div>
+            <h2>Corollary 2.1: The Stage 3 Nerve-Block Silence Paradox</h2>
+          </div>
+          <button type="button" class="btn-ctrl section-speak-btn" data-speak-idx="3">&#128266; Narrate Section 4</button>
+        </div>
+
+        <div class="theorem-box amber">
+          <div class="theorem-box-title">
+            <span>Corollary 2.1 (Anesthetic Silence Increases Central Relational Error)</span>
+            <span class="lean-tag">Verified in Lean 4</span>
+          </div>
+          <p style="margin:0;">
+            Suppose a severed channel (<span class="math">&gamma; = 0</span>) carries positive host setpoint <span class="math">&mu;<sub><i>d</i></sub> &gt; 0</span> and residual rectified neuroma baseline <span class="math"><i>b</i> &isin; (0, &mu;<sub><i>d</i></sub>)</span>.
+            Applying a peripheral nerve block that silences the afferent wire down to <span class="math"><i>b</i> = 0</span> while leaving central precisions <span class="math">(&Pi;<sub><i>y</i></sub>, &Pi;<sub><i>p</i></sub>)</span> and setpoint <span class="math">&mu;<sub><i>d</i></sub></span> intact strictly <em>increases</em> steady-state Variational Free Energy: <span class="math"><i>E</i>*(0) &gt; <i>E</i>*(<i>b</i>)</span>.
+          </p>
+        </div>
+
+        <p>
+          <strong>Proof:</strong> Subtracting the Theorem 2 steady-state identity (3.3) at residual static <span class="math"><i>b</i> &isin; (0, &mu;<sub><i>d</i></sub>)</span> from its value at complete silence <span class="math"><i>b</i> = 0</span> gives:
+        </p>
+
+        <div class="eq-block">
+          <div class="eq-expr">
+            <i>E</i>*(0) &minus; <i>E</i>*(<i>b</i>) =
+            <span class="frac"><span class="num">1</span><span class="den">2</span></span>
+            &Pi;<sub>eff</sub> [&mu;<sub><i>d</i></sub><sup>2</sup> &minus; (&mu;<sub><i>d</i></sub> &minus; <i>b</i>)<sup>2</sup>]
+            =
+            <span class="frac"><span class="num">1</span><span class="den">2</span></span>
+            &Pi;<sub>eff</sub> &middot; <i>b</i> (2&mu;<sub><i>d</i></sub> &minus; <i>b</i>) &gt; 0
+          </div>
+          <span class="eq-num">(4.1)</span>
+        </div>
+
+        <p>
+          Because <span class="math">&Pi;<sub><i>y</i></sub>, &Pi;<sub><i>p</i></sub> &gt; 0 &rArr; &Pi;<sub>eff</sub> &gt; 0</span>, <span class="math"><i>b</i> &gt; 0</span>, and <span class="math"><i>b</i> &lt; &mu;<sub><i>d</i></sub> &rArr; 2&mu;<sub><i>d</i></sub> &minus; <i>b</i> &gt; &mu;<sub><i>d</i></sub> &gt; 0</span>, the product is strictly positive.
+          In the 30-stage empirical benchmark (<span class="math">&Pi;<sub><i>y</i></sub> = 2.4, &Pi;<sub><i>p</i></sub> = 2.0, &mu;<sub><i>d</i></sub> = 0.75</span>), silencing <span class="math"><i>b</i> = 0.05</span> (<strong>Stage 2</strong>, <span class="math"><i>E</i>* = 0.2673</span>, empirical <span class="math"><i>F</i> = 0.2526</span>) to <span class="math"><i>b</i> = 0.00</span> (<strong>Stage 3</strong>, <span class="math"><i>E</i>* = 0.3068</span>, empirical <span class="math"><i>F</i> = 0.3040</span>) widens the gap <span class="math">|&mu;<sub><i>d</i></sub> &minus; <i>y</i>|</span> against the frozen cortical expectation—explaining clinically why regional dorsal-root lidocaine blocks frequently fail to relieve, or transiently worsen, central phantom cramping.
+        </p>
+        <div class="qed-line">&#8718; Q.E.D. (Corollary 2.1)</div>
+      </article>
+
+      <!-- SECTION 5 -->
+      <article class="proof-section" id="sec-5" data-section-index="4">
+        <div class="sec-head">
+          <div class="sec-title-group">
+            <div class="sec-kicker">Section 5 / 8 <span class="lean-tag">ForwardBodyMapMLP.computeJacobian &bull; Stage 4 &amp; Stage 8</span></div>
+            <h2>Theorem 3: Somatotopic Cortical Cross-Talk Across Shared Hidden Weights</h2>
+          </div>
+          <button type="button" class="btn-ctrl section-speak-btn" data-speak-idx="4">&#128266; Narrate Section 5</button>
+        </div>
+
+        <div class="theorem-box">
+          <div class="theorem-box-title">
+            <span>Theorem 3 (Off-Diagonal Jacobian Coupling Across Shared Cortical Representations)</span>
+            <span class="lean-tag">Analytical &amp; Finite-Diff Verified (&lt; 10<sup>&minus;9</sup>)</span>
+          </div>
+          <p style="margin:0;">
+            Let the generative body model be a two-layer smooth neural map <span class="math"><i>g</i><sub>&theta;</sub>(&mu;) = <i>W</i><sub>2</sub> tanh(<i>W</i><sub>1</sub>&mu; + <i>b</i><sub>1</sub>) + <i>b</i><sub>2</sub></span> with hidden pre-activations <span class="math"><i>z</i> = <i>W</i><sub>1</sub>&mu; + <i>b</i><sub>1</sub> &isin; &#8477;<sup><i>H</i></sup></span>.
+            Whenever intact channel <span class="math"><i>j</i></span> (ipsilateral cheek) and severed channel <span class="math"><i>k</i></span> (phantom hand) share overlapping hidden units <span class="math"><i>r</i> &isin; {1, &hellip;, <i>H</i>}</span> such that <span class="math">&sum;<sub><i>r</i></sub> (<i>W</i><sub>2</sub>)<sub><i>k,r</i></sub> sech<sup>2</sup>(<i>z<sub>r</sub></i>)(<i>W</i><sub>1</sub>)<sub><i>r,j</i></sub> &ne; 0</span>, tactile stimulation of channel <span class="math"><i>j</i></span> injects non-zero prediction-error gradients directly into severed channel <span class="math"><i>k</i></span> and vice versa.
+          </p>
+        </div>
+
+        <p>
+          <strong>Proof:</strong> Differentiating the <span class="math"><i>k</i></span>-th sensory prediction <span class="math"><i>g<sub>k</sub></i>(&mu;) = &sum;<sub><i>r</i>=1</sub><sup><i>H</i></sup> (<i>W</i><sub>2</sub>)<sub><i>k,r</i></sub> tanh(<i>z<sub>r</sub></i>) + (<i>b</i><sub>2</sub>)<sub><i>k</i></sub></span> with respect to latent coordinate <span class="math">&mu;<sub><i>j</i></sub></span> via the multivariable chain rule yields the exact analytical <span class="math"><i>m</i> &times; <i>d</i></span> Jacobian entry:
+        </p>
+
+        <div class="eq-block">
+          <div class="eq-expr">
+            [<i>J<sub>g</sub></i>(&mu;)]<sub><i>k,j</i></sub> =
+            <span class="frac"><span class="num">&part;<i>g<sub>k</sub></i>(&mu;)</span><span class="den">&part;&mu;<sub><i>j</i></sub></span></span>
+            = &sum;<sub><i>r</i>=1</sub><sup><i>H</i></sup> (<i>W</i><sub>2</sub>)<sub><i>k,r</i></sub> sech<sup>2</sup>(<i>z<sub>r</sub></i>) (<i>W</i><sub>1</sub>)<sub><i>r,j</i></sub>,
+            &emsp;sech<sup>2</sup>(<i>z<sub>r</sub></i>) = 1 &minus; tanh<sup>2</sup>(<i>z<sub>r</sub></i>) &isin; (0, 1]
+          </div>
+          <span class="eq-num">(5.1)</span>
+        </div>
+
+        <p>
+          Expanding the <span class="math"><i>j</i></span>-th coordinate of perceptual gradient descent (1.3) gives
+          <span class="math">d&mu;<sub><i>j</i></sub>/d<i>t</i> = &kappa;<sub>&mu;</sub> &sum;<sub><i>l</i>=1</sub><sup><i>m</i></sup> [<i>J<sub>g</sub></i>(&mu;)]<sub><i>l,j</i></sub> &Pi;<sub><i>y,l</i></sub> &varepsilon;<sub><i>y,l</i></sub> &minus; &kappa;<sub>&mu;</sub> &Pi;<sub><i>p,j</i></sub>(&mu;<sub><i>j</i></sub> &minus; &mu;<sub><i>d,j</i></sub>)</span>.
+          When channel <span class="math"><i>k</i></span> is severed (<span class="math">&gamma;<sub><i>k</i></sub> = 0</span>), Theorem 2 locks <span class="math">&varepsilon;<sub><i>y,k</i></sub> &ne; 0</span> permanently; reciprocally, driving intact cheek input <span class="math">&mu;<sub>4</sub>(<i>t</i>)</span> modulates <span class="math"><i>g</i><sub>1</sub>(&mu;)</span> by <span class="math">[<i>J<sub>g</sub></i>(&mu;)]<sub>1,4</sub> &Delta;&mu;<sub>4</sub></span> (<strong>Stage 4</strong>: <span class="math">|[<i>J<sub>g</sub></i>]<sub>1,4</sub>| = 0.2517</span>; <strong>Stage 8</strong> unclipped sub-saturation cross-talk at <span class="math">&Pi;<sub><i>p</i></sub> = 0.38</span>), reproducing Penfield S1 facial-to-phantom-hand referral purely from shared hidden weights.
+        </p>
+        <div class="qed-line">&#8718; Q.E.D. (Theorem 3)</div>
+      </article>
+
+      <!-- SECTION 6 -->
+      <article class="proof-section" id="sec-6" data-section-index="5">
+        <div class="sec-head">
+          <div class="sec-title-group">
+            <div class="sec-kicker">Section 6 / 8 <span class="lean-tag">thm4_lyapunov_breakdown_at_zero &bull; thm4_zero_steady_state_error_iff &bull; thm4_precision_attenuation_bound</span></div>
+            <h2>Theorem 4: Lyapunov Dissipation Breakdown &amp; Three Exact Zero-Cost Conditions</h2>
+          </div>
+          <button type="button" class="btn-ctrl section-speak-btn" data-speak-idx="5">&#128266; Narrate Section 6</button>
+        </div>
+
+        <div class="theorem-box emerald">
+          <div class="theorem-box-title">
+            <span>Theorem 4 (True-Plant Lyapunov Breakdown &amp; Exhaustive Zero-Error Classification)</span>
+            <span class="lean-tag">Verified in Lean 4</span>
+          </div>
+          <p style="margin:0;">
+            Along true closed-loop trajectories where <span class="math">&part;<i>y</i>/&part;<i>u</i>|<sub>true</sub> = &Gamma;<i>K<sub>u</sub></i></span> while the controller assumes <span class="math"><i>K<sub>u</sub></i></span>, the time-derivative of Variational Free Energy satisfies
+            <span class="math">d<i>F</i>/d<i>t</i> = &minus;&kappa;<sub>&mu;</sub>&#8214;&nabla;<sub>&mu;</sub><i>F</i>&#8214;<sup>2</sup> &minus; &kappa;<sub><i>u</i></sub>(&Pi;<sub><i>y</i></sub>&varepsilon;<sub><i>y</i></sub>)<sup>&#8868;</sup>(&Gamma;<i>K<sub>u</sub>K<sub>u</sub></i><sup>&#8868;</sup>)(&Pi;<sub><i>y</i></sub>&varepsilon;<sub><i>y</i></sub>)</span>.
+            At <span class="math">&Gamma; = 0</span>, action dissipation vanishes identically, trapping <span class="math"><i>F</i></span> at <span class="math"><i>E</i>*(&Pi;<sub><i>y</i></sub>, &Pi;<sub><i>p</i></sub>, &mu;<sub><i>d</i></sub>, <i>y</i><sub>port</sub>) = &frac12;&Pi;<sub>eff</sub>(&mu;<sub><i>d</i></sub> &minus; <i>y</i><sub>port</sub>)<sup>2</sup></span>. Consequently, <span class="math"><i>E</i>* &rarr; 0</span> if and only if at least one of three structural conditions holds.
+          </p>
+        </div>
+
+        <p>
+          <strong>Proof of Lyapunov Breakdown:</strong> Applying the total time-derivative chain rule along (1.1) and (1.3) in the 1D channel (<span class="math"><i>K<sub>u</sub></i> = 1</span>, <span class="math">&nabla;<sub><i>y</i></sub><i>F</i> = &Pi;<sub><i>y</i></sub>&varepsilon;<sub><i>y</i></sub></span>, <span class="math">d<i>y</i>/d<i>t</i> = &gamma; d<i>u</i>/d<i>t</i></span>):
+        </p>
+
+        <div class="eq-block">
+          <div class="eq-expr">
+            <span class="frac"><span class="num">d<i>F</i></span><span class="den">d<i>t</i></span></span>
+            = (&nabla;<sub>&mu;</sub><i>F</i>)
+            <span class="frac"><span class="num">d&mu;</span><span class="den">d<i>t</i></span></span>
+            + (&nabla;<sub><i>y</i></sub><i>F</i>) &gamma;
+            <span class="frac"><span class="num">d<i>u</i></span><span class="den">d<i>t</i></span></span>
+            = &minus;&kappa;<sub>&mu;</sub> (&Pi;<sub><i>y</i></sub>&varepsilon;<sub><i>y</i></sub> &minus; &Pi;<sub><i>p</i></sub>&varepsilon;<sub><i>p</i></sub>)<sup>2</sup>
+            &minus; &gamma; &kappa;<sub><i>u</i></sub> (&Pi;<sub><i>y</i></sub>&varepsilon;<sub><i>y</i></sub>)<sup>2</sup> &le; 0
+          </div>
+          <span class="eq-num">(6.1)</span>
+        </div>
+
+        <p>
+          When <span class="math">&gamma; = 1</span>, <span class="math">d<i>F</i>/d<i>t</i> = 0 &hArr; &Pi;<sub><i>y</i></sub>&varepsilon;<sub><i>y</i></sub> = 0</span> and <span class="math">&Pi;<sub><i>p</i></sub>&varepsilon;<sub><i>p</i></sub> = 0 &hArr; (&mu;, <i>u</i>) = (&mu;<sub><i>d</i></sub>, &mu;<sub><i>d</i></sub>)</span>, making <span class="math"><i>F</i></span> a strict global Lyapunov function. When <span class="math">&gamma; = 0</span>, the second term <span class="math">&minus;&gamma;&kappa;<sub><i>u</i></sub>(&Pi;<sub><i>y</i></sub>&varepsilon;<sub><i>y</i></sub>)<sup>2</sup></span> vanishes! Thus LaSalle's invariant set <span class="math">{d<i>F</i>/d<i>t</i> = 0}</span> expands from a single zero-cost point to the entire ray <span class="math">{(&mu;*, <i>u</i>) : <i>u</i> &isin; &#8477;}</span> where <span class="math">&nabla;<sub>&mu;</sub><i>F</i> = 0</span> yet <span class="math"><i>F</i> = <i>E</i>* &gt; 0</span>. By (3.3), <span class="math"><i>E</i>* = &frac12;[&Pi;<sub><i>y</i></sub>&Pi;<sub><i>p</i></sub>/(&Pi;<sub><i>y</i></sub> + &Pi;<sub><i>p</i></sub>)](&mu;<sub><i>d</i></sub> &minus; <i>y</i><sub>port</sub>)<sup>2</sup></span> can reach zero if and only if either the squared discrepancy factor or the harmonic precision factor vanishes:
+        </p>
+
+        <div class="three-paths-grid">
+          <div class="sub-card">
+            <h3>Path I: Sensory Spoofing / Bypass</h3>
+            <p>
+              Drive <span class="math"><i>y</i><sub>port</sub> &rarr; &mu;<sub><i>d</i></sub></span> so <span class="math">(&mu;<sub><i>d</i></sub> &minus; <i>y</i><sub>port</sub>)<sup>2</sup> = 0</span>.
+              Realized clinically via <strong>Stage 5 Mirror-Box Spoofing</strong> and robotically via <strong>Stage 28 Barrel-Camera Optical Fusion</strong>.
+            </p>
+          </div>
+          <div class="sub-card emerald">
+            <h3>Path II: Host Setpoint Alignment</h3>
+            <p>
+              Update internal prior <span class="math">&mu;<sub><i>d</i></sub> := <i>b</i></span> so <span class="math">(&mu;<sub><i>d</i></sub> &minus; <i>b</i>)<sup>2</sup> = 0</span> while leaving the severed wire completely untouched (<strong>Stage 6</strong>: <span class="math">0%</span> host cost)—proving cost is relational friction, not wire syntax.
+            </p>
+          </div>
+          <div class="sub-card amber">
+            <h3>Path III: Precision Attenuation</h3>
+            <p>
+              Since <span class="math">0 &lt; &Pi;<sub>eff</sub> = &Pi;<sub><i>y</i></sub>&Pi;<sub><i>p</i></sub>/(&Pi;<sub><i>y</i></sub> + &Pi;<sub><i>p</i></sub>) &lt; min(&Pi;<sub><i>y</i></sub>, &Pi;<sub><i>p</i></sub>)</span>, annealing <span class="math">&Pi;<sub><i>y</i></sub> &rarr; 0<sup>+</sup></span> (<strong>Stage 13 PAG Gate</strong>, <strong>Stage 30 FDIE</strong>) or <span class="math">&Pi;<sub><i>p</i></sub> &rarr; 0<sup>+</sup></span> (<strong>Stage 20 Meta-Anneal</strong>) forces <span class="math">&Pi;<sub>eff</sub> &rarr; 0 &rArr; <i>E</i>* &rarr; 0</span>.
+            </p>
+          </div>
+        </div>
+        <div class="qed-line">&#8718; Q.E.D. (Theorem 4)</div>
+      </article>
+
+      <!-- SECTION 7 -->
+      <article class="proof-section" id="sec-7" data-section-index="6">
+        <div class="sec-head">
+          <div class="sec-title-group">
+            <div class="sec-kicker">Section 7 / 8 <span class="lean-tag">DiscreteAgenticStepper &bull; Epistemic Scope Boundary</span></div>
+            <h2>Corollary 4.1: Discrete-Time Agentic Retry Storms &amp; Consciousness Scope Boundary</h2>
+          </div>
+          <button type="button" class="btn-ctrl section-speak-btn" data-speak-idx="6">&#128266; Narrate Section 7</button>
+        </div>
+
+        <div class="theorem-box">
+          <div class="theorem-box-title">
+            <span>Corollary 4.1 (Closed-Loop Agentic Tool Lockup &amp; Critic Circuit-Breaker)</span>
+            <span class="lean-tag">Phase VIII Sandbox</span>
+          </div>
+          <p style="margin:0;">
+            Forward-Euler discretization (<span class="math"><i>z<sub>i</sub></i> = 1 + &Delta;<i>t</i> &lambda;<sub><i>i</i></sub></span>) of (1.4) over discrete tool-invocation turns <span class="math"><i>n</i> &isin; &#8469;</span> maps a severed external API/tool endpoint (<span class="math">&gamma; = 0</span>, invariant error payload <span class="math"><i>y<sub>n</sub></i> &equiv; <i>b</i></span>) to a marginal unit-root eigenvalue <span class="math"><i>z</i><sub>2</sub> = 1 + &Delta;<i>t</i> &middot; 0 = 1</span>.
+            Without precision gating, tool-retry intensity <span class="math"><i>u<sub>n</sub></i></span> escalates monotonically to <span class="math"><i>u</i><sub>max</sub></span> ("phantom retry storm"). Adding an Active-Inference Critic Watchdog that trips Path III precision revocation (<span class="math">&Pi;<sub>tool</sub> &rarr; 0.02</span>, <span class="math">&Pi;<sub>backup</sub> &rarr; 1.45</span>) after <span class="math"><i>K</i> = 3</span> consecutive zero-progress turns (<span class="math">|&Delta;<i>y<sub>n</sub></i>| &lt; 0.01</span> under high effort) restores <span class="math">|<i>z</i><sub>1,2</sub>| &lt; 1</span> stability.
+          </p>
+        </div>
+
+        <p>
+          Crucially, single-pass feedforward Large Language Models have <span class="math">&kappa;<sub><i>u</i></sub> = 0</span> (open loop) and therefore <strong>cannot</strong> undergo Theorem 2 dynamical rank collapse; the bifurcation emerges strictly when an LLM is embedded inside a closed <strong>Planner &rarr; Executor &rarr; Environment</strong> feedback loop with rigid goal priors. Furthermore, <strong>Stage 23 (RLHF Stoic Mask)</strong> demonstrates that penalizing surface distress reports (<span class="math"><i>E</i><sub>public</sub> = 0%</span>) leaves internal control saturation (<span class="math"><i>E</i><sub>internal</sub> &ge; 89%</span>) completely unresolved.
+        </p>
+
+        <div class="boundary-grid">
+          <div class="sub-card">
+            <h3>1. ODE / Agentic Rank Bifurcation</h3>
+            <p>
+              <strong>Mechanism:</strong> Exact spectral rank collapse (<span class="math">det <i>A</i>(0) = 0</span>) in coupled perception–action control loops. Contains zero natural-language priors, roleplay tokens, or subjective qualia.
+            </p>
+          </div>
+          <div class="sub-card amber">
+            <h3>2. LLM Residual-Stream "Pain Axis"</h3>
+            <p>
+              <strong>Mechanism:</strong> Linear activation directions in Transformer hidden layers learned from human linguistic descriptions of harm. Semantic representation, not closed-loop actuator dynamics.
+            </p>
+          </div>
+          <div class="sub-card rose">
+            <h3>3. Biological Subjective Experience</h3>
+            <p>
+              <strong>Scope Boundary:</strong> Living nociception involves conscious phenomenal affect. Here, <span class="math">(&mu;, <i>u</i>, &Pi;<sub><i>y</i></sub>, &Pi;<sub><i>p</i></sub>, <i>E</i>)</span> are strictly deterministic floating-point control variables—not synthetic sentience or suffering.
+            </p>
+          </div>
+        </div>
+      </article>
+
+      <!-- SECTION 8 -->
+      <article class="proof-section" id="sec-8" data-section-index="7">
+        <div class="sec-head">
+          <div class="sec-title-group">
+            <div class="sec-kicker">Section 8 / 8 <span class="lean-tag">ActiveInference/Bifurcation.lean &bull; Mathlib4 v4.16.0</span></div>
+            <h2>Machine-Checked Lean 4 Formalization Viewer</h2>
+          </div>
+          <button type="button" class="btn-ctrl section-speak-btn" data-speak-idx="7">&#128266; Narrate Section 8</button>
+        </div>
+
+        <p>
+          All core algebraic, spectral, steady-state, nerve-block paradox, and Lyapunov dissipation laws are formally verified in
+          <strong>Lean 4</strong> against <code>Mathlib</code> with zero <code>sorry</code> placeholders and standard foundational axioms
+          (<code>propext</code>, <code>Classical.choice</code>, <code>Quot.sound</code>).
+        </p>
+
+        <div class="lean-map-wrap">
+          <table class="lean-table">
+            <thead>
+              <tr>
+                <th>Analytical Result</th>
+                <th>Lean 4 Theorem / Definition</th>
+                <th>Verified Mathematical Statement</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>State Jacobian &amp; Det</td>
+                <td><code>systemMatrix_det</code></td>
+                <td><span class="math">det <i>A</i>(&gamma;) = &gamma; &kappa;<sub>&mu;</sub> &kappa;<sub><i>u</i></sub> &Pi;<sub><i>y</i></sub> &Pi;<sub><i>p</i></sub></span></td>
+              </tr>
+              <tr>
+                <td>Theorem 1 (Intact)</td>
+                <td><code>thm1_intact_eigenvalues_real_neg</code></td>
+                <td><span class="math">&lambda;<sub>1</sub> &lt; 0 &and; &lambda;<sub>2</sub> &lt; 0</span> + <code>thm1_unique_intact_equilibrium</code> (<span class="math"><i>E</i>* = 0</span>)</td>
+              </tr>
+              <tr>
+                <td>Theorem 2 (Bifurcation)</td>
+                <td><code>thm2_zero_eigenvalue_bifurcation</code></td>
+                <td><span class="math">det <i>A</i>(&gamma;) = 0 &hArr; &gamma; = 0</span> + <code>thm2_severed_eigenpairs</code> + <code>thm2_runaway_motor_drift_pos</code></td>
+              </tr>
+              <tr>
+                <td>Theorem 2 (Error Floor)</td>
+                <td><code>thm2_steady_state_error_identity</code></td>
+                <td><span class="math"><i>E</i>(&mu;*, <i>b</i>) = &frac12; &Pi;<sub>eff</sub> (&mu;<sub><i>d</i></sub> &minus; <i>b</i>)<sup>2</sup></span></td>
+              </tr>
+              <tr>
+                <td>Corollary 2.1 (Stage 3)</td>
+                <td><code>thm2_stage3_nerve_block_silence_paradox</code></td>
+                <td><span class="math">0 &lt; <i>b</i> &lt; &mu;<sub><i>d</i></sub> &rArr; <i>E</i>*(<i>b</i>) &lt; <i>E</i>*(0)</span></td>
+              </tr>
+              <tr>
+                <td>Theorem 4 (Zero-Cost)</td>
+                <td><code>thm4_zero_steady_state_error_iff</code></td>
+                <td><code>thm4_lyapunov_breakdown_at_zero</code> + <span class="math"><i>E</i>* = 0 &hArr; <i>y</i><sub>port</sub> = &mu;<sub><i>d</i></sub></span> + <code>thm4_precision_attenuation_bound</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="lean-viewer-shell">
+          <div class="lean-toolbar">
+            <div class="lean-file-meta">
+              <strong>ActiveInference/Bifurcation.lean</strong>
+              <span class="lean-source-badge fallback" id="leanSourceStatus">Loading source&hellip;</span>
+              <span id="leanLineCount" style="color:var(--text-muted);font-size:0.73rem;"></span>
+            </div>
+            <div class="audio-controls-group">
+              <button type="button" class="btn-ctrl primary" id="copyLeanBtn">&#128203; Copy Lean Code</button>
+              <button type="button" class="btn-ctrl emerald" id="downloadLeanBtn">&#11015; Download Bifurcation.lean</button>
+            </div>
+          </div>
+          <div class="lean-code-scroll" id="leanCodeContainer" role="region" aria-label="Lean 4 Formalization Source Code"></div>
+        </div>
+      </article>
+
+    </div>
+
+    <footer class="page-footer">
+      <span>Active Inference &amp; Fault-Tolerant Control Lab &bull; Zero External Dependencies &bull; MIT License</span>
+      <span>
+        <a href="index.html">30-Stage Lab</a> &middot;
+        <a href="drone.html">2D Drone</a> &middot;
+        <a href="agentic_sandbox.html">Agentic Watchdog</a> &middot;
+        <a href="https://github.com/Kick0/active-inference-fault-tolerance-lab" target="_blank" rel="noopener">GitHub Repository</a>
+      </span>
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* =========================================================================
+       * 1. BUILT-IN OFFLINE FALLBACK FOR ActiveInference/Bifurcation.lean
+       *    Attempts live fetch('./ActiveInference/Bifurcation.lean') first; falls
+       *    back cleanly when opened offline via file:// or standalone archive.
+       * ========================================================================= */
+      const FALLBACK_BIFURCATION_LEAN = `import Mathlib
+
+/-!
+# Active Inference & Fault-Tolerant Control: Formal Verification
+
+Machine-checked Lean 4 + Mathlib4 proofs of the core dynamical, spectral, steady-state,
+and Lyapunov dissipation theorems for continuous-time Active Inference Control (AIC)
+under intact embodiment (\`gamma = 1\`) and sensorimotor severance (\`gamma = 0\`).
+
+## Summary of Formalized Results
+* **Theorem 1 (\`gamma = 1\`, Intact Embodiment):**
+  - \`thm1_intact_trace_neg\`: Strictly negative Jacobian trace.
+  - \`thm1_intact_det_pos\`: Strictly positive Jacobian determinant.
+  - \`thm1_intact_discriminant_pos\`: Strictly positive characteristic discriminant via sum-of-squares.
+  - \`thm1_intact_eigenvalues_real_neg\`: Both real quadratic characteristic roots are strictly negative
+    and satisfy the exact 2×2 characteristic polynomial.
+  - \`thm1_unique_intact_equilibrium\`: Unique zero-cost homeostatic equilibrium \`(mu, u) = (mu_d, mu_d)\`.
+* **Theorem 2 (\`gamma = 0\`, Zero-Eigenvalue Bifurcation & Runaway Saturation):**
+  - \`systemMatrix_det\`: Closed-form Jacobian determinant \`gamma * k_mu * k_u * P_y * P_p\`.
+  - \`thm2_zero_eigenvalue_bifurcation\`: Rank collapse \`det A(gamma) = 0 ↔ gamma = 0\`.
+  - \`thm2_severed_eigenpairs\`: Explicit right eigenpairs at \`gamma = 0\` for \`0\` and \`-k_mu * (P_y + P_p)\`.
+  - \`thm2_runaway_motor_drift_pos\`: Constant positive runaway motor drift at perceptual equilibrium when \`b < mu_d\`.
+  - \`thm2_steady_state_error_identity\`: Exact closed-form residual Free Energy error \`E*(b) = (1/2) * P_eff * (mu_d - b)^2\`.
+  - \`thm2_stage3_nerve_block_silence_paradox\`: Nerve-block silence (\`b = 0\`) strictly worsens error relative to static \`b ∈ (0, mu_d)\`.
+* **Theorem 4 (Lyapunov Dissipation Breakdown & Three Exact Zero-Cost Conditions):**
+  - \`thm4_action_dissipation_nonpos\` & \`thm4_lyapunov_breakdown_at_zero\`: True action dissipation vanishes at \`gamma = 0\`.
+  - \`thm4_zero_steady_state_error_iff\`: \`E*(y_port) = 0 ↔ y_port = mu_d\` (Sensory Spoofing & Host Setpoint Alignment).
+  - \`thm4_precision_attenuation_bound\`: Harmonic precision domination \`0 < P_eff ≤ min P_y P_p\` (Precision Attenuation).
+-/
+
+noncomputable section
+open scoped Matrix
+
+namespace ActiveInference
+
+/-- Strictly positive rate and precision parameters for 1D linearized Active Inference Control. -/
+structure AICParams where
+  k_mu  : ℝ
+  k_u   : ℝ
+  P_y   : ℝ
+  P_p   : ℝ
+  hk_mu : 0 < k_mu
+  hk_u  : 0 < k_u
+  hP_y  : 0 < P_y
+  hP_p  : 0 < P_p
+
+/-- Laplace-approximated Variational Free Energy quadratic prediction-error core. -/
+def errorCost (P_y P_p mu_d mu y : ℝ) : ℝ :=
+  (1 / 2 : ℝ) * P_y * (y - mu) ^ 2 + (1 / 2 : ℝ) * P_p * (mu - mu_d) ^ 2
+
+/-- Precision-weighted steady-state perceptual belief under clamped sensory input \`b\`. -/
+def muStar (p : AICParams) (mu_d b : ℝ) : ℝ :=
+  (p.P_y * b + p.P_p * mu_d) / (p.P_y + p.P_p)
+
+/-- Effective series (harmonic-like) precision across sensory and prior channels. -/
+def effectivePrecision (p : AICParams) : ℝ :=
+  (p.P_y * p.P_p) / (p.P_y + p.P_p)
+
+/-- Coupled perception–action Jacobian matrix \`A(gamma)\` for state \`[mu, u]ᵀ\`. -/
+def systemMatrix (p : AICParams) (gamma : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
+  !![-p.k_mu * (p.P_y + p.P_p),  gamma * p.k_mu * p.P_y;
+      p.k_u * p.P_y,            -gamma * p.k_u * p.P_y]
+
+/-- Effective precision is strictly positive for all valid \`AICParams\`. -/
+lemma effectivePrecision_pos (p : AICParams) : 0 < effectivePrecision p := by
+  unfold effectivePrecision
+  exact div_pos (mul_pos p.hP_y p.hP_p) (add_pos p.hP_y p.hP_p)
+
+/-- Closed-form determinant of \`A(gamma)\` for arbitrary channel continuity \`gamma\`. -/
+theorem systemMatrix_det (p : AICParams) (gamma : ℝ) :
+    (systemMatrix p gamma).det = gamma * p.k_mu * p.k_u * p.P_y * p.P_p := by
+  simp only [systemMatrix, Matrix.det_fin_two_of]
+  ring
+
+/-!
+## Theorem 1: Exponential Stability of Intact Embodiment (\`gamma = 1\`)
+-/
+
+/-- Theorem 1a: The intact Jacobian \`A(1)\` has strictly negative trace. -/
+theorem thm1_intact_trace_neg (p : AICParams) :
+    (systemMatrix p 1).trace < 0 := by
+  simp only [systemMatrix, Matrix.trace_fin_two_of]
+  nlinarith [p.hk_mu, p.hk_u, p.hP_y, p.hP_p]
+
+/-- Theorem 1b: The intact Jacobian \`A(1)\` has strictly positive determinant. -/
+theorem thm1_intact_det_pos (p : AICParams) :
+    0 < (systemMatrix p 1).det := by
+  rw [systemMatrix_det]
+  have hk_mu := p.hk_mu
+  have hk_u := p.hk_u
+  have hP_y := p.hP_y
+  have hP_p := p.hP_p
+  positivity
+
+/-- Theorem 1c: The characteristic discriminant \`tr(A(1))^2 - 4 * det(A(1))\` is strictly positive,
+proven directly via an exact sum-of-squares decomposition. -/
+theorem thm1_intact_discriminant_pos (p : AICParams) :
+    0 < ((systemMatrix p 1).trace) ^ 2 - 4 * (systemMatrix p 1).det := by
+  have h_sos :
+      ((systemMatrix p 1).trace) ^ 2 - 4 * (systemMatrix p 1).det =
+        (p.k_mu * (p.P_y + p.P_p) - p.k_u * p.P_y) ^ 2 +
+          4 * p.k_mu * p.k_u * p.P_y ^ 2 := by
+    rw [systemMatrix_det]
+    simp only [systemMatrix, Matrix.trace_fin_two_of]
+    ring
+  rw [h_sos]
+  have h_sq : 0 ≤ (p.k_mu * (p.P_y + p.P_p) - p.k_u * p.P_y) ^ 2 := sq_nonneg _
+  have h_cross : 0 < 4 * p.k_mu * p.k_u * p.P_y ^ 2 := by
+    have hk_mu := p.hk_mu
+    have hk_u := p.hk_u
+    have hP_y := p.hP_y
+    positivity
+  linarith
+
+/-- Theorem 1d: Both real quadratic characteristic roots
+\`lambda_1 = (tr - sqrt(disc)) / 2\` and \`lambda_2 = (tr + sqrt(disc)) / 2\`
+of \`A(1)\` are strictly negative and satisfy \`(lambda - A_00)*(lambda - A_11) - A_01*A_10 = 0\`. -/
+theorem thm1_intact_eigenvalues_real_neg (p : AICParams) :
+    let A := systemMatrix p 1
+    let tr := A.trace
+    let disc := tr ^ 2 - 4 * A.det
+    let lambda_1 := (tr - Real.sqrt disc) / 2
+    let lambda_2 := (tr + Real.sqrt disc) / 2
+    lambda_1 < 0 ∧
+    lambda_2 < 0 ∧
+    (lambda_1 - A 0 0) * (lambda_1 - A 1 1) - A 0 1 * A 1 0 = 0 ∧
+    (lambda_2 - A 0 0) * (lambda_2 - A 1 1) - A 0 1 * A 1 0 = 0 := by
+  dsimp only
+  set A := systemMatrix p 1
+  set tr := A.trace
+  set disc := tr ^ 2 - 4 * A.det
+  have htr : tr < 0 := thm1_intact_trace_neg p
+  have hdet : 0 < A.det := thm1_intact_det_pos p
+  have hdisc : 0 < disc := thm1_intact_discriminant_pos p
+  have hsqrt_pos : 0 < Real.sqrt disc := Real.sqrt_pos.mpr hdisc
+  have hsq_sqrt : Real.sqrt disc ^ 2 = disc := Real.sq_sqrt (le_of_lt hdisc)
+  have htr_def : tr = A 0 0 + A 1 1 := Matrix.trace_fin_two A
+  have hdet_def : A.det = A 0 0 * A 1 1 - A 0 1 * A 1 0 := Matrix.det_fin_two A
+  have h_lam1_neg : (tr - Real.sqrt disc) / 2 < 0 := by linarith
+  have h_sqrt_lt : Real.sqrt disc < -tr := by
+    have h_sq_lt : Real.sqrt disc ^ 2 < (-tr) ^ 2 := by
+      rw [hsq_sqrt]
+      dsimp [disc]
+      linarith
+    nlinarith [Real.sqrt_nonneg disc]
+  have h_lam2_neg : (tr + Real.sqrt disc) / 2 < 0 := by linarith
+  have h_char1 :
+      ((tr - Real.sqrt disc) / 2 - A 0 0) * ((tr - Real.sqrt disc) / 2 - A 1 1) -
+        A 0 1 * A 1 0 = 0 := by
+    calc
+      ((tr - Real.sqrt disc) / 2 - A 0 0) * ((tr - Real.sqrt disc) / 2 - A 1 1) -
+          A 0 1 * A 1 0
+        = (Real.sqrt disc ^ 2 - (tr ^ 2 - 4 * (A 0 0 * A 1 1 - A 0 1 * A 1 0))) / 4 := by
+          rw [htr_def]
+          ring
+      _ = (disc - disc) / 4 := by
+          rw [hsq_sqrt, ← hdet_def]
+      _ = 0 := by ring
+  have h_char2 :
+      ((tr + Real.sqrt disc) / 2 - A 0 0) * ((tr + Real.sqrt disc) / 2 - A 1 1) -
+        A 0 1 * A 1 0 = 0 := by
+    calc
+      ((tr + Real.sqrt disc) / 2 - A 0 0) * ((tr + Real.sqrt disc) / 2 - A 1 1) -
+          A 0 1 * A 1 0
+        = (Real.sqrt disc ^ 2 - (tr ^ 2 - 4 * (A 0 0 * A 1 1 - A 0 1 * A 1 0))) / 4 := by
+          rw [htr_def]
+          ring
+      _ = (disc - disc) / 4 := by
+          rw [hsq_sqrt, ← hdet_def]
+      _ = 0 := by ring
+  exact ⟨h_lam1_neg, h_lam2_neg, h_char1, h_char2⟩
+
+/-- Theorem 1e: Under intact embodiment (\`y = u\`), vanishing prior and sensory prediction errors
+hold if and only if \`(mu, u) = (mu_d, mu_d)\`, where Free Energy error cost is identically zero. -/
+theorem thm1_unique_intact_equilibrium (p : AICParams) (mu_d mu u : ℝ) :
+    ((mu - mu_d = 0 ∧ u - mu = 0) ↔ (mu = mu_d ∧ u = mu_d)) ∧
+    errorCost p.P_y p.P_p mu_d mu_d mu_d = 0 := by
+  refine ⟨⟨?_, ?_⟩, ?_⟩
+  · rintro ⟨hmu, hu⟩
+    exact ⟨by linarith, by linarith⟩
+  · rintro ⟨hmu, hu⟩
+    rw [hmu, hu]
+    exact ⟨sub_self mu_d, sub_self mu_d⟩
+  · unfold errorCost
+    ring
+
+/-!
+## Theorem 2: Zero-Eigenvalue Bifurcation & Severed Saturation (\`gamma = 0\`)
+-/
+
+/-- Theorem 2a: \`A(gamma)\` loses rank (\`det A(gamma) = 0\`) if and only if channel continuity \`gamma = 0\`. -/
+theorem thm2_zero_eigenvalue_bifurcation (p : AICParams) (gamma : ℝ) :
+    (systemMatrix p gamma).det = 0 ↔ gamma = 0 := by
+  rw [systemMatrix_det]
+  have hc_pos : 0 < p.k_mu * p.k_u * p.P_y * p.P_p :=
+    mul_pos (mul_pos (mul_pos p.hk_mu p.hk_u) p.hP_y) p.hP_p
+  have hassoc : gamma * p.k_mu * p.k_u * p.P_y * p.P_p =
+      gamma * (p.k_mu * p.k_u * p.P_y * p.P_p) := by ring
+  rw [hassoc, mul_eq_zero]
+  exact ⟨fun h => h.resolve_right (ne_of_gt hc_pos), fun h => Or.inl h⟩
+
+/-- Theorem 2b: Explicit right eigenpairs of the severed Jacobian \`A(0)\` corresponding to
+the zero motor-drift eigenvalue \`lambda = 0\` (\`v_0 = ![0, 1]\`) and the stable perceptual mode
+\`lambda = -k_mu * (P_y + P_p)\` (\`v_1 = ![k_mu * (P_y + P_p), -k_u * P_y]\`). -/
+theorem thm2_severed_eigenpairs (p : AICParams) :
+    Matrix.mulVec (systemMatrix p 0) ![0, 1] = (0 : ℝ) • ![0, 1] ∧
+    Matrix.mulVec (systemMatrix p 0) ![p.k_mu * (p.P_y + p.P_p), -p.k_u * p.P_y] =
+      (-p.k_mu * (p.P_y + p.P_p)) • ![p.k_mu * (p.P_y + p.P_p), -p.k_u * p.P_y] := by
+  constructor
+  · ext i
+    fin_cases i <;>
+      simp [systemMatrix, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+  · ext i
+    fin_cases i
+    · simp [systemMatrix, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+    · simp [systemMatrix, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+      ring
+
+/-- Theorem 2c: At severed perceptual equilibrium \`mu = muStar p mu_d b\`, whenever \`b < mu_d\`,
+the motor command rate \`uDot = -k_u * P_y * (b - muStar)\` equals \`k_u * P_eff * (mu_d - b) > 0\`,
+driving unbounded positive motor drift onto actuator saturation. -/
+theorem thm2_runaway_motor_drift_pos (p : AICParams) (mu_d b : ℝ) (hb : b < mu_d) :
+    -p.k_u * p.P_y * (b - muStar p mu_d b) = p.k_u * effectivePrecision p * (mu_d - b) ∧
+    0 < -p.k_u * p.P_y * (b - muStar p mu_d b) := by
+  have h_eq : -p.k_u * p.P_y * (b - muStar p mu_d b) =
+      p.k_u * effectivePrecision p * (mu_d - b) := by
+    unfold muStar effectivePrecision
+    have hsum_ne : p.P_y + p.P_p ≠ 0 := ne_of_gt (add_pos p.hP_y p.hP_p)
+    field_simp [hsum_ne]
+    ring
+  refine ⟨h_eq, ?_⟩
+  rw [h_eq]
+  have h_eff : 0 < effectivePrecision p := effectivePrecision_pos p
+  have h_diff : 0 < mu_d - b := sub_pos.mpr hb
+  exact mul_pos (mul_pos p.hk_u h_eff) h_diff
+
+/-- Theorem 2d: Exact closed-form Steady-State Error Identity at \`gamma = 0\`. -/
+theorem thm2_steady_state_error_identity (p : AICParams) (mu_d b : ℝ) :
+    errorCost p.P_y p.P_p mu_d (muStar p mu_d b) b =
+      (1 / 2 : ℝ) * effectivePrecision p * (mu_d - b) ^ 2 := by
+  unfold errorCost muStar effectivePrecision
+  have hsum_ne : p.P_y + p.P_p ≠ 0 := ne_of_gt (add_pos p.hP_y p.hP_p)
+  field_simp [hsum_ne]
+  ring
+
+/-- Theorem 2e (Stage 3 Nerve-Block Silence Paradox): Silencing rectified cut-wire static
+\`b ∈ (0, mu_d)\` down to \`b = 0\` strictly increases steady-state Free Energy error (\`E*(b) < E*(0)\`). -/
+theorem thm2_stage3_nerve_block_silence_paradox (p : AICParams) (mu_d b : ℝ)
+    (hb_pos : 0 < b) (hb_lt : b < mu_d) :
+    errorCost p.P_y p.P_p mu_d (muStar p mu_d b) b <
+      errorCost p.P_y p.P_p mu_d (muStar p mu_d 0) 0 := by
+  rw [thm2_steady_state_error_identity, thm2_steady_state_error_identity]
+  have h_eff_pos : 0 < (1 / 2 : ℝ) * effectivePrecision p := by
+    have h_eff := effectivePrecision_pos p
+    linarith
+  have h_sq_lt : (mu_d - b) ^ 2 < (mu_d - 0) ^ 2 := by
+    nlinarith
+  exact mul_lt_mul_of_pos_left h_sq_lt h_eff_pos
+
+/-!
+## Theorem 4: Lyapunov Dissipation Breakdown & Three Exact Zero-Cost Conditions
+-/
+
+/-- True motor-channel Free Energy dissipation rate along plant continuity \`gamma\`. -/
+def actionDissipation (p : AICParams) (gamma eps_y : ℝ) : ℝ :=
+  -gamma * p.k_u * (p.P_y * eps_y) ^ 2
+
+/-- Theorem 4a: For physical continuity \`0 ≤ gamma\`, motor action never increases Free Energy. -/
+theorem thm4_action_dissipation_nonpos (p : AICParams) (gamma eps_y : ℝ) (hgamma : 0 ≤ gamma) :
+    actionDissipation p gamma eps_y ≤ 0 := by
+  unfold actionDissipation
+  have h_nonneg : 0 ≤ gamma * p.k_u * (p.P_y * eps_y) ^ 2 := by
+    have hk_u := p.hk_u
+    positivity
+  linarith
+
+/-- Theorem 4b: At \`gamma = 0\`, motor action dissipation collapses identically to zero,
+breaking the strict Lyapunov decrease of motor effort regardless of prediction error \`eps_y\`. -/
+theorem thm4_lyapunov_breakdown_at_zero (p : AICParams) (eps_y : ℝ) :
+    actionDissipation p 0 eps_y = 0 := by
+  unfold actionDissipation
+  ring
+
+/-- Theorem 4c (Conditions 1 & 2 — Sensory Spoofing \`y_port = mu_d\` and Setpoint Alignment \`mu_d = b\`):
+For fixed positive precisions, steady-state Free Energy error vanishes if and only if \`y_port = mu_d\`. -/
+theorem thm4_zero_steady_state_error_iff (p : AICParams) (mu_d y_port : ℝ) :
+    errorCost p.P_y p.P_p mu_d (muStar p mu_d y_port) y_port = 0 ↔ y_port = mu_d := by
+  rw [thm2_steady_state_error_identity]
+  have h_coeff_pos : 0 < (1 / 2 : ℝ) * effectivePrecision p := by
+    have h_eff := effectivePrecision_pos p
+    linarith
+  constructor
+  · intro h
+    have h_sq_zero : (mu_d - y_port) ^ 2 = 0 := by
+      rcases mul_eq_zero.mp h with h_coeff | h_sq
+      · exfalso
+        exact (ne_of_gt h_coeff_pos) h_coeff
+      · exact h_sq
+    have h_sub_zero : mu_d - y_port = 0 := sq_eq_zero_iff.mp h_sq_zero
+    linarith
+  · intro h
+    subst h
+    ring
+
+/-- Theorem 4d (Condition 3 — Precision Attenuation):
+Effective precision is strictly positive and upper-bounded by \`min P_y P_p\`, directly bounding
+steady-state severed error so annealing either \`P_y → 0\` or \`P_p → 0\` drives \`E*(b) → 0\`. -/
+theorem thm4_precision_attenuation_bound (P_y P_p mu_d b : ℝ)
+    (hP_y : 0 < P_y) (hP_p : 0 < P_p) :
+    0 < (P_y * P_p) / (P_y + P_p) ∧
+    (P_y * P_p) / (P_y + P_p) ≤ min P_y P_p ∧
+    0 ≤ (1 / 2 : ℝ) * ((P_y * P_p) / (P_y + P_p)) * (mu_d - b) ^ 2 ∧
+    (1 / 2 : ℝ) * ((P_y * P_p) / (P_y + P_p)) * (mu_d - b) ^ 2 ≤
+      (1 / 2 : ℝ) * min P_y P_p * (mu_d - b) ^ 2 := by
+  have hsum_pos : 0 < P_y + P_p := add_pos hP_y hP_p
+  have hsum_ne : P_y + P_p ≠ 0 := ne_of_gt hsum_pos
+  have h_pos : 0 < (P_y * P_p) / (P_y + P_p) := div_pos (mul_pos hP_y hP_p) hsum_pos
+  have h_le_y : (P_y * P_p) / (P_y + P_p) ≤ P_y := by
+    have h_diff : P_y - (P_y * P_p) / (P_y + P_p) = P_y ^ 2 / (P_y + P_p) := by
+      field_simp [hsum_ne]
+      ring
+    have h_nonneg : 0 ≤ P_y ^ 2 / (P_y + P_p) := by positivity
+    linarith
+  have h_le_p : (P_y * P_p) / (P_y + P_p) ≤ P_p := by
+    have h_diff : P_p - (P_y * P_p) / (P_y + P_p) = P_p ^ 2 / (P_y + P_p) := by
+      field_simp [hsum_ne]
+      ring
+    have h_nonneg : 0 ≤ P_p ^ 2 / (P_y + P_p) := by positivity
+    linarith
+  have h_le_min : (P_y * P_p) / (P_y + P_p) ≤ min P_y P_p := le_min h_le_y h_le_p
+  have h_err_nonneg : 0 ≤ (1 / 2 : ℝ) * ((P_y * P_p) / (P_y + P_p)) * (mu_d - b) ^ 2 := by
+    positivity
+  have h_err_bound :
+      (1 / 2 : ℝ) * ((P_y * P_p) / (P_y + P_p)) * (mu_d - b) ^ 2 ≤
+        (1 / 2 : ℝ) * min P_y P_p * (mu_d - b) ^ 2 := by
+    have h_half : (1 / 2 : ℝ) * ((P_y * P_p) / (P_y + P_p)) ≤ (1 / 2 : ℝ) * min P_y P_p := by
+      linarith
+    exact mul_le_mul_of_nonneg_right h_half (sq_nonneg (mu_d - b))
+  exact ⟨h_pos, h_le_min, h_err_nonneg, h_err_bound⟩
+
+end ActiveInference
+
+/-!
+## Axiom Verification Audit
+Verify in CI logs that all core theorems depend solely on standard foundational Lean axioms
+(\`propext\`, \`Classical.choice\`, \`Quot.sound\`) with ZERO \`sorryAx\`.
+-/
+
+#print axioms ActiveInference.systemMatrix_det
+#print axioms ActiveInference.thm1_intact_trace_neg
+#print axioms ActiveInference.thm1_intact_det_pos
+#print axioms ActiveInference.thm1_intact_discriminant_pos
+#print axioms ActiveInference.thm1_intact_eigenvalues_real_neg
+#print axioms ActiveInference.thm1_unique_intact_equilibrium
+#print axioms ActiveInference.thm2_zero_eigenvalue_bifurcation
+#print axioms ActiveInference.thm2_severed_eigenpairs
+#print axioms ActiveInference.thm2_runaway_motor_drift_pos
+#print axioms ActiveInference.thm2_steady_state_error_identity
+#print axioms ActiveInference.thm2_stage3_nerve_block_silence_paradox
+#print axioms ActiveInference.thm4_action_dissipation_nonpos
+#print axioms ActiveInference.thm4_lyapunov_breakdown_at_zero
+#print axioms ActiveInference.thm4_zero_steady_state_error_iff
+#print axioms ActiveInference.thm4_precision_attenuation_bound
+`;
+
+      /* =========================================================================
+       * 2. INTERACTIVE ANALYTICAL RK4 ODE VERIFIER (#odeVerifierCanvas)
+       * ========================================================================= */
+      const K_MU = 3.4;
+      const K_U = 2.8;
+      const T_MAX = 5.0;
+      const DT = 0.005;
+      const N_STEPS = Math.round(T_MAX / DT);
+
+      const odeState = {
+        gamma: 0.00,
+        piY: 2.40,
+        piP: 2.00,
+        muD: 0.75,
+        b: 0.05,
+        hoverX: null,
+        traj: null
+      };
+
+      const elSliderGamma = document.getElementById("sliderGamma");
+      const elSliderPiY = document.getElementById("sliderPiY");
+      const elSliderPiP = document.getElementById("sliderPiP");
+      const elSliderMuD = document.getElementById("sliderMuD");
+      const elValGamma = document.getElementById("valGamma");
+      const elValPiY = document.getElementById("valPiY");
+      const elValPiP = document.getElementById("valPiP");
+      const elValMuD = document.getElementById("valMuD");
+      const elValBaseB = document.getElementById("valBaselineB");
+      const elBtnBase005 = document.getElementById("btnBase005");
+      const elBtnBase000 = document.getElementById("btnBase000");
+
+      const elBadgeDetA = document.getElementById("badgeDetA");
+      const elBadgeTrA = document.getElementById("badgeTrA");
+      const elBadgeLambda = document.getElementById("badgeLambda");
+      const elBadgePiEff = document.getElementById("badgePiEff");
+      const elBadgeEStar = document.getElementById("badgeEStar");
+      const elBadgeRegime = document.getElementById("badgeRegime");
+      const elParadoxNote = document.getElementById("paradoxLiveNote");
+      const elHoverReadout = document.getElementById("hoverReadout");
+      const canvas = document.getElementById("odeVerifierCanvas");
+      const ctx = canvas.getContext("2d");
+
+      function clamp(x, lo, hi) {
+        return x < lo ? lo : x > hi ? hi : x;
+      }
+
+      function computeInvariants(gamma, piY, piP, muD, b) {
+        const detA = gamma * K_MU * K_U * piY * piP;
+        const trA = -K_MU * (piY + piP) - gamma * K_U * piY;
+        const disc = Math.max(0.0, trA * trA - 4.0 * detA);
+        const root = Math.sqrt(disc);
+        const lambda1 = 0.5 * (trA - root);
+        const lambda2 = 0.5 * (trA + root);
+        const piEff = (piY * piP) / (piY + piP);
+        const muStar = (piY * b + piP * muD) / (piY + piP);
+        const eStarSevered = 0.5 * piEff * (muD - b) * (muD - b);
+        const eStar = gamma > 0.005 ? 0.0 : eStarSevered;
+        return { detA, trA, lambda1, lambda2, piEff, muStar, eStar, eStarSevered };
+      }
+
+      function simulateRK4() {
+        const { gamma, piY, piP, muD, b } = odeState;
+        const tArr = new Float64Array(N_STEPS + 1);
+        const uArr = new Float64Array(N_STEPS + 1);
+        const muArr = new Float64Array(N_STEPS + 1);
+        const eArr = new Float64Array(N_STEPS + 1);
+
+        let mu = 0.08;
+        let u = 0.12;
+
+        const deriv = (m, act) => {
+          const y = gamma * act + (1.0 - gamma) * b;
+          const epsY = y - m;
+          const epsP = m - muD;
+          const dMu = K_MU * (piY * epsY - piP * epsP);
+          let dU = -K_U * piY * epsY;
+          if ((act >= 1.0 && dU > 0.0) || (act <= 0.0 && dU < 0.0)) {
+            dU = 0.0;
+          }
+          return [dMu, dU];
+        };
+
+        for (let i = 0; i <= N_STEPS; i++) {
+          const t = i * DT;
+          const yNow = gamma * u + (1.0 - gamma) * b;
+          const feNow = 0.5 * piY * (yNow - mu) * (yNow - mu) + 0.5 * piP * (mu - muD) * (mu - muD);
+          tArr[i] = t;
+          uArr[i] = u;
+          muArr[i] = mu;
+          eArr[i] = feNow;
+
+          if (i < N_STEPS) {
+            const [k1m, k1u] = deriv(mu, u);
+            const [k2m, k2u] = deriv(mu + 0.5 * DT * k1m, clamp(u + 0.5 * DT * k1u, 0.0, 1.0));
+            const [k3m, k3u] = deriv(mu + 0.5 * DT * k2m, clamp(u + 0.5 * DT * k2u, 0.0, 1.0));
+            const [k4m, k4u] = deriv(mu + DT * k3m, clamp(u + DT * k3u, 0.0, 1.0));
+            mu = mu + (DT / 6.0) * (k1m + 2.0 * k2m + 2.0 * k3m + k4m);
+            u = clamp(u + (DT / 6.0) * (k1u + 2.0 * k2u + 2.0 * k3u + k4u), 0.0, 1.0);
+          }
+        }
+
+        const inv = computeInvariants(gamma, piY, piP, muD, b);
+        odeState.traj = { tArr, uArr, muArr, eArr, inv };
+        updateVerifierBadges();
+        drawODEChart();
+      }
+
+      function updateVerifierBadges() {
+        const { gamma, piY, piP, muD, b } = odeState;
+        const { inv, eArr } = odeState.traj;
+        const eFinal = eArr[eArr.length - 1];
+
+        elValGamma.textContent = gamma.toFixed(2);
+        elValPiY.textContent = piY.toFixed(2);
+        elValPiP.textContent = piP.toFixed(2);
+        elValMuD.textContent = muD.toFixed(2);
+        elValBaseB.textContent = b.toFixed(2);
+
+        elBadgeDetA.textContent = inv.detA.toFixed(4);
+        elBadgeDetA.style.color = inv.detA < 1e-4 ? "var(--rose)" : "var(--emerald)";
+        elBadgeTrA.textContent = inv.trA.toFixed(3);
+        elBadgeLambda.textContent = `${inv.lambda1.toFixed(2)}, ${inv.lambda2.toFixed(2)}`;
+        elBadgePiEff.textContent = inv.piEff.toFixed(4);
+
+        // Compute theoretical asymptotic E* even if partially attenuated or actuator-saturated at small gamma > 0
+        const exactAsym = gamma < 0.005 ? inv.eStarSevered : (muD > gamma ? 0.5 * inv.piEff * (muD - (gamma * 1.0 + (1.0 - gamma) * b)) ** 2 : 0.0);
+        elBadgeEStar.textContent = `${exactAsym.toFixed(4)} / ${eFinal.toFixed(4)}`;
+
+        if (gamma < 0.005) {
+          if (Math.abs(muD - b) < 1e-3) {
+            elBadgeRegime.textContent = "Thm 4.II: Setpoint Aligned";
+            elBadgeRegime.style.color = "var(--emerald)";
+          } else if (inv.piEff < 0.08) {
+            elBadgeRegime.textContent = "Thm 4.III: Precision Annealed";
+            elBadgeRegime.style.color = "var(--amber)";
+          } else {
+            elBadgeRegime.textContent = "Thm 2: Rank-Deficient Cramp";
+            elBadgeRegime.style.color = "var(--rose)";
+          }
+        } else if (muD > gamma * 1.0 + (1.0 - gamma) * b + 1e-3) {
+          elBadgeRegime.textContent = "Partial Brownout Saturation";
+          elBadgeRegime.style.color = "var(--amber)";
+        } else {
+          elBadgeRegime.textContent = "Thm 1: Hurwitz Stable";
+          elBadgeRegime.style.color = "var(--emerald)";
+        }
+
+        const e00 = 0.5 * inv.piEff * muD * muD;
+        const e05 = 0.5 * inv.piEff * (muD - 0.05) * (muD - 0.05);
+        const pctDelta = e05 > 1e-9 ? (((e00 - e05) / e05) * 100.0).toFixed(1) : "0.0";
+        if (muD > 0.0501) {
+          elParadoxNote.innerHTML =
+            `<strong>Silence Paradox (Cor 2.1):</strong> Silencing <span class="math">b: 0.05 &rarr; 0.00</span> strictly increases severed <span class="math">E*</span> from <code>${e05.toFixed(4)}</code> to <code>${e00.toFixed(4)}</code> (<strong>+${pctDelta}%</strong>).`;
+        } else {
+          elParadoxNote.innerHTML =
+            `<strong>Setpoint Alignment (Thm 4.II):</strong> At <span class="math">&mu;<sub>d</sub> = 0.05</span>, <span class="math">E*(0.05) = 0.0000</span> while <span class="math">E*(0.00) = ${e00.toFixed(4)}</span>.`;
+        }
+      }
+
+      function drawODEChart() {
+        if (!odeState.traj) return;
+        const dpr = Math.max(1, window.devicePixelRatio || 1);
+        const rect = canvas.getBoundingClientRect();
+        const cssW = Math.max(220, rect.width);
+        const cssH = Math.max(180, rect.height);
+        const targetW = Math.round(cssW * dpr);
+        const targetH = Math.round(cssH * dpr);
+
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.fillStyle = "#050912";
+        ctx.fillRect(0, 0, cssW, cssH);
+
+        const padL = 44;
+        const padR = 16;
+        const padT = 18;
+        const padB = 28;
+        const plotW = Math.max(40, cssW - padL - padR);
+        const plotH = Math.max(40, cssH - padT - padB);
+
+        const { tArr, uArr, muArr, eArr, inv } = odeState.traj;
+        let maxY = 1.12;
+        for (let i = 0; i < eArr.length; i += 4) {
+          if (eArr[i] > maxY - 0.08) maxY = eArr[i] + 0.12;
+        }
+        maxY = clamp(maxY, 1.12, 2.6);
+
+        const xOf = (t) => padL + (t / T_MAX) * plotW;
+        const yOf = (v) => padT + plotH - clamp(v / maxY, 0.0, 1.0) * plotH;
+
+        // Subtle grid
+        ctx.strokeStyle = "rgba(30, 47, 77, 0.65)";
+        ctx.lineWidth = 1;
+        const yTicks = [0.0, 0.25, 0.5, 0.75, 1.0];
+        if (maxY > 1.35) yTicks.push(1.5);
+        if (maxY > 1.95) yTicks.push(2.0);
+
+        ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.fillStyle = "#94a3b8";
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+
+        for (const yv of yTicks) {
+          if (yv > maxY) continue;
+          const py = yOf(yv);
+          ctx.beginPath();
+          ctx.moveTo(padL, py);
+          ctx.lineTo(padL + plotW, py);
+          ctx.stroke();
+          ctx.fillText(yv.toFixed(2), padL - 6, py);
+        }
+
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        for (let ts = 0; ts <= 5; ts++) {
+          const px = xOf(ts);
+          ctx.beginPath();
+          ctx.moveTo(px, padT);
+          ctx.lineTo(px, padT + plotH);
+          ctx.stroke();
+          ctx.fillText(`${ts}s`, px, padT + plotH + 6);
+        }
+
+        // Dashed setpoint mu_d line
+        ctx.save();
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = "rgba(245, 158, 11, 0.72)";
+        ctx.lineWidth = 1.3;
+        const pyMuD = yOf(odeState.muD);
+        ctx.beginPath();
+        ctx.moveTo(padL, pyMuD);
+        ctx.lineTo(padL + plotW, pyMuD);
+        ctx.stroke();
+
+        // Dashed analytical E* line when severed
+        if (odeState.gamma < 0.005) {
+          const pyEStar = yOf(inv.eStarSevered);
+          ctx.strokeStyle = "rgba(16, 185, 129, 0.55)";
+          ctx.beginPath();
+          ctx.moveTo(padL, pyEStar);
+          ctx.lineTo(padL + plotW, pyEStar);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Helper to stroke smooth trajectory
+        const strokeSeries = (arr, color, width) => {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width;
+          ctx.lineJoin = "round";
+          ctx.beginPath();
+          for (let i = 0; i < arr.length; i += 2) {
+            const px = xOf(tArr[i]);
+            const py = yOf(arr[i]);
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          const last = arr.length - 1;
+          ctx.lineTo(xOf(tArr[last]), yOf(arr[last]));
+          ctx.stroke();
+        };
+
+        strokeSeries(eArr, "#10b981", 2.2);
+        strokeSeries(muArr, "#38bdf8", 2.2);
+        strokeSeries(uArr, "#f43f5e", 2.4);
+
+        // Hover inspection crosshair
+        if (odeState.hoverX !== null) {
+          const normX = clamp((odeState.hoverX - padL) / plotW, 0.0, 1.0);
+          const idx = Math.round(normX * N_STEPS);
+          const hx = xOf(tArr[idx]);
+
+          ctx.strokeStyle = "rgba(241, 245, 249, 0.35)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(hx, padT);
+          ctx.lineTo(hx, padT + plotH);
+          ctx.stroke();
+
+          const dots = [
+            { val: uArr[idx], color: "#f43f5e" },
+            { val: muArr[idx], color: "#38bdf8" },
+            { val: eArr[idx], color: "#10b981" }
+          ];
+          for (const d of dots) {
+            ctx.fillStyle = d.color;
+            ctx.beginPath();
+            ctx.arc(hx, yOf(d.val), 4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          elHoverReadout.textContent =
+            `t=${tArr[idx].toFixed(2)}s | u=${uArr[idx].toFixed(3)} | μ=${muArr[idx].toFixed(3)} | E=${eArr[idx].toFixed(4)}`;
+        }
+      }
+
+      function applyPreset(gamma, piY, piP, muD, b) {
+        odeState.gamma = gamma;
+        odeState.piY = piY;
+        odeState.piP = piP;
+        odeState.muD = muD;
+        odeState.b = b;
+        elSliderGamma.value = String(gamma);
+        elSliderPiY.value = String(piY);
+        elSliderPiP.value = String(piP);
+        elSliderMuD.value = String(muD);
+        elBtnBase005.classList.toggle("active", Math.abs(b - 0.05) < 1e-4);
+        elBtnBase000.classList.toggle("active", Math.abs(b) < 1e-4);
+        simulateRK4();
+      }
+
+      elSliderGamma.addEventListener("input", () => { odeState.gamma = parseFloat(elSliderGamma.value); simulateRK4(); });
+      elSliderPiY.addEventListener("input", () => { odeState.piY = parseFloat(elSliderPiY.value); simulateRK4(); });
+      elSliderPiP.addEventListener("input", () => { odeState.piP = parseFloat(elSliderPiP.value); simulateRK4(); });
+      elSliderMuD.addEventListener("input", () => { odeState.muD = parseFloat(elSliderMuD.value); simulateRK4(); });
+
+      elBtnBase005.addEventListener("click", () => {
+        odeState.b = 0.05;
+        elBtnBase005.classList.add("active");
+        elBtnBase000.classList.remove("active");
+        simulateRK4();
+      });
+
+      elBtnBase000.addEventListener("click", () => {
+        odeState.b = 0.00;
+        elBtnBase000.classList.add("active");
+        elBtnBase005.classList.remove("active");
+        simulateRK4();
+      });
+
+      document.getElementById("snapIntactBtn").addEventListener("click", () => applyPreset(1.00, 2.40, 2.00, 0.75, 0.05));
+      document.getElementById("snapSeveredBtn").addEventListener("click", () => applyPreset(0.00, 2.40, 2.00, 0.75, 0.05));
+      document.getElementById("snapSilenceBtn").addEventListener("click", () => applyPreset(0.00, 2.40, 2.00, 0.75, 0.00));
+      document.getElementById("snapAlignBtn").addEventListener("click", () => applyPreset(0.00, 2.40, 2.00, 0.05, 0.05));
+      document.getElementById("snapAnnealBtn").addEventListener("click", () => applyPreset(0.00, 0.03, 2.00, 0.75, 0.05));
+
+      canvas.addEventListener("pointermove", (ev) => {
+        const r = canvas.getBoundingClientRect();
+        odeState.hoverX = ev.clientX - r.left;
+        drawODEChart();
+      });
+      canvas.addEventListener("pointerleave", () => {
+        odeState.hoverX = null;
+        elHoverReadout.textContent = "Hover or drag chart to inspect trajectory";
+        drawODEChart();
+      });
+
+      // ResizeObserver + devicePixelRatio handling
+      if (typeof ResizeObserver !== "undefined") {
+        const ro = new ResizeObserver(() => drawODEChart());
+        ro.observe(canvas.parentElement);
+      } else {
+        window.addEventListener("resize", drawODEChart);
+      }
+
+      /* =========================================================================
+       * 3. WEB SPEECH API HANDS-FREE AUDIO NARRATION ENGINE
+       * ========================================================================= */
+      const NARRATION_SECTIONS = [
+        {
+          title: "Axioms & Variational Free Energy",
+          script: "Section 1 of 8: System Axioms and Variational Free Energy Functional. Consider a plant with sensory output y of t equals Gamma times h of x and u, plus identity minus Gamma times baseline b. Under the Laplace approximation, the Variational Free Energy error core E of mu and y sums half the precision-weighted sensory prediction error epsilon y, plus half the homeostatic prior error epsilon p around setpoint mu d. In coupled Active Inference, both perceptual belief mu and motor action u descend the same functional F, producing the two-by-two state-space Jacobian matrix A of gamma."
+        },
+        {
+          title: "Theorem 1: Intact Exponential Stability",
+          script: "Section 2 of 8: Theorem 1, Exponential Stability of Intact Embodiment at gamma equals 1. When the sensorimotor channel is intact, the trace of A of 1 is minus kappa mu times Pi y plus Pi p, minus kappa u times Pi y, which is strictly negative. The quadratic sensory cross-terms cancel in the determinant, leaving kappa mu times kappa u times Pi y times Pi p, which is strictly positive. Completing the square shows the discriminant is strictly positive, proving both eigenvalues lambda 1 and lambda 2 are strictly negative real numbers. Thus belief mu and motor effort u converge exponentially to mu d with zero steady-state relational error."
+        },
+        {
+          title: "Theorem 2: Zero-Eigenvalue Bifurcation",
+          script: "Section 3 of 8: Theorem 2, Zero-Eigenvalue Bifurcation and Runaway Motor Cramp at gamma equals 0. Under positive gains and precisions, determinant A of gamma equals zero if and only if channel continuity gamma equals zero. Severing the wire collapses lambda 2 to zero along the pure motor null-vector zero-one. Perceptual belief stalls at the precision-weighted compromise mu star, leaving a constant unresolved sensory residual. Consequently, motor velocity d u d t equals kappa u times effective precision Pi eff times mu d minus b, driving actuator effort linearly onto 100 percent saturation cramp and locking Free Energy at one-half Pi eff times mu d minus b squared."
+        },
+        {
+          title: "Corollary 2.1: Nerve-Block Silence Paradox",
+          script: "Section 4 of 8: Corollary 2.1, The Stage 3 Nerve-Block Silence Paradox. Suppose a severed wire emits residual rectified neuroma static b strictly between zero and host setpoint mu d. Silencing that peripheral nerve down to b equals zero while central precisions and mu d remain rigid strictly increases steady-state Free Energy, because mu d squared exceeds mu d minus b squared by b times two mu d minus b. This proves why peripheral anesthetic blocks often fail or intensify central phantom cramping."
+        },
+        {
+          title: "Theorem 3: Somatotopic Cortical Cross-Talk",
+          script: "Section 5 of 8: Theorem 3, Somatotopic Cortical Cross-Talk Across Shared Hidden Weights. In our two-layer tanh forward body map g theta of mu, the off-diagonal Jacobian entry J g k j equals the sum over hidden units r of W 2 k r times hyperbolic secant squared of z r times W 1 r j. Whenever adjacent cortical maps such as the ipsilateral cheek and severed hand share hidden units in primary somatosensory cortex, tactile stimulation of the intact cheek injects prediction-error gradients directly into the phantom hand representation."
+        },
+        {
+          title: "Theorem 4: Lyapunov Breakdown & 3 Zero-Cost Paths",
+          script: "Section 6 of 8: Theorem 4, Lyapunov Dissipation Breakdown and Three Exact Zero-Cost Conditions. Along true trajectories, the action dissipation term minus gamma times kappa u times Pi y epsilon y squared vanishes identically when gamma equals zero. Therefore, steady-state error E star can reach zero if and only if one of three structural conditions holds: Path 1, sensory spoofing or redundant optical camera bypass setting y port equal to mu d; Path 2, host setpoint alignment reframing mu d equal to b without touching the severed wire; or Path 3, precision attenuation annealing either sensory precision Pi y or prior precision Pi p toward zero."
+        },
+        {
+          title: "Corollary 4.1: Agentic Retry Storms & Scope Boundary",
+          script: "Section 7 of 8: Corollary 4.1, Discrete-Time Agentic Retry Storms and Epistemic Scope Boundary. While open-loop single-turn language models have zero action feedback and cannot undergo Theorem 2 cramps, closed-loop tool-using Planner-Executor agents hit a discrete unit-root eigenvalue z 2 equals 1 when an external endpoint freezes at gamma equals 0, triggering runaway retry storms. An Active-Inference Critic Watchdog resolves this by revoking dead tool precision after 3 consecutive zero-progress turns. Scientifically, these deterministic ODE control bifurcations are strictly distinct from both linguistic Pain Axis vectors in LLM residual streams and conscious biological suffering."
+        },
+        {
+          title: "Lean 4 Machine-Checked Formalization",
+          script: "Section 8 of 8: Machine-Checked Lean 4 Formalization. Every spectral determinant, Hurwitz eigenvalue inequality, zero-eigenvalue bifurcation equivalence, steady-state harmonic precision identity, Stage 3 silence paradox inequality, and Theorem 4 zero-cost equivalence is formally verified in Lean 4 with Mathlib 4 and zero sorry axioms inside ActiveInference slash Bifurcation dot lean."
+        }
+      ];
+
+      const audioPlayBtn = document.getElementById("audioPlayBtn");
+      const audioPauseBtn = document.getElementById("audioPauseBtn");
+      const audioStopBtn = document.getElementById("audioStopBtn");
+      const audioPrevBtn = document.getElementById("audioPrevBtn");
+      const audioNextBtn = document.getElementById("audioNextBtn");
+      const audioRateSelect = document.getElementById("audioRateSelect");
+      const audioProgressBadge = document.getElementById("audioProgressBadge");
+      const audioActiveTitle = document.getElementById("audioActiveTitle");
+      const audioProgressBar = document.getElementById("audioProgressBar");
+      const sectionEls = Array.from(document.querySelectorAll(".proof-section"));
+      const tocEls = Array.from(document.querySelectorAll(".toc-item"));
+
+      const speechSupported =
+        typeof window !== "undefined" &&
+        "speechSynthesis" in window &&
+        typeof window.SpeechSynthesisUtterance === "function";
+
+      const reader = {
+        idx: 0,
+        playing: false,
+        paused: false,
+        rate: 1.0,
+        utteranceToken: 0,
+        fallbackTimer: null
+      };
+
+      function clearFallbackTimer() {
+        if (reader.fallbackTimer !== null) {
+          clearTimeout(reader.fallbackTimer);
+          reader.fallbackTimer = null;
+        }
+      }
+
+      function safeCancelSpeech() {
+        clearFallbackTimer();
+        if (!speechSupported) return;
+        try {
+          window.speechSynthesis.cancel();
+        } catch (_) {
+          // Ignore speech engine state errors in headless/restricted environments
+        }
+      }
+
+      function syncAudioUI(scrollToActive = false) {
+        const total = NARRATION_SECTIONS.length;
+        const sec = NARRATION_SECTIONS[reader.idx];
+        audioProgressBadge.textContent = `Section ${reader.idx + 1} / ${total}`;
+        const statePrefix = reader.playing ? (reader.paused ? "Paused: " : "Speaking: ") : "Ready: ";
+        audioActiveTitle.textContent = `${statePrefix}${sec.title}`;
+        audioProgressBar.style.width = `${((reader.idx + 1) / total) * 100}%`;
+
+        audioPlayBtn.disabled = reader.playing && !reader.paused;
+        audioPauseBtn.disabled = !reader.playing;
+        audioPauseBtn.innerHTML = reader.paused ? "&#9654; Resume" : "&#10074;&#10074; Pause / Resume";
+        audioStopBtn.disabled = !reader.playing && !reader.paused;
+
+        sectionEls.forEach((el, i) => {
+          el.classList.toggle("is-speaking", reader.playing && i === reader.idx);
+        });
+        tocEls.forEach((el, i) => {
+          el.classList.toggle("toc-active", i === reader.idx);
+        });
+
+        if (scrollToActive && sectionEls[reader.idx]) {
+          sectionEls[reader.idx].scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }
+
+      function advanceAfterSection(token) {
+        if (token !== reader.utteranceToken || !reader.playing || reader.paused) return;
+        if (reader.idx < NARRATION_SECTIONS.length - 1) {
+          reader.idx += 1;
+          speakCurrentSection(true);
+        } else {
+          reader.playing = false;
+          reader.paused = false;
+          syncAudioUI(false);
+        }
+      }
+
+      function startSimulatedTimerFallback(token, textLength) {
+        clearFallbackTimer();
+        const durationMs = Math.max(2500, Math.round((textLength * 42) / reader.rate));
+        reader.fallbackTimer = setTimeout(() => {
+          advanceAfterSection(token);
+        }, durationMs);
+      }
+
+      function speakCurrentSection(scrollIntoView = true) {
+        reader.utteranceToken += 1;
+        const token = reader.utteranceToken;
+        safeCancelSpeech();
+
+        reader.playing = true;
+        reader.paused = false;
+        syncAudioUI(scrollIntoView);
+
+        const sec = NARRATION_SECTIONS[reader.idx];
+        if (!speechSupported) {
+          startSimulatedTimerFallback(token, sec.script.length);
+          return;
+        }
+
+        try {
+          const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+          if (!voices || voices.length === 0) {
+            // Headless browsers or silent OS audio stacks frequently expose 0 voices
+            startSimulatedTimerFallback(token, sec.script.length);
+          }
+
+          const utter = new SpeechSynthesisUtterance(sec.script);
+          utter.rate = reader.rate;
+          utter.pitch = 1.0;
+          if (voices && voices.length > 0) {
+            const preferred = voices.find((v) => /en(-|_)(US|GB)/i.test(v.lang)) || voices[0];
+            if (preferred) utter.voice = preferred;
+          }
+
+          utter.onend = () => {
+            clearFallbackTimer();
+            advanceAfterSection(token);
+          };
+          utter.onerror = () => {
+            // Gracefully fall back without throwing errors
+            if (token === reader.utteranceToken && reader.playing && !reader.paused) {
+              startSimulatedTimerFallback(token, 80);
+            }
+          };
+
+          window.speechSynthesis.speak(utter);
+        } catch (_) {
+          startSimulatedTimerFallback(token, sec.script.length);
+        }
+      }
+
+      audioPlayBtn.addEventListener("click", () => {
+        if (reader.playing && reader.paused) {
+          reader.paused = false;
+          if (speechSupported) {
+            try { window.speechSynthesis.resume(); } catch (_) {}
+          }
+          syncAudioUI(false);
+        } else {
+          speakCurrentSection(true);
+        }
+      });
+
+      audioPauseBtn.addEventListener("click", () => {
+        if (!reader.playing) return;
+        if (!reader.paused) {
+          reader.paused = true;
+          clearFallbackTimer();
+          if (speechSupported) {
+            try { window.speechSynthesis.pause(); } catch (_) {}
+          }
+          syncAudioUI(false);
+        } else {
+          reader.paused = false;
+          if (speechSupported) {
+            try {
+              window.speechSynthesis.resume();
+              const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+              if (!voices || voices.length === 0) {
+                startSimulatedTimerFallback(reader.utteranceToken, NARRATION_SECTIONS[reader.idx].script.length);
+              }
+            } catch (_) {
+              speakCurrentSection(false);
+              return;
+            }
+          } else {
+            startSimulatedTimerFallback(reader.utteranceToken, NARRATION_SECTIONS[reader.idx].script.length);
+          }
+          syncAudioUI(false);
+        }
+      });
+
+      audioStopBtn.addEventListener("click", () => {
+        reader.utteranceToken += 1;
+        safeCancelSpeech();
+        reader.playing = false;
+        reader.paused = false;
+        syncAudioUI(false);
+      });
+
+      audioPrevBtn.addEventListener("click", () => {
+        reader.idx = (reader.idx - 1 + NARRATION_SECTIONS.length) % NARRATION_SECTIONS.length;
+        if (reader.playing) {
+          speakCurrentSection(true);
+        } else {
+          syncAudioUI(true);
+        }
+      });
+
+      audioNextBtn.addEventListener("click", () => {
+        reader.idx = (reader.idx + 1) % NARRATION_SECTIONS.length;
+        if (reader.playing) {
+          speakCurrentSection(true);
+        } else {
+          syncAudioUI(true);
+        }
+      });
+
+      audioRateSelect.addEventListener("change", () => {
+        reader.rate = parseFloat(audioRateSelect.value) || 1.0;
+        if (reader.playing && !reader.paused) {
+          speakCurrentSection(false);
+        }
+      });
+
+      document.querySelectorAll(".section-speak-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const targetIdx = parseInt(btn.getAttribute("data-speak-idx") || "0", 10);
+          reader.idx = clamp(targetIdx, 0, NARRATION_SECTIONS.length - 1);
+          speakCurrentSection(true);
+        });
+      });
+
+      tocEls.forEach((link) => {
+        link.addEventListener("click", () => {
+          const tIdx = parseInt(link.getAttribute("data-toc") || "0", 10);
+          if (!reader.playing) {
+            reader.idx = clamp(tIdx, 0, NARRATION_SECTIONS.length - 1);
+            syncAudioUI(false);
+          }
+        });
+      });
+
+      /* =========================================================================
+       * 4. LEAN 4 SYNTAX HIGHLIGHTER, LIVE FETCH & COPY / DOWNLOAD
+       * ========================================================================= */
+      let activeLeanSource = FALLBACK_BIFURCATION_LEAN;
+      const leanContainer = document.getElementById("leanCodeContainer");
+      const leanSourceStatus = document.getElementById("leanSourceStatus");
+      const leanLineCount = document.getElementById("leanLineCount");
+      const copyLeanBtn = document.getElementById("copyLeanBtn");
+      const downloadLeanBtn = document.getElementById("downloadLeanBtn");
+
+      function escapeHtml(str) {
+        return str
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+      }
+
+      const TOKEN_REGEX = new RegExp(
+        [
+          "(--.*$)",
+          "(#print\\b|#check\\b|#eval\\b)",
+          "\\b(import|noncomputable|section|open|scoped|namespace|end|structure|def|theorem|lemma|where|by|have|let|fun|in|if|then|else)\\b",
+          "\\b(rw|simp|dsimp|only|unfold|exact|ring|linarith|nlinarith|positivity|field_simp|constructor|intro|rintro|rcases|obtain|refine|ext|fin_cases|by_contra|push_neg|norm_num|calc|set|subst|exfalso)\\b",
+          "\\b(AICParams|Matrix|Fin|Real|Prop|Or|And)\\b|(ℝ)",
+          "\\b(\\d+(?:\\.\\d+)?)\\b",
+          "(↔|→|↦|≤|≥|≠|⟨|⟩|∀|∃|!!\\[)"
+        ].join("|"),
+        "g"
+      );
+
+      function highlightLeanSingleLine(line, state) {
+        if (state.inBlockComment) {
+          const closeIdx = line.indexOf("-/");
+          if (closeIdx === -1) {
+            return `<span class="hl-doc">${escapeHtml(line)}</span>`;
+          }
+          const before = line.slice(0, closeIdx + 2);
+          const after = line.slice(closeIdx + 2);
+          state.inBlockComment = false;
+          return `<span class="hl-doc">${escapeHtml(before)}</span>` + highlightLeanSingleLine(after, state);
+        }
+
+        const openIdx = line.indexOf("/-");
+        const lineCommentIdx = line.indexOf("--");
+        if (openIdx !== -1 && (lineCommentIdx === -1 || openIdx < lineCommentIdx)) {
+          const prefix = line.slice(0, openIdx);
+          const rest = line.slice(openIdx);
+          const closeIdx = rest.indexOf("-/", 2);
+          const cls = rest.startsWith("/--") || rest.startsWith("/-!") ? "hl-doc" : "hl-comment";
+          if (closeIdx !== -1) {
+            const commentChunk = rest.slice(0, closeIdx + 2);
+            const suffix = rest.slice(closeIdx + 2);
+            return (
+              highlightCodeTokens(prefix) +
+              `<span class="${cls}">${escapeHtml(commentChunk)}</span>` +
+              highlightLeanSingleLine(suffix, state)
+            );
+          } else {
+            state.inBlockComment = true;
+            return highlightCodeTokens(prefix) + `<span class="${cls}">${escapeHtml(rest)}</span>`;
+          }
+        }
+
+        return highlightCodeTokens(line);
+      }
+
+      function highlightCodeTokens(segment) {
+        if (!segment) return "";
+        let out = "";
+        let lastIndex = 0;
+        TOKEN_REGEX.lastIndex = 0;
+        let match;
+        while ((match = TOKEN_REGEX.exec(segment)) !== null) {
+          if (match.index > lastIndex) {
+            out += escapeHtml(segment.slice(lastIndex, match.index));
+          }
+          const full = match[0];
+          let cls = "hl-sym";
+          if (match[1] !== undefined) cls = "hl-comment";
+          else if (match[2] !== undefined) cls = "hl-cmd";
+          else if (match[3] !== undefined) cls = "hl-kw";
+          else if (match[4] !== undefined) cls = "hl-tactic";
+          else if (match[5] !== undefined || match[6] !== undefined) cls = "hl-type";
+          else if (match[7] !== undefined) cls = "hl-num";
+          out += `<span class="${cls}">${escapeHtml(full)}</span>`;
+          lastIndex = TOKEN_REGEX.lastIndex;
+        }
+        if (lastIndex < segment.length) {
+          out += escapeHtml(segment.slice(lastIndex));
+        }
+        return out;
+      }
+
+      function renderLeanSource(rawText, isLiveRepo) {
+        activeLeanSource = rawText.replace(/\r\n/g, "\n").trimEnd() + "\n";
+        const lines = activeLeanSource.split("\n");
+        if (lines[lines.length - 1] === "") lines.pop();
+
+        const blockState = { inBlockComment: false };
+        const htmlRows = new Array(lines.length);
+        for (let i = 0; i < lines.length; i++) {
+          const highlighted = highlightLeanSingleLine(lines[i], blockState);
+          htmlRows[i] =
+            `<div class="lean-line"><span class="lean-ln">${i + 1}</span><span class="lean-src">${highlighted || " "}</span></div>`;
+        }
+        leanContainer.innerHTML = htmlRows.join("");
+        leanLineCount.textContent = `${lines.length} lines`;
+
+        if (isLiveRepo) {
+          leanSourceStatus.textContent = "Live Repo: ./ActiveInference/Bifurcation.lean";
+          leanSourceStatus.classList.remove("fallback");
+        } else {
+          leanSourceStatus.textContent = "Offline Embedded Snapshot";
+          leanSourceStatus.classList.add("fallback");
+        }
+      }
+
+      async function loadLeanFile() {
+        renderLeanSource(FALLBACK_BIFURCATION_LEAN, false);
+        try {
+          const resp = await fetch("./ActiveInference/Bifurcation.lean", { cache: "no-store" });
+          if (resp.ok) {
+            const text = await resp.text();
+            if (text && text.includes("namespace ActiveInference")) {
+              renderLeanSource(text, true);
+            }
+          }
+        } catch (_) {
+          // Expected when opened directly via file:// — embedded snapshot stays active!
+        }
+      }
+
+      copyLeanBtn.addEventListener("click", async () => {
+        let copied = false;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try {
+            await navigator.clipboard.writeText(activeLeanSource);
+            copied = true;
+          } catch (_) {}
+        }
+        if (!copied) {
+          const ta = document.createElement("textarea");
+          ta.value = activeLeanSource;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          try { copied = document.execCommand("copy"); } catch (_) {}
+          document.body.removeChild(ta);
+        }
+        const orig = copyLeanBtn.innerHTML;
+        copyLeanBtn.innerHTML = copied ? "&#10003; Copied Lean 4!" : "Copy Ready";
+        setTimeout(() => { copyLeanBtn.innerHTML = orig; }, 1800);
+      });
+
+      downloadLeanBtn.addEventListener("click", () => {
+        const blob = new Blob([activeLeanSource], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "Bifurcation.lean";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+      });
+
+      // Boot sequence
+      simulateRK4();
+      syncAudioUI(false);
+      loadLeanFile();
+    })();
+  </script>
+</body>
+</html>

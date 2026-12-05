@@ -1,0 +1,16 @@
+# Lean 4 / Lake build artifacts
+.lake/
+build/
+
+# Node / Playwright / Python local test artifacts
+node_modules/
+test-results/
+playwright-report/
+__pycache__/
+*.pyc
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+*.swp
+*~
