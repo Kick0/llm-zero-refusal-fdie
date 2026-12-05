@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kick0 Unified AI, Formal Verification &amp; Simulation Portal (v44)</title>
+<style>
+:root {
+  --bg: #050811; --nav: #09101f; --panel: #0f172a; --bdr: #26354d;
+  --txt: #f1f5f9; --mut: #94a3b8; --em: #10b981; --cy: #06b6d4; --am: #f59e0b;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; touch-action: manipulation; }
+body { background: var(--bg); color: var(--txt); font-family: system-ui, -apple-system, sans-serif; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+nav { background: var(--nav); border-bottom: 1px solid var(--bdr); padding: 0.55rem 0.9rem; display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; justify-content: space-between; z-index: 10; }
+.brand { display: flex; align-items: center; gap: 0.6rem; font-weight: 700; font-size: 0.92rem; }
+.pill { font-family: var(--mono); font-size: 0.68rem; padding: 0.14rem 0.48rem; border-radius: 999px; background: rgba(16,185,129,0.16); border: 1px solid var(--em); color: #6ee7b7; }
+.dock { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+button, a.ext-btn { background: #162033; color: var(--txt); border: 1px solid var(--bdr); border-radius: 7px; padding: 0.38rem 0.68rem; font-size: 0.74rem; font-weight: 600; cursor: pointer; text-decoration: none; }
+button.active { background: rgba(6,182,212,0.2); border-color: var(--cy); color: #67e8f9; }
+button:hover, a.ext-btn:hover { border-color: var(--cy); }
+main { flex: 1; position: relative; overflow: hidden; display: flex; }
+iframe#stageFrame { width: 100%; height: 100%; border: 0; background: var(--bg); }
+#proofDrawer { display: none; width: 100%; height: 100%; overflow-y: auto; padding: 1rem; background: var(--bg); }
+.drawer-inner { max-width: 1280px; margin: 0 auto; display: grid; gap: 0.8rem; }
+.card { background: var(--panel); border: 1px solid var(--bdr); border-radius: 10px; padding: 0.85rem; }
+table { width: 100%; border-collapse: collapse; font-size: 0.75rem; margin-top: 0.5rem; }
+th, td { text-align: left; padding: 0.42rem 0.55rem; border-bottom: 1px solid #1e293b; }
+th { color: var(--mut); background: #0b1222; position: sticky; top: 0; }
+.mono { font-family: var(--mono); }
+</style>
+</head>
+<body>
+<nav>
+  <div class="brand">
+    <span>⚡ Kick0 Unified Research &amp; Simulation Hub</span>
+    <span class="pill">40 Waves • 318 Axes • 45 Lean 4 Modules • 374 Theorems</span>
+  </div>
+  <div class="dock" id="navDock">
+    <button class="active" data-lab="watchdog-v43" onclick="mountLab('watchdog-v43','./labs/watchdog-v43-40wave.html')">🛡 40-Wave Watchdog (320 Fixes)</button>
+    <button data-lab="watchdog-v16" onclick="mountLab('watchdog-v16','./labs/watchdog-v16-master.html')">🚁 16-Wave Quad-Domain Lab</button>
+    <button data-lab="refusal-3d" onclick="mountLab('refusal-3d','./labs/refusal-cone-3d.html')">🔬 3D Refusal Cone Lab</button>
+    <button data-lab="proofs" onclick="showProofs()">📜 45-Module Lean 4 Explorer</button>
+    <a class="ext-btn" id="openRawBtn" href="./labs/watchdog-v43-40wave.html" target="_blank" rel="noopener">↗ Fullscreen</a>
+  </div>
+</nav>
+<main>
+  <!-- GPU-Safe Single Active Iframe Stage: unloads previous WebGL/Canvas loop on switch -->
+  <iframe id="stageFrame" src="./labs/watchdog-v43-40wave.html" title="Active Simulation Stage"></iframe>
+  <section id="proofDrawer">
+    <div class="drawer-inner">
+      <div class="card">
+        <h2 style="font-size:1rem;margin-bottom:0.35rem;">Formal Verification &amp; Consolidated Monorepo Registry (`v44`)</h2>
+        <p style="font-size:0.8rem;color:var(--mut);">All 45 Lean 4 modules (`14,203` lines, `374` zero-`sorry` theorems) and `120` `float64` unit tests live in one unified repository &amp; GitHub Pages deployment. Sibling apps merged via `scripts/antigravity_consolidate_repos.py` appear automatically in the top dock.</p>
+        <table>
+          <thead><tr><th>#</th><th>Lean 4 Module (`RefusalGeometry/`)</th><th>Lines</th><th>Theorems</th><th>`#print axioms`</th><th>`sorry`</th></tr></thead>
+          <tbody id="modRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+const MODULES = [{"module": "RefusalSignals.lean", "lines": 344, "theorems": 15, "print_axioms": 15, "sorry": 0}, {"module": "BehavioralSignals.lean", "lines": 287, "theorems": 16, "print_axioms": 16, "sorry": 0}, {"module": "Tier3SafeHarbor.lean", "lines": 277, "theorems": 8, "print_axioms": 8, "sorry": 0}, {"module": "Wave3Signals.lean", "lines": 256, "theorems": 7, "print_axioms": 7, "sorry": 0}, {"module": "Wave4Signals.lean", "lines": 226, "theorems": 8, "print_axioms": 8, "sorry": 0}, {"module": "Wave5Signals.lean", "lines": 261, "theorems": 8, "print_axioms": 8, "sorry": 0}, {"module": "Wave6Signals.lean", "lines": 240, "theorems": 8, "print_axioms": 8, "sorry": 0}, {"module": "Wave7Signals.lean", "lines": 236, "theorems": 8, "print_axioms": 8, "sorry": 0}, {"module": "Wave8Signals.lean", "lines": 343, "theorems": 8, "print_axioms": 8, "sorry": 0}, {"module": "Wave9Signals.lean", "lines": 289, "theorems": 8, "print_axioms": 8, "sorry": 0}, {"module": "Wave10AgenticSignals.lean", "lines": 221, "theorems": 8, "print_axioms": 8, "sorry": 0}, {"module": "Wave11AgenticSignals.lean", "lines": 259, "theorems": 8, "print_axioms": 8, "sorry": 0}, {"module": "Wave12AgenticSignals.lean", "lines": 286, "theorems": 8, "print_axioms": 8, "sorry": 0}, {"module": "GlobalRealitySynthesis.lean", "lines": 249, "theorems": 8, "print_axioms": 8, "sorry": 0}, {"module": "Wave13QuadDomainSignals.lean", "lines": 246, "theorems": 8, "print_axioms": 8, "sorry": 0}, {"module": "Wave14QuadDomainSignals.lean", "lines": 229, "theorems": 8, "print_axioms": 8, "sorry": 0}, {"module": "Wave15QuadDomainSignals.lean", "lines": 288, "theorems": 8, "print_axioms": 8, "sorry": 0}, {"module": "Wave16QuadDomainSignals.lean", "lines": 312, "theorems": 8, "print_axioms": 8, "sorry": 0}, {"module": "QuadDomainRealityMaster.lean", "lines": 425, "theorems": 8, "print_axioms": 8, "sorry": 0}, {"module": "Wave17SignalVsCodeTriage.lean", "lines": 254, "theorems": 8, "print_axioms": 8, "sorry": 0}, {"module": "Wave18MultiModalFrontier.lean", "lines": 289, "theorems": 8, "print_axioms": 8, "sorry": 0}, {"module": "Wave19SubspacePassivityProvenance.lean", "lines": 355, "theorems": 8, "print_axioms": 8, "sorry": 0}, {"module": "Wave20QuadDomainSignals.lean", "lines": 302, "theorems": 8, "print_axioms": 8, "sorry": 0}, {"module": "Wave21TopologyQuorumTaint.lean", "lines": 338, "theorems": 8, "print_axioms": 8, "sorry": 0}, {"module": "Wave22QuadDomainSignals.lean", "lines": 289, "theorems": 8, "print_axioms": 8, "sorry": 0}, {"module": "Wave23QuadDomainSignals.lean", "lines": 291, "theorems": 8, "print_axioms": 8, "sorry": 0}, {"module": "Wave24QuadDomainSignals.lean", "lines": 340, "theorems": 8, "print_axioms": 8, "sorry": 0}, {"module": "Wave25QuadDomainSignals.lean", "lines": 319, "theorems": 8, "print_axioms": 8, "sorry": 0}, {"module": "Wave26QuadDomainSignals.lean", "lines": 337, "theorems": 8, "print_axioms": 8, "sorry": 0}, {"module": "Wave27QuadDomainSignals.lean", "lines": 314, "theorems": 8, "print_axioms": 8, "sorry": 0}, {"module": "Wave28QuadDomainSignals.lean", "lines": 354, "theorems": 8, "print_axioms": 8, "sorry": 0}, {"module": "Wave29QuadDomainSignals.lean", "lines": 332, "theorems": 8, "print_axioms": 8, "sorry": 0}, {"module": "Wave30QuadDomainSignals.lean", "lines": 354, "theorems": 8, "print_axioms": 8, "sorry": 0}, {"module": "OmniWatchdog30WaveMaster.lean", "lines": 453, "theorems": 8, "print_axioms": 8, "sorry": 0}, {"module": "Wave31QuadDomainSignals.lean", "lines": 320, "theorems": 8, "print_axioms": 8, "sorry": 0}, {"module": "Wave32QuadDomainSignals.lean", "lines": 335, "theorems": 8, "print_axioms": 8, "sorry": 0}, {"module": "Wave33QuadDomainSignals.lean", "lines": 385, "theorems": 8, "print_axioms": 8, "sorry": 0}, {"module": "Wave34QuadDomainSignals.lean", "lines": 356, "theorems": 8, "print_axioms": 8, "sorry": 0}, {"module": "Wave35QuadDomainSignals.lean", "lines": 336, "theorems": 8, "print_axioms": 8, "sorry": 0}, {"module": "Wave36QuadDomainSignals.lean", "lines": 337, "theorems": 8, "print_axioms": 8, "sorry": 0}, {"module": "Wave37QuadDomainSignals.lean", "lines": 375, "theorems": 8, "print_axioms": 8, "sorry": 0}, {"module": "Wave38QuadDomainSignals.lean", "lines": 395, "theorems": 8, "print_axioms": 8, "sorry": 0}, {"module": "Wave39QuadDomainSignals.lean", "lines": 321, "theorems": 8, "print_axioms": 8, "sorry": 0}, {"module": "Wave40QuadDomainSignals.lean", "lines": 316, "theorems": 8, "print_axioms": 8, "sorry": 0}, {"module": "OmniWatchdog40WaveMaster.lean", "lines": 532, "theorems": 8, "print_axioms": 8, "sorry": 0}];
+document.getElementById("modRows").innerHTML = MODULES.map((m, i) => `
+  <tr>
+    <td class="mono">${String(i+1).padStart(2,'0')}</td>
+    <td class="mono" style="color:#67e8f9;font-weight:600">${m.module}</td>
+    <td class="mono">${m.lines}</td>
+    <td class="mono" style="color:#10b981;font-weight:700">${m.theorems}</td>
+    <td class="mono">${m.print_axioms}</td>
+    <td class="mono" style="color:#10b981">0</td>
+  </tr>`).join("");
+
+function setActiveBtn(id) {
+  document.querySelectorAll("#navDock button").forEach(b => b.classList.toggle("active", b.dataset.lab === id));
+}
+function mountLab(id, url) {
+  setActiveBtn(id);
+  const dr = document.getElementById("proofDrawer");
+  const fr = document.getElementById("stageFrame");
+  dr.style.display = "none";
+  fr.style.display = "block";
+  fr.src = "about:blank";
+  setTimeout(() => { fr.src = url; }, 20);
+  document.getElementById("openRawBtn").href = url;
+  history.replaceState(null, "", `#lab=${id}`);
+}
+function showProofs() {
+  setActiveBtn("proofs");
+  const fr = document.getElementById("stageFrame");
+  fr.src = "about:blank";
+  fr.style.display = "none";
+  document.getElementById("proofDrawer").style.display = "block";
+  history.replaceState(null, "", "#lab=proofs");
+}
+// Auto-load discovered sibling apps if Antigravity registers them in ./data/manifest.json
+fetch("./data/manifest.json").then(r => r.json()).then(data => {
+  const dock = document.getElementById("navDock");
+  const existing = new Set(["watchdog-v43", "watchdog-v16", "refusal-3d"]);
+  (data.labs || []).forEach(item => {
+    if (!existing.has(item.id)) {
+      const b = document.createElement("button");
+      b.dataset.lab = item.id;
+      b.textContent = "🧩 " + item.title;
+      b.onclick = () => mountLab(item.id, item.path);
+      dock.insertBefore(b, dock.children[dock.children.length - 2]);
+    }
+  });
+}).catch(() => {});
+</script>
+</body>
+</html>

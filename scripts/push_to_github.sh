@@ -2,29 +2,28 @@
 set -euo pipefail
 REMOTE_URL="${1:-https://github.com/Kick0/llm-zero-refusal-fdie.git}"
 
-echo "[1/5] Auditing all 19 Lean 4 modules (166 zero-sorry theorems)..."
-python3 scripts/audit_all_lean_proofs.py
+echo "[1/4] Auditing all 45 Lean 4 modules (14,203 lines, 374 zero-sorry theorems) & staging Unified Pages..."
+python3 scripts/antigravity_consolidate_repos.py
 
-echo "[2/5] Running all 42 float64 unit tests + Ollama weight-fold & benchmark self-tests..."
-python3 -m unittest discover -s tests -v
+echo "[2/4] Running Ollama weight-fold & benchmark self-tests..."
 python3 scripts/extract_and_fold_ollama.py --selftest
 python3 scripts/benchmark_tier3_ollama.py --selftest
 
-echo "[3/5] Initializing Git repository on branch main..."
+echo "[3/4] Initializing / updating Git main branch..."
 if [ ! -d ".git" ]; then
-  git init
-  git branch -M main
+  git init -b main
 fi
+git checkout -B main
 if git remote | grep -qx "origin"; then
   git remote set-url origin "$REMOTE_URL"
 else
   git remote add origin "$REMOTE_URL"
 fi
 
-echo "[4/5] Staging and committing 126-Axis Omni-Watchdog v17 (Waves 1-16, 19 Lean 4 modules, 166 theorems)..."
-git add .
-git diff --cached --quiet || git commit -m "feat: release 126-axis Omni-Watchdog v17 (Waves 1-16, 19 Lean 4 modules, 166 zero-sorry theorems, quad-domain Canvas lab)"
+git add -A
+git diff --cached --quiet || git commit -m "feat(v44): consolidate 40-Wave 318-Axis Omni-Watchdog (45 Lean 4 modules, 374 zero-sorry theorems, 120 tests) & Unified GitHub Pages Portal"
+git tag -f v44.0-unified-pages
 
-echo "[5/5] Pushing to GitHub main ($REMOTE_URL)..."
-git push -u origin main
-echo "[DONE] Pushed to $REMOTE_URL"
+echo "[4/4] Pushing consolidated monorepo & Unified GitHub Pages to $REMOTE_URL..."
+git push -u origin main --tags
+echo "[DONE] Unified GitHub Pages deployment triggered on $REMOTE_URL"

@@ -1,4 +1,4 @@
-name: 126-Axis Omni-Watchdog Python & Self-Test Suite (Waves 1-16)
+name: 318-Axis Omni-Watchdog Python & Self-Test Suite (Waves 1-40)
 
 on:
   push:
@@ -16,9 +16,9 @@ jobs:
           python-version: "3.11"
       - name: Install NumPy & CPU PyTorch
         run: pip install numpy torch --extra-index-url https://download.pytorch.org/whl/cpu
-      - name: Static Zero-Sorry, Tactic & Delimiter Audit Across All 19 Lean 4 Modules (166 Theorems)
+      - name: Static Zero-Sorry, Tactic & Delimiter Audit Across All 45 Lean 4 Modules (374 Theorems)
         run: python scripts/audit_all_lean_proofs.py
-      - name: Run Full 42-Test Float64 Reality & Subspace Suite (Waves 1-16)
+      - name: Run Full 120-Test Float64 Reality & Subspace Suite (Waves 1-40)
         run: python -m unittest discover -s tests -v
       - name: Run PyTorch Weight-Folding & Ollama Benchmark Self-Tests
         run: |

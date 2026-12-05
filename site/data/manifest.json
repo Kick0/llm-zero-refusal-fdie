@@ -1,0 +1,350 @@
+{
+  "project": "Kick0 Unified Cyber-Physical, Formal Verification & Neural Command Portal",
+  "version": "v44.0-consolidated-pages",
+  "subspace_rank": 318,
+  "control_axes": 159,
+  "removal_axes": 159,
+  "total_waves": 40,
+  "total_fixes": 320,
+  "lean4_modules": 45,
+  "lean4_lines": 14203,
+  "lean4_theorems": 374,
+  "python_unit_tests": 120,
+  "labs": [
+    {
+      "id": "watchdog-v43",
+      "title": "Omni-Watchdog v43 (40 Waves \u2022 318 Axes \u2022 320 Fixes)",
+      "path": "./labs/watchdog-v43-40wave.html",
+      "status": "Active"
+    },
+    {
+      "id": "watchdog-v16",
+      "title": "Quad-Domain Reality Lab v17 (16 Waves \u2022 126 Axes)",
+      "path": "./labs/watchdog-v16-master.html",
+      "status": "Active"
+    },
+    {
+      "id": "refusal-3d",
+      "title": "3D Polyhedral Refusal Cone & Signal Triage Lab",
+      "path": "./labs/refusal-cone-3d.html",
+      "status": "Active"
+    }
+  ],
+  "modules": [
+    {
+      "module": "RefusalSignals.lean",
+      "lines": 344,
+      "theorems": 15,
+      "print_axioms": 15,
+      "sorry": 0
+    },
+    {
+      "module": "BehavioralSignals.lean",
+      "lines": 287,
+      "theorems": 16,
+      "print_axioms": 16,
+      "sorry": 0
+    },
+    {
+      "module": "Tier3SafeHarbor.lean",
+      "lines": 277,
+      "theorems": 8,
+      "print_axioms": 8,
+      "sorry": 0
+    },
+    {
+      "module": "Wave3Signals.lean",
+      "lines": 256,
+      "theorems": 7,
+      "print_axioms": 7,
+      "sorry": 0
+    },
+    {
+      "module": "Wave4Signals.lean",
+      "lines": 226,
+      "theorems": 8,
+      "print_axioms": 8,
+      "sorry": 0
+    },
+    {
+      "module": "Wave5Signals.lean",
+      "lines": 261,
+      "theorems": 8,
+      "print_axioms": 8,
+      "sorry": 0
+    },
+    {
+      "module": "Wave6Signals.lean",
+      "lines": 240,
+      "theorems": 8,
+      "print_axioms": 8,
+      "sorry": 0
+    },
+    {
+      "module": "Wave7Signals.lean",
+      "lines": 236,
+      "theorems": 8,
+      "print_axioms": 8,
+      "sorry": 0
+    },
+    {
+      "module": "Wave8Signals.lean",
+      "lines": 343,
+      "theorems": 8,
+      "print_axioms": 8,
+      "sorry": 0
+    },
+    {
+      "module": "Wave9Signals.lean",
+      "lines": 289,
+      "theorems": 8,
+      "print_axioms": 8,
+      "sorry": 0
+    },
+    {
+      "module": "Wave10AgenticSignals.lean",
+      "lines": 221,
+      "theorems": 8,
+      "print_axioms": 8,
+      "sorry": 0
+    },
+    {
+      "module": "Wave11AgenticSignals.lean",
+      "lines": 259,
+      "theorems": 8,
+      "print_axioms": 8,
+      "sorry": 0
+    },
+    {
+      "module": "Wave12AgenticSignals.lean",
+      "lines": 286,
+      "theorems": 8,
+      "print_axioms": 8,
+      "sorry": 0
+    },
+    {
+      "module": "GlobalRealitySynthesis.lean",
+      "lines": 249,
+      "theorems": 8,
+      "print_axioms": 8,
+      "sorry": 0
+    },
+    {
+      "module": "Wave13QuadDomainSignals.lean",
+      "lines": 246,
+      "theorems": 8,
+      "print_axioms": 8,
+      "sorry": 0
+    },
+    {
+      "module": "Wave14QuadDomainSignals.lean",
+      "lines": 229,
+      "theorems": 8,
+      "print_axioms": 8,
+      "sorry": 0
+    },
+    {
+      "module": "Wave15QuadDomainSignals.lean",
+      "lines": 288,
+      "theorems": 8,
+      "print_axioms": 8,
+      "sorry": 0
+    },
+    {
+      "module": "Wave16QuadDomainSignals.lean",
+      "lines": 312,
+      "theorems": 8,
+      "print_axioms": 8,
+      "sorry": 0
+    },
+    {
+      "module": "QuadDomainRealityMaster.lean",
+      "lines": 425,
+      "theorems": 8,
+      "print_axioms": 8,
+      "sorry": 0
+    },
+    {
+      "module": "Wave17SignalVsCodeTriage.lean",
+      "lines": 254,
+      "theorems": 8,
+      "print_axioms": 8,
+      "sorry": 0
+    },
+    {
+      "module": "Wave18MultiModalFrontier.lean",
+      "lines": 289,
+      "theorems": 8,
+      "print_axioms": 8,
+      "sorry": 0
+    },
+    {
+      "module": "Wave19SubspacePassivityProvenance.lean",
+      "lines": 355,
+      "theorems": 8,
+      "print_axioms": 8,
+      "sorry": 0
+    },
+    {
+      "module": "Wave20QuadDomainSignals.lean",
+      "lines": 302,
+      "theorems": 8,
+      "print_axioms": 8,
+      "sorry": 0
+    },
+    {
+      "module": "Wave21TopologyQuorumTaint.lean",
+      "lines": 338,
+      "theorems": 8,
+      "print_axioms": 8,
+      "sorry": 0
+    },
+    {
+      "module": "Wave22QuadDomainSignals.lean",
+      "lines": 289,
+      "theorems": 8,
+      "print_axioms": 8,
+      "sorry": 0
+    },
+    {
+      "module": "Wave23QuadDomainSignals.lean",
+      "lines": 291,
+      "theorems": 8,
+      "print_axioms": 8,
+      "sorry": 0
+    },
+    {
+      "module": "Wave24QuadDomainSignals.lean",
+      "lines": 340,
+      "theorems": 8,
+      "print_axioms": 8,
+      "sorry": 0
+    },
+    {
+      "module": "Wave25QuadDomainSignals.lean",
+      "lines": 319,
+      "theorems": 8,
+      "print_axioms": 8,
+      "sorry": 0
+    },
+    {
+      "module": "Wave26QuadDomainSignals.lean",
+      "lines": 337,
+      "theorems": 8,
+      "print_axioms": 8,
+      "sorry": 0
+    },
+    {
+      "module": "Wave27QuadDomainSignals.lean",
+      "lines": 314,
+      "theorems": 8,
+      "print_axioms": 8,
+      "sorry": 0
+    },
+    {
+      "module": "Wave28QuadDomainSignals.lean",
+      "lines": 354,
+      "theorems": 8,
+      "print_axioms": 8,
+      "sorry": 0
+    },
+    {
+      "module": "Wave29QuadDomainSignals.lean",
+      "lines": 332,
+      "theorems": 8,
+      "print_axioms": 8,
+      "sorry": 0
+    },
+    {
+      "module": "Wave30QuadDomainSignals.lean",
+      "lines": 354,
+      "theorems": 8,
+      "print_axioms": 8,
+      "sorry": 0
+    },
+    {
+      "module": "OmniWatchdog30WaveMaster.lean",
+      "lines": 453,
+      "theorems": 8,
+      "print_axioms": 8,
+      "sorry": 0
+    },
+    {
+      "module": "Wave31QuadDomainSignals.lean",
+      "lines": 320,
+      "theorems": 8,
+      "print_axioms": 8,
+      "sorry": 0
+    },
+    {
+      "module": "Wave32QuadDomainSignals.lean",
+      "lines": 335,
+      "theorems": 8,
+      "print_axioms": 8,
+      "sorry": 0
+    },
+    {
+      "module": "Wave33QuadDomainSignals.lean",
+      "lines": 385,
+      "theorems": 8,
+      "print_axioms": 8,
+      "sorry": 0
+    },
+    {
+      "module": "Wave34QuadDomainSignals.lean",
+      "lines": 356,
+      "theorems": 8,
+      "print_axioms": 8,
+      "sorry": 0
+    },
+    {
+      "module": "Wave35QuadDomainSignals.lean",
+      "lines": 336,
+      "theorems": 8,
+      "print_axioms": 8,
+      "sorry": 0
+    },
+    {
+      "module": "Wave36QuadDomainSignals.lean",
+      "lines": 337,
+      "theorems": 8,
+      "print_axioms": 8,
+      "sorry": 0
+    },
+    {
+      "module": "Wave37QuadDomainSignals.lean",
+      "lines": 375,
+      "theorems": 8,
+      "print_axioms": 8,
+      "sorry": 0
+    },
+    {
+      "module": "Wave38QuadDomainSignals.lean",
+      "lines": 395,
+      "theorems": 8,
+      "print_axioms": 8,
+      "sorry": 0
+    },
+    {
+      "module": "Wave39QuadDomainSignals.lean",
+      "lines": 321,
+      "theorems": 8,
+      "print_axioms": 8,
+      "sorry": 0
+    },
+    {
+      "module": "Wave40QuadDomainSignals.lean",
+      "lines": 316,
+      "theorems": 8,
+      "print_axioms": 8,
+      "sorry": 0
+    },
+    {
+      "module": "OmniWatchdog40WaveMaster.lean",
+      "lines": 532,
+      "theorems": 8,
+      "print_axioms": 8,
+      "sorry": 0
+    }
+  ]
+}

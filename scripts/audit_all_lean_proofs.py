@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Static Zero-Sorry, Comment-Stripped Theorem, Tactic & Axiom Auditor for All 19 Lean 4 Modules.
+Static Zero-Sorry, Comment-Stripped Theorem, Tactic & Axiom Auditor for All 45 Lean 4 Modules.
 """
 from __future__ import annotations
 
@@ -38,6 +38,32 @@ def main() -> None:
         "Wave15QuadDomainSignals.lean",
         "Wave16QuadDomainSignals.lean",
         "QuadDomainRealityMaster.lean",
+        "Wave17SignalVsCodeTriage.lean",
+        "Wave18MultiModalFrontier.lean",
+        "Wave19SubspacePassivityProvenance.lean",
+        "Wave20QuadDomainSignals.lean",
+        "Wave21TopologyQuorumTaint.lean",
+        "Wave22QuadDomainSignals.lean",
+        "Wave23QuadDomainSignals.lean",
+        "Wave24QuadDomainSignals.lean",
+        "Wave25QuadDomainSignals.lean",
+        "Wave26QuadDomainSignals.lean",
+        "Wave27QuadDomainSignals.lean",
+        "Wave28QuadDomainSignals.lean",
+        "Wave29QuadDomainSignals.lean",
+        "Wave30QuadDomainSignals.lean",
+        "OmniWatchdog30WaveMaster.lean",
+        "Wave31QuadDomainSignals.lean",
+        "Wave32QuadDomainSignals.lean",
+        "Wave33QuadDomainSignals.lean",
+        "Wave34QuadDomainSignals.lean",
+        "Wave35QuadDomainSignals.lean",
+        "Wave36QuadDomainSignals.lean",
+        "Wave37QuadDomainSignals.lean",
+        "Wave38QuadDomainSignals.lean",
+        "Wave39QuadDomainSignals.lean",
+        "Wave40QuadDomainSignals.lean",
+        "OmniWatchdog40WaveMaster.lean",
     ]
 
     total_theorems = 0
@@ -86,7 +112,7 @@ def main() -> None:
         })
 
     summary = {
-        "status": "ALL_19_LEAN_MODULES_VERIFIED",
+        "status": "ALL_45_LEAN_MODULES_VERIFIED",
         "total_modules": len(report_modules),
         "total_theorem_declarations": total_theorems,
         "total_lines": total_lines,

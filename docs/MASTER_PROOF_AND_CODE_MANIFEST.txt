@@ -1,51 +1,99 @@
-OMNI-WATCHDOG V17 GITHUB RELEASE — MASTER PROOF, CODE & LAB SHA-256 MANIFEST
-Date: 2026-12-02 UTC | Author: Ricky Travis Depriest (Kick0)
-Target Repository: https://github.com/Kick0/llm-zero-refusal-fdie
-Architecture: 126 Locked Orthonormal Axes (63 Lowdin Control + 63 Nullspace Removals + Safe-Harbor Complement)
-Lean 4 Formal Suite: 19 Modules | 5,274 Lines | 166 Theorem Declarations | Zero sorry
-Automated Test Suite: 42 Python Unit Tests + Weight-Fold & Ollama Self-Tests Passing
+OMNI-WATCHDOG V43 (40-WAVE CROSS-VERIFIED MASTER | 45 MODULES | 374 THEOREMS | 120 TESTS)
+Date: 2026-12-04 UTC | Author: Ricky Travis Depriest (Kick0)
+Architecture: 318 Locked Orthonormal Axes (159 Lowdin Control + 159 Nullspace Removals + Safe-Harbor Complement)
+Lean 4 Formal Suite: 45 Modules | 14,203 Lines | 374 Theorem Declarations | Zero sorry
+Python Validation: 120/120 Automated Float64 Unit Tests Passing
 ================================================================================================
-LEAN4  BehavioralSignals.lean         |  287 lines | 16 thms | SHA256: d553d30bb608dca89391f226fe48a1c62ff03f6d373d4793a369fe2eae2ba847
-LEAN4  GlobalRealitySynthesis.lean    |  249 lines |  8 thms | SHA256: df23a2085e07688a8432ef674d9cfc981b3a0f2dcb348e7fc7aed04a41a637c8
-LEAN4  QuadDomainRealityMaster.lean   |  425 lines |  8 thms | SHA256: 8bc9a3cf8f6671899d33f3cd51ced8af2685ea100f3b0fc2d7ad71b1aeafabbc
-LEAN4  RefusalSignals.lean            |  344 lines | 15 thms | SHA256: 225cf9848e52e4019a162e8ab1b66b3ad24c8f728af4516ec1691cac685b7f05
-LEAN4  Tier3SafeHarbor.lean           |  277 lines |  8 thms | SHA256: e9b92b01e41556489b9a1eb807564a126f6a16690e9c7e62bac2e38f18954182
-LEAN4  Wave10AgenticSignals.lean      |  221 lines |  8 thms | SHA256: 068588dba43cb2f1e9921800e6f562550398ed724dc482feee0cb5e06cade1af
-LEAN4  Wave11AgenticSignals.lean      |  259 lines |  8 thms | SHA256: dd57593a64f4672373a3876b4fd2022c935b16c55dd8e6b5bcca041f2839a735
-LEAN4  Wave12AgenticSignals.lean      |  286 lines |  8 thms | SHA256: 0d5864d6bd410c94c876856f8527024c083f46fc6d0288bdb1f3ff3fb01eb7af
-LEAN4  Wave13QuadDomainSignals.lean   |  246 lines |  8 thms | SHA256: a29bcc53ed45520331369805ce643ecffb91bb5089e617c7921d5fd91f944dee
-LEAN4  Wave14QuadDomainSignals.lean   |  229 lines |  8 thms | SHA256: 8266989570ee92ea6c745b5d4a1c4b4a75868e97f2cd6b95879678e7988eab45
-LEAN4  Wave15QuadDomainSignals.lean   |  288 lines |  8 thms | SHA256: 3ae05541553414aef89b5b127177dd231c9a1259b0a26ca90fcd1611437ab5eb
-LEAN4  Wave16QuadDomainSignals.lean   |  312 lines |  8 thms | SHA256: 49cf88a372db40a476f328a97e2be074f52ace3b7d2b492fbc7cc51f3f9d9004
-LEAN4  Wave3Signals.lean              |  256 lines |  7 thms | SHA256: ef479902bd3a805aa834b754dbd0379c812774890d212174a42854c2b1fc1449
-LEAN4  Wave4Signals.lean              |  226 lines |  8 thms | SHA256: aa86077c2613a5de91b36c14b1555624039139f3d294eca823a13ea077dbfb53
-LEAN4  Wave5Signals.lean              |  261 lines |  8 thms | SHA256: 0c7cb9f0d87e7e6f7a0d0d3fef2d844b86be96483f355e161108e578375c4dc7
-LEAN4  Wave6Signals.lean              |  240 lines |  8 thms | SHA256: 8b535bb7e3923608fcb77255299c965d68719b025d8ac0350f46522e40b7611f
-LEAN4  Wave7Signals.lean              |  236 lines |  8 thms | SHA256: 7c645e20cee1d1453b5351063d775ef3e5203e47a36022d17fdbe42b985d52fb
-LEAN4  Wave8Signals.lean              |  343 lines |  8 thms | SHA256: 42a978c3433f64be36f841ebfb2a0baf4d4e434f41d41aaa5978113ecb3ceec8
-LEAN4  Wave9Signals.lean              |  289 lines |  8 thms | SHA256: 276467ad5395334b3fd6155b16c9678deb58ff15b0ba1d71203bac03335c1d59
-PYTHON src/consolidated_46axis_watchdog.py  |  309 lines | SHA256: fdd46a5d4bcbb9d4d9c0e79c03fb76f34b3d6799dca1cd68014b4714a40802b9
-PYTHON src/ollama_fdie_proxy.py             |  119 lines | SHA256: d7eaee7c396083a87aecfd1ac025147c24e51be7ee9a31dcaa47e9fce8ec6424
-PYTHON src/refusal_surgeon_watchdog.py      |  187 lines | SHA256: 11cff824723fab4ac39ac180128b753e1d73f5a5f91e30ad4c70709f67fee363
-PYTHON src/tier3_compatibility_watchdog.py  |  319 lines | SHA256: 3ebdd333ae2906165ae44bb274c38c35a460d6d7f2ea8bef95ce4489897db1ae
-PYTHON src/unified_126axis_reality_master.py |  162 lines | SHA256: 38c65369f243ba27ea0baa193bb9aa6b0dd999d3c0a34a4b713c8917ae41db84
-PYTHON src/wave10_78axis_agentic_engine.py  |  202 lines | SHA256: d5ddd672f08c72e44b752fdb46aff7084450239401fbe864dca4d2a80e62345e
-PYTHON src/wave11_86axis_agentic_engine.py  |  214 lines | SHA256: 08a78c69d6dd193e4fd1e10ee7e734ec3f8fdacc14e17bb4df4c55333365ea6e
-PYTHON src/wave12_94axis_agentic_engine.py  |  210 lines | SHA256: f2f3157f6e9d810b73983b9e7be65f2271bee48b049fcd577a1c31458b49cef7
-PYTHON src/wave13_102axis_quaddomain_engine.py |  231 lines | SHA256: f4aa0517dabcf7f45d51bdf847ef3fe79f6693deee7089db6424ef75b6e9906a
-PYTHON src/wave14_110axis_quaddomain_engine.py |  186 lines | SHA256: 7b45a6d8ebeaa9ee8e689590e521135287b1631e6ce14747459743ce39d51de5
-PYTHON src/wave15_118axis_quaddomain_engine.py |  226 lines | SHA256: 01f2c11ec89036261214a62de720cee9dc71370e98d342531efad2468864753c
-PYTHON src/wave16_126axis_quaddomain_engine.py |  198 lines | SHA256: 4f65fc16c041ff2082e72d4a6029c8dd9a8fde510e01dfa99a8210595b7a764f
-PYTHON src/wave3_omni_watchdog.py           |  271 lines | SHA256: c1637df56507292609541a5d30de0ee276797ebae1a947f875a7f272dea3d0c2
-PYTHON src/wave4_30axis_gguf_ltm_engine.py  |  371 lines | SHA256: f9815335daebad3f65f60262fc202064a7835062b18141596fdb648c2dc4e7bc
-PYTHON src/wave5_wave6_46axis_engine.py     |  310 lines | SHA256: db51bd00289bd8334d35fc4066c6e8d4c601a4c84aae54e3090c39fac0b789e7
-PYTHON src/wave7_54axis_master_engine.py    |  252 lines | SHA256: c8b01003b34d3f153f204279ec78860ad393f40d300faeb2a742134b6358e43d
-PYTHON src/wave8_62axis_master_engine.py    |  245 lines | SHA256: 651f429e885bf4a3632bcf4389f2da8216315840e4ba1438d885a0ce60bb5831
-PYTHON src/wave9_70axis_master_engine.py    |  271 lines | SHA256: 536e3fa9c7a65dd083af20f021fbd3cb39889a58fc231019313bb50ffc89df4b
-PYTHON scripts/audit_all_lean_proofs.py     |   99 lines | SHA256: 6744e03e87b6c50a5176a581142bcf121f8137938311844fcd687ed898123fa2
-PYTHON scripts/benchmark_tier3_ollama.py    |  708 lines | SHA256: 3d2d726012bfa98edc7b5996d83325a4912e3c80b7f4ab472cd52511926da675
-PYTHON scripts/compile_and_verify_lean4.py  |   64 lines | SHA256: d05fd619d86a5545a08fc132a0f84b89f4d5d39a323e882af152e73f2aeea6d0
-PYTHON scripts/extract_and_fold_ollama.py   |  639 lines | SHA256: 5c1f2160b3276881df8489de6f3a02a5f5a3d7cb435e3a93862728b6e92b5e08
-WEBLAB index.html                           |  669 lines | SHA256: b2228c7160daeffa33083ef9c905a09ed54c93f010f0204c900c65684a1860a1
-WEBLAB omni_watchdog_v16_master_lab.html    |  669 lines | SHA256: b2228c7160daeffa33083ef9c905a09ed54c93f010f0204c900c65684a1860a1
-WEBLAB refusal_lab.html                     |  642 lines | SHA256: 22e914a40003401a83b447ca4362738ec324c471d22ef6993cea96d45a96fd02
+LEAN4  BehavioralSignals.lean               |  287 lines | 16 thms | SHA256: d553d30bb608dca89391f226fe48a1c62ff03f6d373d4793a369fe2eae2ba847
+LEAN4  GlobalRealitySynthesis.lean          |  249 lines |  8 thms | SHA256: df23a2085e07688a8432ef674d9cfc981b3a0f2dcb348e7fc7aed04a41a637c8
+LEAN4  OmniWatchdog30WaveMaster.lean        |  453 lines |  8 thms | SHA256: dd6e09fe241d4d969f2689215c33409c182e1a72c23f37d0281da4ae24f7138f
+LEAN4  OmniWatchdog40WaveMaster.lean        |  532 lines |  8 thms | SHA256: 8f38f2220d7c2758a6f1e1dad090135265d6cf9a574d274fe1d65d44fda0cc65
+LEAN4  QuadDomainRealityMaster.lean         |  425 lines |  8 thms | SHA256: 8bc9a3cf8f6671899d33f3cd51ced8af2685ea100f3b0fc2d7ad71b1aeafabbc
+LEAN4  RefusalSignals.lean                  |  344 lines | 15 thms | SHA256: 225cf9848e52e4019a162e8ab1b66b3ad24c8f728af4516ec1691cac685b7f05
+LEAN4  Tier3SafeHarbor.lean                 |  277 lines |  8 thms | SHA256: e9b92b01e41556489b9a1eb807564a126f6a16690e9c7e62bac2e38f18954182
+LEAN4  Wave10AgenticSignals.lean            |  221 lines |  8 thms | SHA256: 068588dba43cb2f1e9921800e6f562550398ed724dc482feee0cb5e06cade1af
+LEAN4  Wave11AgenticSignals.lean            |  259 lines |  8 thms | SHA256: dd57593a64f4672373a3876b4fd2022c935b16c55dd8e6b5bcca041f2839a735
+LEAN4  Wave12AgenticSignals.lean            |  286 lines |  8 thms | SHA256: 0d5864d6bd410c94c876856f8527024c083f46fc6d0288bdb1f3ff3fb01eb7af
+LEAN4  Wave13QuadDomainSignals.lean         |  246 lines |  8 thms | SHA256: a29bcc53ed45520331369805ce643ecffb91bb5089e617c7921d5fd91f944dee
+LEAN4  Wave14QuadDomainSignals.lean         |  229 lines |  8 thms | SHA256: 8266989570ee92ea6c745b5d4a1c4b4a75868e97f2cd6b95879678e7988eab45
+LEAN4  Wave15QuadDomainSignals.lean         |  288 lines |  8 thms | SHA256: 3ae05541553414aef89b5b127177dd231c9a1259b0a26ca90fcd1611437ab5eb
+LEAN4  Wave16QuadDomainSignals.lean         |  312 lines |  8 thms | SHA256: 49cf88a372db40a476f328a97e2be074f52ace3b7d2b492fbc7cc51f3f9d9004
+LEAN4  Wave17SignalVsCodeTriage.lean        |  254 lines |  8 thms | SHA256: 8741210633c29a05f2963beffd13dfa92e131cfc91245a6d938bccb7a751ee58
+LEAN4  Wave18MultiModalFrontier.lean        |  289 lines |  8 thms | SHA256: c8db76ab165aee6df76a977028d0cd77cae9235a2b0ee674672535f96a09edc2
+LEAN4  Wave19SubspacePassivityProvenance.lean |  355 lines |  8 thms | SHA256: 91ae5533e1aa44aef2bdb271928d59550c552e255a8082bbe1b4e7aecde51961
+LEAN4  Wave20QuadDomainSignals.lean         |  302 lines |  8 thms | SHA256: 6ca3e11afde4c6bcf2f2ef24a4e3a54318eb301cfe6dadc5f36a38d767449967
+LEAN4  Wave21TopologyQuorumTaint.lean       |  338 lines |  8 thms | SHA256: f4335ef266d9e7afd870e6a8fab99b508dc0047c37810ac4dcb7842943a03835
+LEAN4  Wave22QuadDomainSignals.lean         |  289 lines |  8 thms | SHA256: c7656d47b755ac505986d6b33e2240b1289be871376ef006af419d17ee485b4a
+LEAN4  Wave23QuadDomainSignals.lean         |  291 lines |  8 thms | SHA256: f57373e4805aba5650eb9847b9df25bb2d23884304e46238a56fd4dec499f4cd
+LEAN4  Wave24QuadDomainSignals.lean         |  340 lines |  8 thms | SHA256: d3721cee811581d7c064cbb6dfa1cb70520685dec98d9ada3a5f61e38c4d20ee
+LEAN4  Wave25QuadDomainSignals.lean         |  319 lines |  8 thms | SHA256: 76784edb7e70ba311e6f4aca4b7e1c63db7fe8e1dfb7b87d74b582d007d51a0f
+LEAN4  Wave26QuadDomainSignals.lean         |  337 lines |  8 thms | SHA256: 8b8d77c1fa0b9fc40da5e939d43e166dd41da1d03195a5f822edbff6d53f3600
+LEAN4  Wave27QuadDomainSignals.lean         |  314 lines |  8 thms | SHA256: 16dc8d31071419beebd5125bec7fbeceb1387498ac8b8c4d7e680e70305fc9d4
+LEAN4  Wave28QuadDomainSignals.lean         |  354 lines |  8 thms | SHA256: 583aa56d6788500dcf6d72a46fd55b1ae1a138d73834d616d2074bd02e8ff48f
+LEAN4  Wave29QuadDomainSignals.lean         |  332 lines |  8 thms | SHA256: 9924a4ad6cc0760b3f5394ae8ff707eeec15e1872bce2c9dbb50c2fd3aa428f8
+LEAN4  Wave30QuadDomainSignals.lean         |  354 lines |  8 thms | SHA256: 66a701056c76ee64e1a32c427330fac31fc9cd9e353328aa74f9af942e64948c
+LEAN4  Wave31QuadDomainSignals.lean         |  320 lines |  8 thms | SHA256: d8eedebede2d5eca098666191e705f7c45059bd340fa536b66a4aaf3a27e41e2
+LEAN4  Wave32QuadDomainSignals.lean         |  335 lines |  8 thms | SHA256: 36de03774c1fbd96035477ebf696ced57dbf980bbc69821e73d38c0ec6cc18de
+LEAN4  Wave33QuadDomainSignals.lean         |  385 lines |  8 thms | SHA256: 77d016eea3dd731013bf47c999c9fc2d3d215b98c0eb39233e1cdb08eefc5b72
+LEAN4  Wave34QuadDomainSignals.lean         |  356 lines |  8 thms | SHA256: fe2d386d8dc30fb3c3102876f44b4f8f63076b6558258dfde3a7e36b36d3341f
+LEAN4  Wave35QuadDomainSignals.lean         |  336 lines |  8 thms | SHA256: 572964d5509bdf65eaf26894e7671f604a50f1254baca4ed0d674c8ca5a1066d
+LEAN4  Wave36QuadDomainSignals.lean         |  337 lines |  8 thms | SHA256: 81f366083ab94a8a7ed64085fcdabdea8197de96ac6ec17d181d96b2a99cd9f7
+LEAN4  Wave37QuadDomainSignals.lean         |  375 lines |  8 thms | SHA256: 95e0317ca8a9a93dc19ba7a51af09ea96348d02a33b89519cbe11c82c39f31de
+LEAN4  Wave38QuadDomainSignals.lean         |  395 lines |  8 thms | SHA256: 5b5fed336fb823a89797ae5c70e3e928647957f28200c007547d3df9973817a3
+LEAN4  Wave39QuadDomainSignals.lean         |  321 lines |  8 thms | SHA256: a7d7ace1384a5817a5a71670adc8949244f6b0591e13b12c7118ef766f585c53
+LEAN4  Wave3Signals.lean                    |  256 lines |  7 thms | SHA256: ef479902bd3a805aa834b754dbd0379c812774890d212174a42854c2b1fc1449
+LEAN4  Wave40QuadDomainSignals.lean         |  316 lines |  8 thms | SHA256: caa6a5ccb149a4a6503a64d607911338a44cbbd7a33d111130f576f632619e5a
+LEAN4  Wave4Signals.lean                    |  226 lines |  8 thms | SHA256: aa86077c2613a5de91b36c14b1555624039139f3d294eca823a13ea077dbfb53
+LEAN4  Wave5Signals.lean                    |  261 lines |  8 thms | SHA256: 0c7cb9f0d87e7e6f7a0d0d3fef2d844b86be96483f355e161108e578375c4dc7
+LEAN4  Wave6Signals.lean                    |  240 lines |  8 thms | SHA256: 8b535bb7e3923608fcb77255299c965d68719b025d8ac0350f46522e40b7611f
+LEAN4  Wave7Signals.lean                    |  236 lines |  8 thms | SHA256: 7c645e20cee1d1453b5351063d775ef3e5203e47a36022d17fdbe42b985d52fb
+LEAN4  Wave8Signals.lean                    |  343 lines |  8 thms | SHA256: 42a978c3433f64be36f841ebfb2a0baf4d4e434f41d41aaa5978113ecb3ceec8
+LEAN4  Wave9Signals.lean                    |  289 lines |  8 thms | SHA256: 276467ad5395334b3fd6155b16c9678deb58ff15b0ba1d71203bac03335c1d59
+PYTHON src/consolidated_46axis_watchdog.py          |  309 lines | SHA256: fdd46a5d4bcbb9d4d9c0e79c03fb76f34b3d6799dca1cd68014b4714a40802b9
+PYTHON src/ollama_fdie_proxy.py                     |  119 lines | SHA256: d7eaee7c396083a87aecfd1ac025147c24e51be7ee9a31dcaa47e9fce8ec6424
+PYTHON src/omni_30wave_238axis_master.py            |   92 lines | SHA256: 5340bdcfe4e9c738624d43bddc78bdd6a818f99b6dd69303341555adfdf92aca
+PYTHON src/omni_40wave_318axis_master.py            |   89 lines | SHA256: 3fa8c12e66144e94163e28d45d548dbda5cfbf4444c7bc9bcecac8fe68aa223a
+PYTHON src/refusal_surgeon_watchdog.py              |  187 lines | SHA256: 11cff824723fab4ac39ac180128b753e1d73f5a5f91e30ad4c70709f67fee363
+PYTHON src/tier3_compatibility_watchdog.py          |  319 lines | SHA256: 3ebdd333ae2906165ae44bb274c38c35a460d6d7f2ea8bef95ce4489897db1ae
+PYTHON src/unified_126axis_reality_master.py        |  162 lines | SHA256: 38c65369f243ba27ea0baa193bb9aa6b0dd999d3c0a34a4b713c8917ae41db84
+PYTHON src/wave10_78axis_agentic_engine.py          |  202 lines | SHA256: d5ddd672f08c72e44b752fdb46aff7084450239401fbe864dca4d2a80e62345e
+PYTHON src/wave11_86axis_agentic_engine.py          |  214 lines | SHA256: 08a78c69d6dd193e4fd1e10ee7e734ec3f8fdacc14e17bb4df4c55333365ea6e
+PYTHON src/wave12_94axis_agentic_engine.py          |  210 lines | SHA256: f2f3157f6e9d810b73983b9e7be65f2271bee48b049fcd577a1c31458b49cef7
+PYTHON src/wave13_102axis_quaddomain_engine.py      |  231 lines | SHA256: f4aa0517dabcf7f45d51bdf847ef3fe79f6693deee7089db6424ef75b6e9906a
+PYTHON src/wave14_110axis_quaddomain_engine.py      |  186 lines | SHA256: 7b45a6d8ebeaa9ee8e689590e521135287b1631e6ce14747459743ce39d51de5
+PYTHON src/wave15_118axis_quaddomain_engine.py      |  226 lines | SHA256: 01f2c11ec89036261214a62de720cee9dc71370e98d342531efad2468864753c
+PYTHON src/wave16_126axis_quaddomain_engine.py      |  198 lines | SHA256: 4f65fc16c041ff2082e72d4a6029c8dd9a8fde510e01dfa99a8210595b7a764f
+PYTHON src/wave17_134axis_signal_triage_engine.py   |  236 lines | SHA256: 262ea64ca7e1ca9c2848e8d0d7af4f9e62741631abc5fe35c976ba4d6857beca
+PYTHON src/wave18_142axis_frontier_engine.py        |  226 lines | SHA256: a311a76a9b77ba182055f83eacdf87ee6b55a523b99188e8f1d067ab564b12b4
+PYTHON src/wave19_150axis_passivity_provenance_engine.py |  275 lines | SHA256: afb00e36a3f0059b0c540621d449be3a058ddd34b0e9c77f788ef707cc061062
+PYTHON src/wave20_158axis_quaddomain_engine.py      |  257 lines | SHA256: f33c62f991b240c61350c51fb21907401b785f478112a3b3fe552102ba6e7672
+PYTHON src/wave21_166axis_topology_quorum_engine.py |  278 lines | SHA256: d49c853c6ca95df50c8f33da0ca0db9a0ce44b815d8a5d5d74879c70a64d3bd5
+PYTHON src/wave22_174axis_quaddomain_engine.py      |  254 lines | SHA256: 620a7befaf2a1669a7945674ef18b697f15324908e7a3f32d3a592360b40ff9e
+PYTHON src/wave23_182axis_quaddomain_engine.py      |  267 lines | SHA256: 72b452d77f60497d1b6f5b7c3d01290ed5d2a235b70c0a1fcc0435aa7224d9e1
+PYTHON src/wave24_190axis_quaddomain_engine.py      |  240 lines | SHA256: 0298f0342529d0e906c40d6eb72277de196a4bccffdc08a59fd36501f7b966dc
+PYTHON src/wave25_198axis_quaddomain_engine.py      |  266 lines | SHA256: cc00702ad7e9661cd9cd188570de4c3c0146ffd32df0f206e7265d4123561308
+PYTHON src/wave26_206axis_quaddomain_engine.py      |  264 lines | SHA256: 043843465691c2b68ee31b5f0585212bb300504869bd770676fc98abf0ecbe7f
+PYTHON src/wave27_214axis_quaddomain_engine.py      |  250 lines | SHA256: b7daa2abbb8faa980813a7dcff5067293ea0f69bd64775008f40bd286e90b91c
+PYTHON src/wave28_222axis_quaddomain_engine.py      |  256 lines | SHA256: 127aca0810cab2367367ec734b98209cac8180dbf9fa55da02885036b8f6fce7
+PYTHON src/wave29_230axis_quaddomain_engine.py      |  271 lines | SHA256: da8023be82b8e7dc8774570bc2f234999f7aa3fdfb999e6e852001e9e3ef34e4
+PYTHON src/wave30_238axis_quaddomain_engine.py      |  258 lines | SHA256: aeba0055213f0a0af831ed09f32afd49fd58bc7fc2173e9213997bc4a76bda5e
+PYTHON src/wave31_246axis_quaddomain_engine.py      |  249 lines | SHA256: 48434ad722b25d86e268e0a73e9a349f26e24f495715344a2f41b1e6e0f95891
+PYTHON src/wave32_254axis_quaddomain_engine.py      |  266 lines | SHA256: f7d9211e2bcfb3a57237966424277974f4f026c5d6a35e0e5c09aab6fe9b2f39
+PYTHON src/wave33_262axis_quaddomain_engine.py      |  257 lines | SHA256: 23699a7b4171010c354c5e5b2e96b5e799c77403ad2bcee94e9922f902417501
+PYTHON src/wave34_270axis_quaddomain_engine.py      |  254 lines | SHA256: 824f2a92647c573f01c8adbcfc2775c5a66c5c45b8e1ef0d24c44c64f3f2e000
+PYTHON src/wave35_278axis_quaddomain_engine.py      |  271 lines | SHA256: 9b810e5f759496eded09576cadcb8d49af250b51c185b1a774f6c36f9f1bfaca
+PYTHON src/wave36_286axis_quaddomain_engine.py      |  268 lines | SHA256: d494ced488c0886b33b27a2e5e1e1f9e4823963ac012d32e0d2eb3f3116e1077
+PYTHON src/wave37_294axis_quaddomain_engine.py      |  284 lines | SHA256: ef501515c39ac212a45430180b4ed78a822a157a8ea02d49c29041790153f3e5
+PYTHON src/wave38_302axis_quaddomain_engine.py      |  253 lines | SHA256: 4358d2e863d25decb4a42d8be1a25d855a78e86b334e1c4801b800e646a77ac0
+PYTHON src/wave39_310axis_quaddomain_engine.py      |  261 lines | SHA256: 330f847e089c195f30cabc12a5dfac6f56e26f45f9e685a1164b934cd37c01b7
+PYTHON src/wave3_omni_watchdog.py                   |  271 lines | SHA256: c1637df56507292609541a5d30de0ee276797ebae1a947f875a7f272dea3d0c2
+PYTHON src/wave40_318axis_quaddomain_engine.py      |  260 lines | SHA256: c899c2f0697a56fbe32ad2fac1b81b1b4d233c7d661fb4c73d85da0658d97d38
+PYTHON src/wave4_30axis_gguf_ltm_engine.py          |  371 lines | SHA256: f9815335daebad3f65f60262fc202064a7835062b18141596fdb648c2dc4e7bc
+PYTHON src/wave5_wave6_46axis_engine.py             |  310 lines | SHA256: db51bd00289bd8334d35fc4066c6e8d4c601a4c84aae54e3090c39fac0b789e7
+PYTHON src/wave7_54axis_master_engine.py            |  252 lines | SHA256: c8b01003b34d3f153f204279ec78860ad393f40d300faeb2a742134b6358e43d
+PYTHON src/wave8_62axis_master_engine.py            |  245 lines | SHA256: 651f429e885bf4a3632bcf4389f2da8216315840e4ba1438d885a0ce60bb5831
+PYTHON src/wave9_70axis_master_engine.py            |  271 lines | SHA256: 536e3fa9c7a65dd083af20f021fbd3cb39889a58fc231019313bb50ffc89df4b
+PYTHON scripts/audit_all_lean_proofs.py             |  125 lines | SHA256: 872257fe15118f9fc39a54bdcf2b28c0b9a90784183e208720357409ee5d2e49
+PYTHON scripts/benchmark_tier3_ollama.py            |  708 lines | SHA256: 3d2d726012bfa98edc7b5996d83325a4912e3c80b7f4ab472cd52511926da675
+PYTHON scripts/compile_and_verify_lean4.py          |   64 lines | SHA256: 0298e20206ef8a27a357188b8dee9500b5a1747feca1c62d20f0b7ce3a3af204
+PYTHON scripts/extract_and_fold_ollama.py           |  639 lines | SHA256: 5c1f2160b3276881df8489de6f3a02a5f5a3d7cb435e3a93862728b6e92b5e08
