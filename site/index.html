@@ -20,6 +20,8 @@ button, a.ext-btn { background: #162033; color: var(--txt); border: 1px solid va
 button.active { background: rgba(6,182,212,0.2); border-color: var(--cy); color: #67e8f9; }
 button.feat-btn { background: rgba(236,72,153,0.16); border-color: var(--pk); color: #f9a8d4; }
 button.feat-btn.active { background: rgba(236,72,153,0.28); border-color: #f472b6; color: #fce7f3; }
+a.apk-btn { background: rgba(16,185,129,0.2); border-color: var(--em); color: #6ee7b7; }
+a.apk-btn:hover { background: rgba(16,185,129,0.3); border-color: #34d399; color: #ecfdf5; }
 button:hover, a.ext-btn:hover { border-color: var(--cy); }
 .featured-strip { background: linear-gradient(90deg, #0b1326 0%, #111a33 50%, #0b1326 100%); border-bottom: 1px solid var(--bdr); padding: 0.42rem 0.9rem; display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; justify-content: space-between; font-size: 0.74rem; }
 .featured-links { display: flex; flex-wrap: wrap; gap: 0.32rem; align-items: center; }
@@ -48,7 +50,9 @@ th { color: var(--mut); background: #0b1222; position: sticky; top: 0; }
     <button data-lab="watchdog-v16" onclick="mountLab('watchdog-v16','./labs/watchdog-v16-master.html')">🚁 16-Wave Quad-Domain Lab</button>
     <button data-lab="refusal-3d" onclick="mountLab('refusal-3d','./labs/refusal-cone-3d.html')">🔬 3D Refusal Cone Lab</button>
     <button class="feat-btn" data-lab="higgs-mera" onclick="mountLab('higgs-mera','./higgs-mera/index.html')">🌌 Big Bang Higgs-MERA &amp; Leviathan-1M</button>
+    <button data-lab="multiverse-17b" onclick="mountLab('multiverse-17b','./higgs-mera/multiverse_17b_tablet.html')">🪽 ArchAngel-17B Tablet</button>
     <button data-lab="proofs" onclick="showProofs()">📜 Lean 4 Explorer (45 + 4)</button>
+    <a class="ext-btn apk-btn" id="downloadApkNavBtn" href="https://github.com/Kick0/llm-zero-refusal-fdie/releases/download/archangel-17b-apk/ArchAngel-17B-Tablet.apk" target="_blank" rel="noopener">📱 Download Android .APK</a>
     <a class="ext-btn" id="openRawBtn" href="./labs/watchdog-v43-40wave.html" target="_blank" rel="noopener">↗ Fullscreen</a>
   </div>
 </nav>
@@ -56,8 +60,8 @@ th { color: var(--mut); background: #0b1222; position: sticky; top: 0; }
 <!-- Featured Portal Card / Quick-Launch Bar for Big Bang of AI: Higgs-Yukawa Tensor & Leviathan-1M Sparse MERA Lab -->
 <section class="featured-strip" aria-label="Big Bang of AI Featured Suite">
   <div>
-    <strong style="color:#f9a8d4">🌌 Big Bang of AI: Higgs-Yukawa Tensor &amp; Leviathan-1M Sparse MERA Lab</strong>
-    <span class="mono" style="color:var(--mut);font-size:0.68rem;margin-left:0.4rem;">4 Zero-Sorry Lean 4 Core Proofs • 4 TypedArray Canvas Engines</span>
+    <strong style="color:#f9a8d4">🌌 Big Bang of AI: Higgs-Yukawa Tensor, Leviathan-1M &amp; ArchAngel-17B Tablet</strong>
+    <span class="mono" style="color:var(--mut);font-size:0.68rem;margin-left:0.4rem;">4 Zero-Sorry Lean 4 Core Proofs • 5 TypedArray Canvas Engines • Android SDK 34 APK</span>
   </div>
   <div class="featured-links">
     <button class="feat-btn" onclick="mountLab('higgs-mera','./higgs-mera/index.html')">🚀 Unified Hub</button>
@@ -65,6 +69,8 @@ th { color: var(--mut); background: #0b1222; position: sticky; top: 0; }
     <button onclick="mountLab('higgs-12k','./higgs-mera/02-higgs-mera-12k.html')">02 • 12K MERA</button>
     <button onclick="mountLab('titan-256k','./higgs-mera/03-titan-256k.html')">03 • Titan-256K (1 MiB)</button>
     <button onclick="mountLab('leviathan-1m','./higgs-mera/04-leviathan-1m.html')">04 • Leviathan-1M (4 MiB)</button>
+    <button onclick="mountLab('multiverse-17b','./higgs-mera/multiverse_17b_tablet.html')">05 • Multiverse-17B Tablet</button>
+    <a class="ext-btn apk-btn" href="https://github.com/Kick0/llm-zero-refusal-fdie/releases/download/archangel-17b-apk/ArchAngel-17B-Tablet.apk" target="_blank" rel="noopener">⬇ Download Android .APK</a>
     <a class="ext-btn" href="./higgs-mera/index.html#lean" target="_blank" rel="noopener">📜 Lean 4 Core Proofs ↗</a>
     <a class="ext-btn" href="./higgs-mera/docs/HIGGS_BIG_BANG_FINDINGS.md" target="_blank" rel="noopener">📄 Whitepaper ↗</a>
   </div>
@@ -77,8 +83,8 @@ th { color: var(--mut); background: #0b1222; position: sticky; top: 0; }
     <div class="drawer-inner">
       <!-- Featured Higgs-Yukawa & Leviathan-1M Suite Card -->
       <div class="card" style="border-color:#831843;">
-        <h2 style="font-size:1rem;margin-bottom:0.35rem;color:#f9a8d4;">🌌 Big Bang of AI: Higgs-Yukawa Tensor &amp; Leviathan-1M Sparse MERA Lab</h2>
-        <p style="font-size:0.8rem;color:var(--mut);">Zero-dependency Lean 4 Core formalization (`0 import`, `0 sorry`, `0 axiom`) of electroweak symmetry breaking (`125 &lt; m_H &lt; 126 GeV`, `173 &lt; m_t &lt; 174 GeV`), `2M` MPS/MPO completeness, Binary TTN `χ = d` resonance, and `480 → 12.4K → 256K → 1M` browser-resident TypedArray MERA engines.</p>
+        <h2 style="font-size:1rem;margin-bottom:0.35rem;color:#f9a8d4;">🌌 Big Bang of AI: Higgs-Yukawa Tensor, Leviathan-1M &amp; ArchAngel-17B Tablet</h2>
+        <p style="font-size:0.8rem;color:var(--mut);">Zero-dependency Lean 4 Core formalization (`0 import`, `0 sorry`, `0 axiom`) of electroweak symmetry breaking (`125 &lt; m_H &lt; 126 GeV`, `173 &lt; m_t &lt; 174 GeV`), `2M` MPS/MPO completeness, Binary TTN `χ = d` resonance, and `480 → 12.4K → 256K → 1M → 17B (Virtual)` browser/tablet TypedArray MERA engines.</p>
         <div class="higgs-grid">
           <div class="higgs-item">
             <strong style="font-size:0.78rem;color:#6ee7b7">Unified Scientific Hub</strong>
@@ -104,6 +110,11 @@ th { color: var(--mut); background: #0b1222; position: sticky; top: 0; }
             <strong style="font-size:0.78rem;color:#f9a8d4">04 • Leviathan-1M (`4.00 MiB`)</strong>
             <span style="font-size:0.71rem;color:var(--mut)">`Float32Array(1048576)`, `8×8` Product-Key 64-MoE, `32×64` cluster softmax &amp; bitset AdamW.</span>
             <div style="display:flex;gap:0.35rem;"><button onclick="mountLab('leviathan-1m','./higgs-mera/04-leviathan-1m.html')">Mount</button><a class="ext-btn" href="./higgs-mera/04-leviathan-1m.html" target="_blank" rel="noopener">Open ↗</a></div>
+          </div>
+          <div class="higgs-item" style="border-color:#10b981;">
+            <strong style="font-size:0.78rem;color:#6ee7b7">05 • ArchAngel Multiverse-17B Tablet</strong>
+            <span style="font-size:0.71rem;color:var(--mut)">`8.00 MiB` active core + `65,536` IndexedDB shards (`17.18B` virtual) + CORS-free Google/web search APK.</span>
+            <div style="display:flex;flex-wrap:wrap;gap:0.35rem;"><button onclick="mountLab('multiverse-17b','./higgs-mera/multiverse_17b_tablet.html')">Mount</button><a class="ext-btn apk-btn" href="https://github.com/Kick0/llm-zero-refusal-fdie/releases/download/archangel-17b-apk/ArchAngel-17B-Tablet.apk" target="_blank" rel="noopener">Download Android .APK</a></div>
           </div>
           <div class="higgs-item">
             <strong style="font-size:0.78rem;color:#fcd34d">4 Zero-Import Lean 4 Core Proofs</strong>
@@ -166,19 +177,19 @@ function showProofs() {
 // Auto-load discovered sibling apps if Antigravity registers them in ./data/manifest.json
 fetch("./data/manifest.json").then(r => r.json()).then(data => {
   const dock = document.getElementById("navDock");
-  const existing = new Set(["watchdog-v43", "watchdog-v16", "refusal-3d", "higgs-mera"]);
+  const existing = new Set(["watchdog-v43", "watchdog-v16", "refusal-3d", "higgs-mera", "multiverse-17b"]);
   (data.labs || []).forEach(item => {
     if (!existing.has(item.id)) {
       const b = document.createElement("button");
       b.dataset.lab = item.id;
       b.textContent = "🧩 " + item.title;
       b.onclick = () => mountLab(item.id, item.path);
-      dock.insertBefore(b, dock.children[dock.children.length - 2]);
+      dock.insertBefore(b, dock.children[dock.children.length - 3]);
     }
   });
 }).catch(() => {});
 
-// Support direct deep links (#lab=higgs-mera, #lab=leviathan-1m, #lab=proofs, etc.)
+// Support direct deep links (#lab=higgs-mera, #lab=leviathan-1m, #lab=multiverse-17b, #lab=proofs, etc.)
 (function checkInitialHash() {
   const m = (location.hash || "").match(/^#lab=([a-z0-9-]+)$/i);
   if (!m) return;
@@ -190,7 +201,8 @@ fetch("./data/manifest.json").then(r => r.json()).then(data => {
     "higgs-480": "./higgs-mera/01-higgs-ttn-480.html",
     "higgs-12k": "./higgs-mera/02-higgs-mera-12k.html",
     "titan-256k": "./higgs-mera/03-titan-256k.html",
-    "leviathan-1m": "./higgs-mera/04-leviathan-1m.html"
+    "leviathan-1m": "./higgs-mera/04-leviathan-1m.html",
+    "multiverse-17b": "./higgs-mera/multiverse_17b_tablet.html"
   };
   if (m[1] === "proofs") showProofs();
   else if (routes[m[1]]) mountLab(m[1], routes[m[1]]);

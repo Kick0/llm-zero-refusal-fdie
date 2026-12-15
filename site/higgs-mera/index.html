@@ -48,8 +48,10 @@ pre#leanCode { background: #060a14; border: 1px solid #1d2b45; border-radius: 8p
     <button data-tab="e02" onclick="mountEngine('e02','./02-higgs-mera-12k.html')">02 • 12.4K Higgs-MERA</button>
     <button data-tab="e03" onclick="mountEngine('e03','./03-titan-256k.html')">03 • Titan-256K (1 MiB)</button>
     <button data-tab="e04" onclick="mountEngine('e04','./04-leviathan-1m.html')">04 • Leviathan-1M (4 MiB)</button>
+    <button data-tab="e05" onclick="mountEngine('e05','./multiverse_17b_tablet.html')">05 • Multiverse-17B Tablet</button>
     <button data-tab="scaling" onclick="openDrawer('scaling')">📊 Scaling Matrix &amp; Theory</button>
     <button data-tab="lean" onclick="openDrawer('lean')">📜 Lean 4 Core Proofs</button>
+    <a class="nav-btn" style="background:rgba(16,185,129,0.2);border-color:#10b981;color:#6ee7b7" href="https://github.com/Kick0/llm-zero-refusal-fdie/releases/download/archangel-17b-apk/ArchAngel-17B-Tablet.apk" target="_blank" rel="noopener">📱 Download Android .APK</a>
     <a class="nav-btn" id="rawLaunchBtn" href="./01-higgs-ttn-480.html" target="_blank" rel="noopener">↗ Fullscreen</a>
   </div>
 </nav>
@@ -62,8 +64,8 @@ pre#leanCode { background: #060a14; border: 1px solid #1d2b45; border-radius: 8p
   <section class="drawer" id="drawerScaling">
     <div class="drawer-inner">
       <div class="card">
-        <h2>Sub-Linear Parameter &amp; Compute Scaling (`480 → 12,448 → 262,144 → 1,048,576`)</h2>
-        <p>Spontaneous electroweak symmetry breaking (`V(Φ) = λ(||Φ||² − v²)²` at `v = 246.22 GeV`) governs active bond capacity across four browser-resident TypedArray tensor network architectures with analytical sphere-tangent backpropagation and zero external CDNs.</p>
+        <h2>Sub-Linear Parameter &amp; Compute Scaling (`480 → 12,448 → 262,144 → 1,048,576 → 17.18B Virtual`)</h2>
+        <p>Spontaneous electroweak symmetry breaking (`V(Φ) = λ(||Φ||² − v²)²` at `v = 246.22 GeV`) governs active bond capacity across five browser/tablet TypedArray tensor network architectures with analytical sphere-tangent backpropagation and zero external CDNs.</p>
         <table>
           <thead>
             <tr>
@@ -112,6 +114,15 @@ pre#leanCode { background: #060a14; border: 1px solid #1d2b45; border-radius: 8p
               <td class="mono">~10%–17% Blocks (`Uint32Array(512)`)</td>
               <td class="mono">CE = ln(2048) = 7.6246 (7.625)</td>
               <td><button onclick="mountEngine('e04','./04-leviathan-1m.html')">Launch 04</button></td>
+            </tr>
+            <tr>
+              <td class="mono" style="color:#6ee7b7;font-weight:700">05 • Multiverse-17B Tablet</td>
+              <td class="mono">Float32Array(2097152) + IDB</td>
+              <td class="mono">8,388,608 B Core (17.18B Virt)</td>
+              <td>2×7 128-Tok MERA + `256×256` (65,536-Shard) IndexedDB Multiverse + CORS-Free Web Search</td>
+              <td class="mono">Top-2 / 65,536 Shards (`Uint32Array(1024)`)</td>
+              <td class="mono">CE = ln(2048) = 7.6246 (7.625)</td>
+              <td><button onclick="mountEngine('e05','./multiverse_17b_tablet.html')">Launch 05</button></td>
             </tr>
           </tbody>
         </table>
@@ -222,14 +233,15 @@ function loadProof(idx, path) {
   });
 }
 
-// Deep-link hash routing (#e01, #e02, #e03, #e04, #scaling, #lean)
+// Deep-link hash routing (#e01, #e02, #e03, #e04, #e05, #scaling, #lean)
 (function initFromHash() {
   const h = (location.hash || "").replace("#", "");
   const map = {
     e01: "./01-higgs-ttn-480.html",
     e02: "./02-higgs-mera-12k.html",
     e03: "./03-titan-256k.html",
-    e04: "./04-leviathan-1m.html"
+    e04: "./04-leviathan-1m.html",
+    e05: "./multiverse_17b_tablet.html"
   };
   if (map[h]) mountEngine(h, map[h]);
   else if (h === "scaling" || h === "lean") openDrawer(h);
