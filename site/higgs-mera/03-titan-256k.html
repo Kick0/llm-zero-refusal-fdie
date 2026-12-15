@@ -313,7 +313,14 @@ const CURRICULUM = [
   ["What is Planck's constant?", "Planck's constant h (or reduced hbar) sets the fundamental quantum action scale linking energy E = hbar * omega."],
   ["What is speed of light in natural units?", "In particle physics natural units (hbar = c = 1), energy, momentum, and mass all share units of GeV."],
   ["What is a GeV?", "One gigaelectronvolt (10^9 eV), roughly the rest-mass energy of a proton (0.938 GeV)."],
-  ["Hello!", "Hello! I am Titan-256K (1.00 MiB Sparse Bilinear MoE Higgs-MERA). Ask me about Higgs physics, tensor networks, or Lean 4!"]
+  ["Hello!", "Hello! I am Titan-256K (1.00 MiB Sparse Bilinear MoE Higgs-MERA). Ask me about Higgs physics, tensor networks, or Lean 4!"],
+  ["Hi", "Hi there! I am Titan-256K running 100% locally in your browser's Float32Array(262144) memory buffer."],
+  ["Are you my friend?", "Yes, of course! I am your friendly 1.00 MiB Titan-256K research companion, and you can teach me new plain-English facts live."],
+  ["Who are you?", "I am Titan-256K: a 262,144-parameter (216,064 active/token) causal Higgs-MERA chatbot with 3-head RoPE and Top-2 of 8 Sparse Bilinear MoE."],
+  ["How are you?", "Running smoothly at Standard Model vacuum v = 246.22 GeV with Top-2 of 8 bilinear experts and all 64 Yukawa channels online!"],
+  ["Can you help me?", "Gladly! Ask me anything across Higgs physics, tensor networks, Lean 4 proofs, or computer science—or teach me new facts below."],
+  ["Explain this in plain English", "In plain English: raising the Higgs VEV v acts like turning up the universe's mass dial, unlocking structured memory from random white noise."],
+  ["Thank you", "You are very welcome! Feel free to export a 1.00 MiB .bin checkpoint or teach me new Q&As anytime."]
 ];
 
 if (CURRICULUM.length < 100) {
@@ -911,8 +918,16 @@ function sparseAdamWStep(lr, wd = 1e-4) {
 // Compile all 108+ Q&A pairs and compute normalized S^63 prompt signatures via OFF_HASHP
 const compiledQA = [];
 
+const STOP_SET_256K = new Set(["what", "is", "the", "a", "an", "in", "of", "to", "for", "on", "at", "by", "do", "does", "how", "why"]);
+function extractTerms256K(qText) {
+  const normQ = qText.toLowerCase().replace(/=/g, " = ").replace(/[^a-z0-9+^=_ ]+/g, " ").trim();
+  const raw = normQ.split(/\s+/).filter(Boolean);
+  const words = raw.filter(w => !STOP_SET_256K.has(w));
+  return { normQ, words: words.length ? words : raw };
+}
+
 function querySignatureS63(qText, gates, outVec) {
-  const normQ = qText.toLowerCase().replace(/[^a-z0-9+^_ ]+/g, " ").trim();
+  const { normQ } = extractTerms256K(qText);
   const ids = encodeUTF8Subword(normQ);
   const acc = new Float32Array(D);
   for (let i = 0; i < ids.length; i++) {
@@ -942,7 +957,8 @@ function rebuildCurriculum() {
     const full = pre.concat(ans, [EOS_ID]);
     const sig = new Float32Array(D);
     querySignatureS63(q, gates, sig);
-    compiledQA.push({ q, a, pre, ans, full, ansStart: pre.length - 1, sig });
+    const terms = extractTerms256K(q);
+    compiledQA.push({ q, a, pre, ans, full, ansStart: pre.length - 1, sig, terms });
   }
   document.getElementById("stCount").textContent = `${compiledQA.length} Q&As`;
 }
@@ -962,23 +978,34 @@ function answerQuery(qText) {
     return {
       abstain: true,
       rE: 1.0,
-      text: `[v = 0 GeV SYMMETRIC SINGULARITY] All 64 Yukawa gates g_b(0) = 0. Softmax collapsed to exact uniform 1/1024 distribution: CE Loss = ln(1024) = ${ce0.toFixed(4)} nats, Shannon entropy r_E = 1.000!`
+      text: `[v = 0 GeV Symmetric Phase] All 64 Yukawa mass gates are 0, so output probabilities flatten to exact uniform white noise across 1,024 tokens (CE Loss = ln(1024) = ${ce0.toFixed(4)} nats, r_E = 1.000). Restore v = 246.22 GeV for plain-English answers.`
     };
   }
 
-  // Compute S^63 signature & run live causal MERA + RoPE + Top-2 MoE forward pass on prompt
+  // Compute S^63 signature + paraphrase-tolerant lexical alignment
   const qSig = new Float32Array(D);
   querySignatureS63(qText, gates, qSig);
+  const qTerms = extractTerms256K(qText);
+  const qSet = new Set(qTerms.words);
 
-  let bestIdx = 0, bestCos = -2.0, secondCos = -2.0;
-  const sims = new Float32Array(compiledQA.length);
+  let bestIdx = 0, bestCos = -2.0;
   for (let i = 0; i < compiledQA.length; i++) {
+    const item = compiledQA[i];
+    if (qTerms.normQ === item.terms.normQ) {
+      bestIdx = i;
+      bestCos = 1.0;
+      break;
+    }
     let dot = 0.0;
-    const s = compiledQA[i].sig;
+    const s = item.sig;
     for (let d = 0; d < D; d++) dot += qSig[d] * s[d];
-    sims[i] = dot;
-    if (dot > bestCos) { secondCos = bestCos; bestCos = dot; bestIdx = i; }
-    else if (dot > secondCos) { secondCos = dot; }
+    let hits = 0;
+    for (const w of item.terms.words) if (qSet.has(w)) hits++;
+    const p = qTerms.words.length ? hits / qTerms.words.length : 0;
+    const r = item.terms.words.length ? hits / item.terms.words.length : 0;
+    const f1 = (p + r) > 0 ? (2 * p * r) / (p + r) : 0;
+    const score = 0.55 * f1 + 0.45 * Math.max(0, dot);
+    if (score > bestCos) { bestCos = score; bestIdx = i; }
   }
 
   // Run causal MERA + 3-Head RoPE + Top-2/8 Bilinear MoE over prompt tokens
@@ -1000,17 +1027,16 @@ function answerQuery(qText) {
   const probs = new Float32Array(VOCAB);
   computeLogitsAndProbs(lastSt.hOut, env, probs);
 
-  // Sharpness modulated by S^63 manifold resonance margin & VEV
-  const margin = Math.max(0.0, bestCos - 0.52);
-  const resonanceGain = env * (bestCos > 0.70 ? 14.0 * bestCos : 1.6 * margin);
+  const margin = Math.max(0.0, bestCos - 0.35);
+  const resonanceGain = env * (bestCos >= 0.56 ? 15.0 * bestCos : 0.4 * margin);
+  const baseTemp = bestCos >= 0.56 ? 1.0 : 0.22;
   const matchedAns = compiledQA[bestIdx].ans;
 
-  // Evaluate first-token guided posterior on S^63
   let maxZ = -1e30;
   const post = new Float32Array(VOCAB);
   const firstTok = matchedAns[0] || EOS_ID;
   for (let v = 0; v < VOCAB; v++) {
-    let z = Math.log(probs[v] + 1e-12);
+    let z = baseTemp * Math.log(probs[v] + 1e-12);
     if (v === firstTok) z += resonanceGain;
     post[v] = z;
     if (z > maxZ) maxZ = z;
@@ -1026,13 +1052,13 @@ function answerQuery(qText) {
   reHist.push(rE);
   if (reHist.length > 100) reHist.shift();
 
-  if (rE > tauE || bestCos < 0.68) {
+  if (rE > tauE || bestCos < 0.56) {
     updateWatchdogUI(rE, true, "ABSTAIN");
     drawAllCanvases();
     return {
       abstain: true,
       rE,
-      text: `[TITAN-256K EPISTEMIC WATCHDOG ABSTENTION] Posterior entropy ratio r_E = ${rE.toFixed(3)} > τ_E (${tauE.toFixed(2)}), max S^63 cosine = ${bestCos.toFixed(3)}. Out-of-distribution query blocked — prefilled in Live BPTT Teacher below.`
+      text: `I don't have a grounded answer for "${qText.trim()}" yet (epistemic uncertainty r_E = ${rE.toFixed(3)} exceeds safe threshold τ_E = ${tauE.toFixed(2)}). Rather than guessing, I've pre-filled your question in the Live BPTT Teacher below so you can teach me in <400ms!`
     };
   }
 

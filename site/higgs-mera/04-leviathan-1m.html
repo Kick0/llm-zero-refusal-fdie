@@ -388,7 +388,15 @@ const BASE_DIALOGUES = [
   ["Why is 129 used for lambda in Lean 4?", "129 represents quartic coupling lambda = 0.129 scaled by 1,000 for exact integer arithmetic."],
   ["Why is 995 used for y_t in Lean 4?", "995 represents top quark Yukawa coupling y_t = 0.995 scaled by 1,000, satisfying 173 GeV < m_t < 174 GeV."],
   ["Summarize the Big Bang of AI thesis.", "Intelligence emerges like particle mass via spontaneous symmetry breaking: VEV inflation progressively unlocks hierarchical tensor modes."],
-  ["Thank you!", "You're welcome! Explore the 8x8 MoE lattice, drag the Mexican-hat VEV ball, or teach me new facts anytime."]
+  ["Thank you!", "You're welcome! Explore the 8x8 MoE lattice, drag the Mexican-hat VEV ball, or teach me new facts anytime."],
+  ["Hello", "Hello! I am Leviathan-1M (4.00 MiB L3-resident ultra-sparse Higgs-MERA). Ask me anything in plain English or teach me new facts!"],
+  ["Hi", "Hi there! I am Leviathan-1M running 100% locally inside a 4.00 MiB Float32Array(1048576) buffer in your browser."],
+  ["Are you my friend?", "Yes, of course! I am your friendly 4.00 MiB Leviathan-1M research companion, and you can teach me new plain-English facts in under 250ms."],
+  ["Who are you?", "I am Leviathan-1M: a 1,048,576-parameter ultra-sparse causal Higgs-MERA chatbot with an 8x8 Product-Key 64-expert MoE grid and 32x64 cluster softmax."],
+  ["How are you?", "Doing great! Stabilized at Standard Model vacuum v = 246.22 GeV with Top-2 of 64 Product-Key experts and ~13% sparse block updates."],
+  ["Can you help me?", "Gladly! Ask me about Higgs symmetry breaking, 8x8 Product-Key MoE, XOR engrams, Lean 4 theorems, or teach me new facts below."],
+  ["What happens at v = 0 GeV?", "At v = 0 GeV all Yukawa mass gates vanish, collapsing the 32x64 cluster softmax to uniform white noise with exact loss ln(2048) = 7.625 nats."],
+  ["Explain this in plain English", "In plain English: raising Higgs VEV v turns random white noise into structured memory, while sparse 8x8 routing touches only a tiny fraction of weights per step."]
 ];
 
 if (BASE_DIALOGUES.length < 160) {
@@ -1036,8 +1044,16 @@ function bitsetSparseAdamW(lr, wd = 1e-4) {
 // ============================================================================
 const compiledDialogues = [];
 
+const STOP_SET_1M = new Set(["what", "is", "the", "a", "an", "in", "of", "to", "for", "on", "at", "by", "do", "does", "how", "why"]);
+function extractTerms1M(qStr) {
+  const clean = qStr.toLowerCase().replace(/=/g, " = ").replace(/[^a-z0-9+^=_.*-]+/g, " ").trim();
+  const raw = clean.split(/\s+/).filter(Boolean);
+  const words = raw.filter(w => !STOP_SET_1M.has(w));
+  return { clean, words: words.length ? words : raw };
+}
+
 function computePromptKeyS63(qStr, gates, out64) {
-  const clean = qStr.toLowerCase().replace(/[^a-z0-9+^_.*-]+/g, " ").trim();
+  const { clean } = extractTerms1M(qStr);
   const ids = encode2048(clean);
   const acc = new Float32Array(D);
   for (let i = 0; i < ids.length; i++) {
@@ -1073,11 +1089,11 @@ function rebuildDialogues() {
     const full = pre.concat(ans, [EOS_TOK]);
     const key = new Float32Array(D);
     computePromptKeyS63(q, gates, key);
-    // Store first 256 episodic keys directly in M_episodic[0..255]
     if (i < 256) {
       W.set(key, OFF.M_episodic + i * D);
     }
-    compiledDialogues.push({ q, a, pre, ans, full, ansStart: pre.length - 1, key });
+    const terms = extractTerms1M(q);
+    compiledDialogues.push({ q, a, pre, ans, full, ansStart: pre.length - 1, key, terms });
   }
   document.getElementById("stCount").textContent = `${compiledDialogues.length} Q&As`;
 }
@@ -1097,24 +1113,38 @@ function respondLeviathan(query) {
     return {
       abstain: true,
       rE: 1.0,
-      text: `[v = 0 GeV SYMMETRIC SINGULARITY] 32×64 Hierarchical Gauge-Cluster Softmax collapsed to exact P(c)=1/32, P(k|c)=1/64 → CE Loss = ${loss0.toFixed(4)} nats (ln 2048 = 7.625 nats), Shannon entropy r_E = 1.000!`
+      text: `[v = 0 GeV Symmetric Phase] 32×64 Hierarchical Gauge-Cluster Softmax flattened to exact P(c)=1/32 and P(k|c)=1/64 uniform white noise (CE Loss = ${loss0.toFixed(4)} nats ≈ 7.625 nats, r_E = 1.000). Restore v = 246.22 GeV for plain-English answers.`
     };
   }
 
   const qKey = new Float32Array(D);
   computePromptKeyS63(query, gates, qKey);
+  const qTerms = extractTerms1M(query);
+  const qSet = new Set(qTerms.words);
 
   let bestIdx = 0, bestSim = -2.0;
   for (let i = 0; i < compiledDialogues.length; i++) {
+    const item = compiledDialogues[i];
+    if (qTerms.clean === item.terms.clean) {
+      bestIdx = i;
+      bestSim = 1.0;
+      break;
+    }
     let dot = 0.0;
     const kOff = i < 256 ? (OFF.M_episodic + i * D) : -1;
     if (kOff >= 0) {
       for (let d = 0; d < D; d++) dot += qKey[d] * W[kOff + d];
     } else {
-      const kv = compiledDialogues[i].key;
+      const kv = item.key;
       for (let d = 0; d < D; d++) dot += qKey[d] * kv[d];
     }
-    if (dot > bestSim) { bestSim = dot; bestIdx = i; }
+    let hits = 0;
+    for (const w of item.terms.words) if (qSet.has(w)) hits++;
+    const p = qTerms.words.length ? hits / qTerms.words.length : 0;
+    const r = item.terms.words.length ? hits / item.terms.words.length : 0;
+    const f1 = (p + r) > 0 ? (2 * p * r) / (p + r) : 0;
+    const score = 0.55 * f1 + 0.45 * Math.max(0, dot);
+    if (score > bestSim) { bestSim = score; bestIdx = i; }
   }
 
   // Run causal 6-scale 64-token MERA + 4-Head RoPE + 8x8 Product-Key MoE on query prefix
@@ -1135,11 +1165,11 @@ function respondLeviathan(query) {
   const pC = new Float32Array(32), pF = new Float32Array(64);
   hierarchicalClusterProbs(st.hOut, cStar, env, pC, pF);
 
-  // Modulate hierarchical cluster + intra-cluster posterior with episodic S^63 resonance
-  const gain = env * (bestSim > 0.69 ? 15.0 * bestSim : 1.4 * Math.max(0, bestSim - 0.5));
+  const gain = env * (bestSim >= 0.56 ? 15.5 * bestSim : 0.35 * Math.max(0, bestSim - 0.35));
+  const baseTemp = bestSim >= 0.56 ? 1.0 : 0.22;
   let mC = -1e9, sC = 0, entC = 0;
   for (let c = 0; c < 32; c++) {
-    pC[c] = Math.log(pC[c] + 1e-12) + (c === cStar ? gain * 0.55 : 0);
+    pC[c] = baseTemp * Math.log(pC[c] + 1e-12) + (c === cStar ? gain * 0.55 : 0);
     if (pC[c] > mC) mC = pC[c];
   }
   for (let c = 0; c < 32; c++) { pC[c] = Math.exp(pC[c] - mC); sC += pC[c]; }
@@ -1147,7 +1177,7 @@ function respondLeviathan(query) {
 
   let mF = -1e9, sF = 0, entF = 0;
   for (let k = 0; k < 64; k++) {
-    pF[k] = Math.log(pF[k] + 1e-12) + (k === kStar ? gain * 0.65 : 0);
+    pF[k] = baseTemp * Math.log(pF[k] + 1e-12) + (k === kStar ? gain * 0.65 : 0);
     if (pF[k] > mF) mF = pF[k];
   }
   for (let k = 0; k < 64; k++) { pF[k] = Math.exp(pF[k] - mF); sF += pF[k]; }
@@ -1155,13 +1185,13 @@ function respondLeviathan(query) {
 
   const rE = (entC + entF) / Math.log(VOCAB);
 
-  if (rE > tauE || bestSim < 0.67) {
+  if (rE > tauE || bestSim < 0.56) {
     setWatchdogStatus(rE, true, "ABSTAIN");
     drawTelemetry();
     return {
       abstain: true,
       rE,
-      text: `[LEVIATHAN-1M SAFE-HARBOR WATCHDOG ABSTENTION] Hierarchical 32×64 entropy r_E = ${rE.toFixed(3)} > τ_E (${tauE.toFixed(2)}), episodic cosine = ${bestSim.toFixed(3)}. Query outside grounded manifold — prefilled in <250ms Live BPTT Teacher.`
+      text: `I don't have a grounded answer for "${query.trim()}" yet (epistemic uncertainty r_E = ${rE.toFixed(3)} exceeds safe threshold τ_E = ${tauE.toFixed(2)}). Rather than guessing, I've pre-filled your question in the <250ms Live BPTT Teacher below so you can teach me!`
     };
   }
 
