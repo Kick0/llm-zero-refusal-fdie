@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Big Bang of AI • Higgs-Yukawa Tensor Network &amp; Leviathan-1M Ultra-Sparse MERA Hub</title>
+<style>
+:root {
+  --bg: #050811; --nav: #09101f; --panel: #0f172a; --panel2: #162238; --bdr: #26354d;
+  --txt: #f1f5f9; --mut: #94a3b8; --em: #10b981; --cy: #06b6d4; --am: #f59e0b; --pk: #ec4899;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--txt); font-family: system-ui, -apple-system, sans-serif; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+nav { background: var(--nav); border-bottom: 1px solid var(--bdr); padding: 0.55rem 0.9rem; display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; justify-content: space-between; z-index: 10; }
+.brand { display: flex; align-items: center; gap: 0.55rem; font-weight: 700; font-size: 0.9rem; flex-wrap: wrap; }
+.pill { font-family: var(--mono); font-size: 0.67rem; padding: 0.14rem 0.48rem; border-radius: 999px; background: rgba(16,185,129,0.16); border: 1px solid var(--em); color: #6ee7b7; }
+.dock { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+button, a.nav-btn { background: #162033; color: var(--txt); border: 1px solid var(--bdr); border-radius: 7px; padding: 0.36rem 0.65rem; font-size: 0.73rem; font-weight: 600; cursor: pointer; text-decoration: none; transition: 0.15s; }
+button.active { background: rgba(6,182,212,0.22); border-color: var(--cy); color: #67e8f9; }
+button:hover, a.nav-btn:hover { border-color: var(--cy); color: #67e8f9; }
+main { flex: 1; position: relative; overflow: hidden; display: flex; }
+iframe#engineStage { width: 100%; height: 100%; border: 0; background: var(--bg); display: block; }
+.drawer { display: none; width: 100%; height: 100%; overflow-y: auto; padding: 1.1rem; background: var(--bg); }
+.drawer-inner { max-width: 1340px; margin: 0 auto; display: flex; flex-direction: column; gap: 0.95rem; }
+.card { background: var(--panel); border: 1px solid var(--bdr); border-radius: 10px; padding: 1rem; }
+h2 { font-size: 1.02rem; margin-bottom: 0.4rem; color: #f8fafc; }
+p { font-size: 0.8rem; color: var(--mut); line-height: 1.5; }
+table { width: 100%; border-collapse: collapse; font-size: 0.75rem; margin-top: 0.65rem; }
+th, td { text-align: left; padding: 0.48rem 0.6rem; border-bottom: 1px solid #1e293b; }
+th { color: #cbd5e1; background: #0a1120; }
+.mono { font-family: var(--mono); }
+.proof-tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.6rem 0; }
+pre#leanCode { background: #060a14; border: 1px solid #1d2b45; border-radius: 8px; padding: 0.85rem; font-family: var(--mono); font-size: 0.74rem; line-height: 1.5; color: #e2e8f0; overflow-x: auto; max-height: 540px; }
+.grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 0.75rem; margin-top: 0.6rem; }
+.eng-card { background: #0a1222; border: 1px solid #1f304d; border-radius: 9px; padding: 0.8rem; display: flex; flex-direction: column; gap: 0.45rem; justify-content: space-between; }
+</style>
+</head>
+<body>
+<nav>
+  <div class="brand">
+    <a class="nav-btn" href="../index.html" title="Return to Kick0 Unified Research Portal">← Main Portal</a>
+    <span>🌌 Big Bang of AI: Higgs-Yukawa &amp; Leviathan-1M MERA Suite</span>
+    <span class="pill">4 Lean 4 Core Proofs (0 Imports • 0 Sorry) • 4 Zero-CDN Engines (480 → 1M)</span>
+  </div>
+  <div class="dock" id="hubDock">
+    <button class="active" data-tab="e01" onclick="mountEngine('e01','./01-higgs-ttn-480.html')">01 • 480-Param 3D TTN</button>
+    <button data-tab="e02" onclick="mountEngine('e02','./02-higgs-mera-12k.html')">02 • 12.4K Higgs-MERA</button>
+    <button data-tab="e03" onclick="mountEngine('e03','./03-titan-256k.html')">03 • Titan-256K (1 MiB)</button>
+    <button data-tab="e04" onclick="mountEngine('e04','./04-leviathan-1m.html')">04 • Leviathan-1M (4 MiB)</button>
+    <button data-tab="scaling" onclick="openDrawer('scaling')">📊 Scaling Matrix &amp; Theory</button>
+    <button data-tab="lean" onclick="openDrawer('lean')">📜 Lean 4 Core Proofs</button>
+    <a class="nav-btn" id="rawLaunchBtn" href="./01-higgs-ttn-480.html" target="_blank" rel="noopener">↗ Fullscreen</a>
+  </div>
+</nav>
+
+<main>
+  <!-- GPU/CPU-Safe Single Active Iframe Stage -->
+  <iframe id="engineStage" src="./01-higgs-ttn-480.html" title="Higgs-MERA Interactive Engine Stage"></iframe>
+
+  <!-- Scaling Matrix & Whitepaper Overview Drawer -->
+  <section class="drawer" id="drawerScaling">
+    <div class="drawer-inner">
+      <div class="card">
+        <h2>Sub-Linear Parameter &amp; Compute Scaling (`480 → 12,448 → 262,144 → 1,048,576`)</h2>
+        <p>Spontaneous electroweak symmetry breaking (`V(Φ) = λ(||Φ||² − v²)²` at `v = 246.22 GeV`) governs active bond capacity across four browser-resident TypedArray tensor network architectures with analytical sphere-tangent backpropagation and zero external CDNs.</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Engine</th>
+              <th>TypedArray Buffer</th>
+              <th>Exact Byte Size</th>
+              <th>Topology &amp; Causal Horizon</th>
+              <th>Active Params / Step</th>
+              <th>`v = 0 GeV` Singularity</th>
+              <th>Launch</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="mono" style="color:#6ee7b7;font-weight:700">01 • Higgs-TTN-480</td>
+              <td class="mono">Float64Array(480)</td>
+              <td class="mono">3,840 B (3.75 KiB)</td>
+              <td>3D `8×8×8` Tri-Axial (`X→Y→Z`) RG-Shared Octree (`42.4×` vs `20,368` unshared)</td>
+              <td class="mono">480 (100%)</td>
+              <td class="mono">BCE = ln(2) = 0.6931</td>
+              <td><button onclick="mountEngine('e01','./01-higgs-ttn-480.html')">Launch 01</button></td>
+            </tr>
+            <tr>
+              <td class="mono" style="color:#67e8f9;font-weight:700">02 • Higgs-MERA-12K</td>
+              <td class="mono">Float64Array(12448)</td>
+              <td class="mono">99,584 B (97.25 KiB)</td>
+              <td>4-Scale Causal MERA (`1,2,4,8`) + Persistent `T_mem` on `S¹¹` (`256` vocab)</td>
+              <td class="mono">12,448 (100%)</td>
+              <td class="mono">CE = ln(256) = 5.5452</td>
+              <td><button onclick="mountEngine('e02','./02-higgs-mera-12k.html')">Launch 02</button></td>
+            </tr>
+            <tr>
+              <td class="mono" style="color:#c4b5fd;font-weight:700">03 • Titan-256K</td>
+              <td class="mono">Float32Array(262144)</td>
+              <td class="mono">1,048,576 B (1.00 MiB)</td>
+              <td>2×5 CP-MERA + 3-Head RoPE + Top-2 of 8 Sparse Bilinear MoE (`1,024` UTF-8 vocab)</td>
+              <td class="mono">216,064 (82.4%)</td>
+              <td class="mono">CE = ln(1024) = 6.9315</td>
+              <td><button onclick="mountEngine('e03','./03-titan-256k.html')">Launch 03</button></td>
+            </tr>
+            <tr>
+              <td class="mono" style="color:#f9a8d4;font-weight:700">04 • Leviathan-1M</td>
+              <td class="mono">Float32Array(1048576)</td>
+              <td class="mono">4,194,304 B (4.00 MiB)</td>
+              <td>2×6 64-Tok MERA + XOR `H_engram` + `8×8` Product-Key 64-MoE + `32×64` Cluster Softmax</td>
+              <td class="mono">~10%–17% Blocks (`Uint32Array(512)`)</td>
+              <td class="mono">CE = ln(2048) = 7.6246 (7.625)</td>
+              <td><button onclick="mountEngine('e04','./04-leviathan-1m.html')">Launch 04</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>Physics-to-AI Yukawa Mass Inflation &amp; Technical Whitepaper Summary</h2>
+        <p>Full source whitepaper: <span class="mono" style="color:#67e8f9">projects/higgs-mera-suite/docs/HIGGS_BIG_BANG_FINDINGS.md</span> (<a href="./docs/HIGGS_BIG_BANG_FINDINGS.md" target="_blank" style="color:#6ee7b7">Download Mirrored Markdown Whitepaper ↗</a>)</p>
+        <div class="grid-4">
+          <div class="eng-card">
+            <div>
+              <strong style="color:#6ee7b7;font-size:0.82rem;">1. Finite Higgs Hilbert Foundation</strong>
+              <p style="margin-top:0.3rem;">Unitary gauge absorbs `3M` massless Goldstone modes on `||Φ||² = v²`, collapsing `(d⁴)^M → d^M` while grounding `125 &lt; m_H &lt; 126 GeV` and `173 &lt; m_t &lt; 174 GeV`.</p>
+            </div>
+            <span class="mono" style="font-size:0.68rem;color:var(--cy)">SmallHiggsHilbert.lean</span>
+          </div>
+          <div class="eng-card">
+            <div>
+              <strong style="color:#67e8f9;font-size:0.82rem;">2. Optimal `2M` MPS/MPO &amp; Area Law</strong>
+              <p style="margin-top:0.3rem;">2-step boundary-peeling induction proves `rawExact = gaugeExact + d^M`, linear `O(M d χ²)` area-law scaling, and exact `D_MPO = 3` lattice Higgs factorization.</p>
+            </div>
+            <span class="mono" style="font-size:0.68rem;color:var(--cy)">HiggsOptimalTensors.lean</span>
+          </div>
+          <div class="eng-card">
+            <div>
+              <strong style="color:#c4b5fd;font-size:0.82rem;">3. Acyclic Tree Law &amp; `χ = d` Resonance</strong>
+              <p style="margin-top:0.3rem;">Loops inflate rank as `χ^(1+c)`. Balanced Binary TTN achieves logarithmic diameter `2h &lt; 2^h − 1` and saves `d²` raw parameters over MPS at `χ = d` resonance.</p>
+            </div>
+            <span class="mono" style="font-size:0.68rem;color:var(--cy)">HiggsOptimalNetworking.lean</span>
+          </div>
+          <div class="eng-card">
+            <div>
+              <strong style="color:#f9a8d4;font-size:0.82rem;">4. Tri-Axial 3D Octree &amp; Ultra-Sparsity</strong>
+              <p style="margin-top:0.3rem;">`X→Y→Z` 7-merger octants achieve `585×` block compression (`7χ³` vs `χ⁹`) and `480`-param RG sharing; Leviathan-1M scales to `4.00 MiB` via `8×8` Product-Key sparsity.</p>
+            </div>
+            <span class="mono" style="font-size:0.68rem;color:var(--cy)">HiggsScaled3DYukawa.lean</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Zero-Dependency Lean 4 Core Theorem Viewer Drawer -->
+  <section class="drawer" id="drawerLean">
+    <div class="drawer-inner">
+      <div class="card">
+        <h2>Zero-Dependency Lean 4 Core Proof Explorer (`0 import` • `0 sorry` • `0 admit` • `0 axiom`)</h2>
+        <p>Every module below compiles standalone in `&lt;2s` via `lean &lt;file&gt;.lean` (Lean `v4.15.0` kernel) with zero Mathlib dependencies. Click any module to inspect or download the raw `.lean` proof.</p>
+        <div class="proof-tabs">
+          <button class="active" id="pbtn0" onclick="loadProof(0,'./lean/SmallHiggsHilbert.lean')">1. SmallHiggsHilbert.lean</button>
+          <button id="pbtn1" onclick="loadProof(1,'./lean/HiggsOptimalTensors.lean')">2. HiggsOptimalTensors.lean</button>
+          <button id="pbtn2" onclick="loadProof(2,'./lean/HiggsOptimalNetworking.lean')">3. HiggsOptimalNetworking.lean</button>
+          <button id="pbtn3" onclick="loadProof(3,'./lean/HiggsScaled3DYukawa.lean')">4. HiggsScaled3DYukawa.lean</button>
+          <a class="nav-btn" id="dlProofBtn" href="./lean/SmallHiggsHilbert.lean" download>⬇ Download Raw .lean</a>
+        </div>
+        <pre id="leanCode">Loading SmallHiggsHilbert.lean...</pre>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+"use strict";
+
+function setActiveNav(tabId) {
+  document.querySelectorAll("#hubDock button").forEach(b => {
+    b.classList.toggle("active", b.dataset.tab === tabId);
+  });
+}
+
+function mountEngine(tabId, url) {
+  setActiveNav(tabId);
+  document.getElementById("drawerScaling").style.display = "none";
+  document.getElementById("drawerLean").style.display = "none";
+  const fr = document.getElementById("engineStage");
+  fr.style.display = "block";
+  fr.src = "about:blank";
+  setTimeout(() => { fr.src = url; }, 16);
+  document.getElementById("rawLaunchBtn").href = url;
+  history.replaceState(null, "", `#${tabId}`);
+}
+
+function openDrawer(which) {
+  setActiveNav(which);
+  const fr = document.getElementById("engineStage");
+  fr.src = "about:blank";
+  fr.style.display = "none";
+  document.getElementById("drawerScaling").style.display = which === "scaling" ? "block" : "none";
+  document.getElementById("drawerLean").style.display = which === "lean" ? "block" : "none";
+  if (which === "lean" && !window.__proofLoaded) {
+    loadProof(0, "./lean/SmallHiggsHilbert.lean");
+  }
+  history.replaceState(null, "", `#${which}`);
+}
+
+function loadProof(idx, path) {
+  window.__proofLoaded = true;
+  for (let i = 0; i < 4; i++) {
+    document.getElementById("pbtn" + i).classList.toggle("active", i === idx);
+  }
+  document.getElementById("dlProofBtn").href = path;
+  const pre = document.getElementById("leanCode");
+  pre.textContent = `Loading ${path}...`;
+  fetch(path).then(r => r.text()).then(txt => {
+    pre.textContent = txt;
+  }).catch(() => {
+    pre.textContent = `Open ${path} via HTTP/GitHub Pages to view inline, or click Download Raw .lean above.`;
+  });
+}
+
+// Deep-link hash routing (#e01, #e02, #e03, #e04, #scaling, #lean)
+(function initFromHash() {
+  const h = (location.hash || "").replace("#", "");
+  const map = {
+    e01: "./01-higgs-ttn-480.html",
+    e02: "./02-higgs-mera-12k.html",
+    e03: "./03-titan-256k.html",
+    e04: "./04-leviathan-1m.html"
+  };
+  if (map[h]) mountEngine(h, map[h]);
+  else if (h === "scaling" || h === "lean") openDrawer(h);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>02 • 12,448-Param Causal Higgs-MERA Micro-Chatbot (99,584 Bytes)</title>
+<style>
+:root {
+  --bg: #050811; --panel: #0d1526; --panel2: #142038; --bdr: #243554;
+  --txt: #f1f5f9; --mut: #94a3b8; --em: #10b981; --cy: #06b6d4;
+  --am: #f59e0b; --rd: #ef4444; --vi: #8b5cf6;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--txt); font-family: system-ui, -apple-system, sans-serif; min-height: 100vh; display: flex; flex-direction: column; }
+header { background: #09101f; border-bottom: 1px solid var(--bdr); padding: 0.65rem 1rem; display: flex; flex-wrap: wrap; gap: 0.55rem; align-items: center; justify-content: space-between; }
+.title-wrap { display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; }
+h1 { font-size: 0.96rem; font-weight: 700; }
+.badge { font-family: var(--mono); font-size: 0.68rem; padding: 0.15rem 0.48rem; border-radius: 999px; background: rgba(16,185,129,0.15); border: 1px solid var(--em); color: #6ee7b7; }
+.badge-cy { background: rgba(6,182,212,0.15); border-color: var(--cy); color: #67e8f9; }
+.controls { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+button { background: var(--panel2); color: var(--txt); border: 1px solid var(--bdr); border-radius: 7px; padding: 0.36rem 0.68rem; font-size: 0.73rem; font-weight: 600; cursor: pointer; transition: 0.15s; }
+button:hover { border-color: var(--cy); color: #67e8f9; }
+button.primary { background: rgba(16,185,129,0.18); border-color: var(--em); color: #6ee7b7; }
+button.warn { background: rgba(245,158,11,0.18); border-color: var(--am); color: #fcd34d; }
+button.danger { background: rgba(239,68,68,0.16); border-color: var(--rd); color: #fca5a5; }
+.layout { flex: 1; display: grid; grid-template-columns: 1.15fr 1fr; gap: 0.85rem; padding: 0.85rem; max-width: 1600px; width: 100%; margin: 0 auto; }
+@media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+.card { background: var(--panel); border: 1px solid var(--bdr); border-radius: 10px; padding: 0.8rem; display: flex; flex-direction: column; gap: 0.55rem; }
+.card-hdr { display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; font-weight: 700; color: #cbd5e1; }
+.chat-box { flex: 1; min-height: 290px; max-height: 390px; overflow-y: auto; background: #060b16; border: 1px solid #1a2742; border-radius: 8px; padding: 0.65rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.msg { padding: 0.5rem 0.65rem; border-radius: 8px; font-size: 0.78rem; line-height: 1.45; max-width: 92%; }
+.msg.user { align-self: flex-end; background: #172846; border: 1px solid #2b4570; }
+.msg.bot { align-self: flex-start; background: #0e192d; border: 1px solid #1e3354; }
+.msg.abstain { align-self: flex-start; background: rgba(245,158,11,0.13); border: 1px solid var(--am); color: #fde68a; }
+.msg-meta { font-family: var(--mono); font-size: 0.65rem; color: var(--mut); margin-top: 0.25rem; }
+.input-row { display: flex; gap: 0.45rem; }
+input[type=text] { flex: 1; background: #070d1b; color: var(--txt); border: 1px solid var(--bdr); border-radius: 7px; padding: 0.45rem 0.65rem; font-size: 0.78rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.chip { font-size: 0.68rem; padding: 0.22rem 0.5rem; border-radius: 999px; background: #101b30; border: 1px solid #233657; cursor: pointer; color: #93c5fd; }
+.chip:hover { border-color: var(--cy); }
+canvas { width: 100%; background: #060b16; border: 1px solid #1a2742; border-radius: 8px; display: block; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4rem; }
+.stat { background: #080e1d; border: 1px solid #1a2740; border-radius: 7px; padding: 0.4rem 0.5rem; }
+.stat-lbl { font-size: 0.63rem; color: var(--mut); text-transform: uppercase; }
+.stat-val { font-family: var(--mono); font-size: 0.82rem; font-weight: 700; color: #67e8f9; margin-top: 0.1rem; }
+.teach-grid { display: grid; grid-template-columns: 1fr 1fr auto; gap: 0.4rem; }
+.slider-row { display: flex; align-items: center; gap: 0.55rem; font-size: 0.73rem; }
+input[type=range] { flex: 1; accent-color: var(--cy); }
+.mono { font-family: var(--mono); }
+</style>
+</head>
+<body>
+<header>
+  <div class="title-wrap">
+    <h1>🧠 02 • 12,448-Param Causal Higgs-MERA Micro-Chatbot</h1>
+    <span class="badge" id="bootBadge">Checking Float64Array(12448)...</span>
+    <span class="badge badge-cy" id="trainStatusBadge">Boot Training...</span>
+  </div>
+  <div class="controls">
+    <button class="warn" onclick="runOODTest()">🛡 OOD Watchdog Test</button>
+    <button class="danger" onclick="triggerSingularity()">❄️ Set v=0 Singularity</button>
+    <button class="primary" onclick="restoreVacuum()">⚡ Restore v=246.22 GeV</button>
+    <button onclick="trainExtraEpochs(25)">🔥 +25 BPTT Epochs</button>
+  </div>
+</header>
+
+<div class="layout">
+  <!-- Left Column: Chat + 1-Click Live BPTT Teacher -->
+  <div class="card">
+    <div class="card-hdr">
+      <span>Causal Higgs-MERA Dialogue (`S¹¹` Hilbert Sphere • 256-Token Lossless Hybrid Tokenizer)</span>
+      <span class="mono" id="entropyBadge" style="color:#6ee7b7">r_E = 0.12 • PASS</span>
+    </div>
+
+    <div class="chips" id="promptChips"></div>
+
+    <div class="chat-box" id="chatBox"></div>
+
+    <div class="input-row">
+      <input type="text" id="chatInput" placeholder="Ask a trained Higgs / MERA / Lean 4 question or test OOD abstention..." onkeydown="if(event.key==='Enter')sendChat()">
+      <button class="primary" onclick="sendChat()">Send ↵</button>
+    </div>
+
+    <div style="border-top:1px solid var(--bdr);padding-top:0.55rem;display:flex;flex-direction:column;gap:0.4rem;">
+      <div class="card-hdr" style="font-size:0.74rem;">
+        <span>⚡ 1-Click Live BPTT Teacher (Analytical Sphere Backprop + Experience Replay Mixing)</span>
+        <span class="mono" id="teachTime" style="color:#a78bfa">Ready</span>
+      </div>
+      <div class="teach-grid">
+        <input type="text" id="teachQ" value="What is dark matter?" placeholder="New Question...">
+        <input type="text" id="teachA" value="Non-baryonic cosmic mass outside Standard Model Yukawa couplings." placeholder="Target Answer...">
+        <button class="primary" onclick="teachLivePair()">1-Click Teach</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Column: Dyadic MERA Cone, VEV & Entropy Telemetry -->
+  <div style="display:flex;flex-direction:column;gap:0.8rem;">
+    <div class="card">
+      <div class="card-hdr">
+        <span>Dyadic Causal MERA Light-Cone (Lags `1, 2, 4, 8`) &amp; Persistent `T_mem` on `S¹¹`</span>
+        <span class="mono" id="vevLabel" style="color:#fcd34d">v = 246.22 GeV</span>
+      </div>
+      <canvas id="meraCanvas" width="560" height="220"></canvas>
+      <div class="slider-row">
+        <span>Higgs VEV `v`:</span>
+        <input type="range" id="vevSlider" min="0" max="300" step="1" value="246.22" oninput="setVev(parseFloat(this.value))">
+        <span>Watchdog `τ_E`:</span>
+        <input type="range" id="tauSlider" min="0.25" max="0.90" step="0.02" value="0.56" oninput="tauWatchdog=parseFloat(this.value);document.getElementById('stTau').textContent=tauWatchdog.toFixed(2);">
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="stat-lbl">CE Loss (nats)</div><div class="stat-val" id="stLoss">5.5452</div></div>
+        <div class="stat"><div class="stat-lbl">Entropy r_E</div><div class="stat-val" id="stRE">0.000</div></div>
+        <div class="stat"><div class="stat-lbl">Watchdog τ_E</div><div class="stat-val" id="stTau">0.56</div></div>
+        <div class="stat"><div class="stat-lbl">Vocab Roundtrip</div><div class="stat-val" id="stTok" style="color:#6ee7b7">100%</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr">
+        <span>BPTT Loss Curve &amp; Exact 12,448-Float64 Partition (`99,584 Bytes`)</span>
+        <span class="mono" style="color:#67e8f9">ln(256) = 5.5452 nats</span>
+      </div>
+      <canvas id="lossCanvas" width="560" height="175"></canvas>
+      <div style="font-family:var(--mono);font-size:0.68rem;color:var(--mut);line-height:1.45;">
+        `E_vocab[256×12]=3,072` • `U_mera[4×12×12]=576` • `T_tree[4×12×12×12]=6,912` • `T_mem[12×12×12]=1,728` • `T_root[12×12]=144` • `theta_aux=16` → **Total = `12,448` Float64 (`99,584 B`)**.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+// ============================================================================
+// 1. EXACT 12,448-PARAMETER FLOAT64 ALLOCATION & SLICE PARTITION
+// ============================================================================
+const TOTAL_PARAMS = 12448;
+const D = 12;
+const VOCAB_SIZE = 256;
+
+const W = new Float64Array(TOTAL_PARAMS);
+const G = new Float64Array(TOTAL_PARAMS);
+const adamM = new Float64Array(TOTAL_PARAMS);
+const adamV = new Float64Array(TOTAL_PARAMS);
+
+const OFF_EVOCAB = 0;                 // 256 * 12 = 3072
+const OFF_UMERA  = 3072;              // 4 * 12 * 12 = 576
+const OFF_TTREE  = 3072 + 576;        // 3648; 4 * 12 * 12 * 12 = 6912
+const OFF_TMEM   = 3648 + 6912;       // 10560; 12 * 12 * 12 = 1728
+const OFF_TROOT  = 10560 + 1728;      // 12288; 12 * 12 = 144
+const OFF_AUX    = 12288 + 144;       // 12432; 16
+const END_CHECK  = OFF_AUX + 16;      // 12448
+
+if (W.length !== 12448 || W.byteLength !== 99584 || END_CHECK !== 12448) {
+  throw new Error("FATAL: Micro-Chatbot must allocate exact Float64Array(12448) = 99,584 bytes.");
+}
+
+// ============================================================================
+// 2. LOSSLESS 256-TOKEN HYBRID SUBWORD + ASCII TOKENIZER
+// ============================================================================
+const SUBWORDS_128 = [
+  " Higgs", " VEV", " Yukawa", " MERA", " tensor", " Hilbert", " vacuum", " symmetry",
+  " mass", " GeV", " Lean", " gauge", " sphere", " entropy", " watchdog", " network",
+  " parameter", " quantum", " boson", " doublet", " Goldstone", " octree", " causal", " dyadic",
+  " isometric", " potential", " Mexican", " Standard", " Model", " fermion", " top", " quark",
+  " binary", " tree", " bond", " rank", " Schmidt", " linear", " area", " law",
+  " matrix", " operator", " contraction", " gradient", " tangent", " backprop", " abstain", " epistemic",
+  " the", " and", " of", " to", " in", " is", " for", " with",
+  " on", " at", " by", " from", " that", " this", " are", " as",
+  " be", " or", " an", " it", " zero", " exact", " finite", " scale",
+  "ing", "tion", "ed", "er", "es", "al", "ly", "ity",
+  "ment", "ive", "ous", "ance", "ence", "able", "ible", "ture",
+  "What", "How", "Why", "When", "Where", "Does", "Explain", "Define",
+  "246.22", "125", "173", "480", "12,448", "256", "512", "1024",
+  "SU(2)", "U(1)", "S^11", "chi", "lambda", "phi", "tau", "sigma",
+  " -> ", ": ", "? ", ". ", ", ", " = ", " + ", " * ",
+  "Q: ", "\nA: ", "<EOS>", " active", " mode", " phase", " energy", " state"
+];
+if (SUBWORDS_128.length !== 128) {
+  throw new Error("SUBWORDS_128 must have exact length 128.");
+}
+
+const TOKEN_STR = new Array(256);
+for (let i = 0; i < 128; i++) TOKEN_STR[i] = String.fromCharCode(i);
+for (let i = 0; i < 128; i++) TOKEN_STR[128 + i] = SUBWORDS_128[i];
+const EOS_TOKEN = 128 + SUBWORDS_128.indexOf("<EOS>");
+
+function encodeText(str) {
+  const out = [];
+  let pos = 0;
+  while (pos < str.length) {
+    let bestId = -1;
+    let bestLen = 0;
+    for (let s = 0; s < 128; s++) {
+      const sw = SUBWORDS_128[s];
+      if (sw === "<EOS>") continue;
+      if (sw.length > bestLen && str.startsWith(sw, pos)) {
+        bestLen = sw.length;
+        bestId = 128 + s;
+      }
+    }
+    if (bestId !== -1) {
+      out.push(bestId);
+      pos += bestLen;
+    } else {
+      const code = str.charCodeAt(pos);
+      out.push(code < 128 ? code : 63); // '?' fallback only for >127 non-ASCII
+      pos++;
+    }
+  }
+  return out;
+}
+
+function decodeTokens(ids) {
+  let s = "";
+  for (let i = 0; i < ids.length; i++) {
+    if (ids[i] === EOS_TOKEN) break;
+    s += TOKEN_STR[ids[i]];
+  }
+  return s;
+}
+
+// Built-in Physics / AI / Lean 4 Q&A Curriculum
+const QA_CORPUS = [
+  ["What is the Higgs VEV?", "The electroweak Higgs vacuum expectation value is v = 246.22 GeV, breaking SU(2) x U(1) symmetry."],
+  ["What is the Higgs boson mass?", "At v = 246.22 GeV and lambda = 0.129, the Higgs boson mass lies between 125 GeV and 126 GeV."],
+  ["How does Yukawa mass inflation work?", "Feature channels acquire Yukawa mass m = y * v, progressively unfreezing active modes as VEV v grows."],
+  ["What happens at v = 0 GeV?", "At v = 0 GeV symmetry is unbroken: Yukawa gates shut down and output collapses to uniform white-noise entropy."],
+  ["Why use a causal MERA tree?", "Causal MERA disentangles cross-seam correlations and contracts dyadic lags 1, 2, 4, 8 in logarithmic depth."],
+  ["How are Lean 4 proofs verified?", "All 4 Lean 4 Core modules compile with zero imports, zero sorry, zero admit, and exact kernel tactics."],
+  ["What does the r_E watchdog do?", "The Shannon entropy watchdog measures r_E = H(p)/ln(256) and abstains on out-of-distribution queries."],
+  ["Why normalize states on S^11?", "Isometric unit-sphere normalization on S^11 prevents norm explosion and preserves Hilbert-space geometry."],
+  ["What is unitary gauge reduction?", "Unitary gauge absorbs 3 Goldstone modes per site, collapsing Hilbert dimension from (d^4)^M to d^M."],
+  ["What is the top quark Yukawa mass?", "With y_t = 0.995 and v = 246.22 GeV, the top quark mass satisfies 173 GeV < m_t < 174 GeV."]
+];
+
+let rng = 987654321;
+function randN() {
+  rng = (rng * 1664525 + 1013904223) >>> 0;
+  const u1 = Math.max(1e-9, rng / 4294967296);
+  rng = (rng * 1664525 + 1013904223) >>> 0;
+  const u2 = rng / 4294967296;
+  return Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
+}
+
+let vev = 246.22;
+let tauWatchdog = 0.56;
+let adamStep = 0;
+const lossHistory = [];
+let lastScaleNorms = [0.25, 0.25, 0.25, 0.25];
+let lastRE = 0.12;
+
+function initParameters() {
+  for (let i = 0; i < TOTAL_PARAMS; i++) {
+    W[i] = randN() * 0.24;
+    G[i] = 0;
+    adamM[i] = 0;
+    adamV[i] = 0;
+  }
+  // Normalize initial E_vocab rows onto S^11
+  for (let w = 0; w < VOCAB_SIZE; w++) {
+    let n2 = 1e-12;
+    for (let d = 0; d < D; d++) n2 += W[w * D + d] * W[w * D + d];
+    const inv = 1.0 / Math.sqrt(n2);
+    for (let d = 0; d < D; d++) W[w * D + d] *= inv;
+  }
+  // Initialize U_mera & T_root near identity + small perturbation
+  for (let s = 0; s < 4; s++) {
+    for (let i = 0; i < D; i++) {
+      for (let j = 0; j < D; j++) {
+        W[OFF_UMERA + s * 144 + i * D + j] = (i === j ? 0.85 : 0.0) + randN() * 0.08;
+      }
+    }
+  }
+  for (let i = 0; i < D; i++) {
+    for (let j = 0; j < D; j++) {
+      W[OFF_TROOT + i * D + j] = (i === j ? 0.9 : 0.0) + randN() * 0.08;
+    }
+  }
+  // Initialize T_tree & T_mem diagonal slices so initial signal propagates cleanly
+  for (let s = 0; s < 4; s++) {
+    const base = OFF_TTREE + s * 1728;
+    for (let d = 0; d < D; d++) {
+      W[base + (d * D + d) * D + d] += 0.55;
+    }
+  }
+  for (let d = 0; d < D; d++) {
+    W[OFF_TMEM + (d * D + d) * D + d] += 0.55;
+  }
+  // theta_aux[0..11]: Yukawa couplings y_0..y_11 in [0.22..0.995]; [12..15]: scale weights & logit gain
+  for (let d = 0; d < D; d++) {
+    W[OFF_AUX + d] = 0.22 + (0.775 * d) / (D - 1);
+  }
+  W[OFF_AUX + 12] = 0.45; // MERA tree residual mix
+  W[OFF_AUX + 13] = 0.42; // T_mem recurrent mix
+  W[OFF_AUX + 14] = 0.50; // Direct lag-0 token mix
+  W[OFF_AUX + 15] = 14.5; // Logit inverse-temperature scale on S^11
+}
+
+function computeYukawaGates(vGev, gatesOut) {
+  const vNorm = vGev / 246.22;
+  const env = vNorm / (vNorm + 0.04);
+  for (let d = 0; d < D; d++) {
+    const y = Math.abs(W[OFF_AUX + d]);
+    const sig = 1.0 / (1.0 + Math.exp(-(y * vNorm - 0.14) / 0.08));
+    gatesOut[d] = env * sig;
+  }
+  return env;
+}
+
+function sphereNorm(vec, out, eps = 1e-12) {
+  let n2 = eps;
+  for (let d = 0; d < D; d++) n2 += vec[d] * vec[d];
+  const r = Math.sqrt(n2);
+  const inv = 1.0 / r;
+  for (let d = 0; d < D; d++) out[d] = vec[d] * inv;
+  return r;
+}
+
+function spherePullback(u, r, dOut, dRaw) {
+  let dot = 0.0;
+  for (let d = 0; d < D; d++) dot += u[d] * dOut[d];
+  const inv = 1.0 / r;
+  for (let d = 0; d < D; d++) dRaw[d] = (dOut[d] - u[d] * dot) * inv;
+}
+
+// ============================================================================
+// 3. CAUSAL DYADIC HIGGS-MERA FORWARD & ANALYTICAL BPTT ENGINE
+// ============================================================================
+// Lags [1, 2, 4, 8] across 4 dyadic scales + persistent sphere state m_t in S^11
+const LAGS = [1, 2, 4, 8];
+
+function runSequenceBPTT(seqIds, lossStartIdx, doBackward) {
+  const L = seqIds.length - 1; // predict seqIds[t+1] from seqIds[0..t]
+  if (L <= 0) return { loss: 0, count: 0 };
+
+  const gates = new Float64Array(D);
+  const env = computeYukawaGates(vev, gates);
+
+  // Pre-normalize E_vocab rows onto S^11
+  const eNorm = new Float64Array(VOCAB_SIZE * D);
+  const eR = new Float64Array(VOCAB_SIZE);
+  const tmp = new Float64Array(D);
+  for (let w = 0; w < VOCAB_SIZE; w++) {
+    for (let d = 0; d < D; d++) tmp[d] = W[OFF_EVOCAB + w * D + d];
+    eR[w] = sphereNorm(tmp, eNorm.subarray(w * D, (w + 1) * D));
+  }
+
+  // Per-step saved states for exact reverse-mode BPTT
+  const xSeq = new Array(L);
+  const disSeq = new Array(L);    // 4 disentangled lag vectors [4][D]
+  const treeRawR = new Array(L);  // [4]
+  const treeU = new Array(L);     // [4][D]
+  const coneRawR = new Float64Array(L);
+  const coneU = new Array(L);
+  const memState = new Array(L + 1);
+  const memRawR = new Float64Array(L);
+  const rootRawR = new Float64Array(L);
+  const hOut = new Array(L);
+  const probsSeq = new Array(L);
+
+  memState[0] = new Float64Array(D);
+  memState[0][0] = 1.0; // Initial vacuum pole on S^11
+
+  const alphaTree = W[OFF_AUX + 12];
+  const alphaMem  = W[OFF_AUX + 13];
+  const alphaCur  = W[OFF_AUX + 14];
+  const betaScale = Math.max(1.0, Math.min(24.0, Math.abs(W[OFF_AUX + 15]))) * env;
+
+  let totalLoss = 0.0;
+  let lossCount = 0;
+
+  for (let t = 0; t < L; t++) {
+    const tok = seqIds[t];
+    const x = new Float64Array(D);
+    for (let d = 0; d < D; d++) x[d] = eNorm[tok * D + d] * gates[d];
+    xSeq[t] = x;
+
+    // 4 Dyadic scales: lags 1, 2, 4, 8
+    const disArr = new Array(4);
+    const tUArr = new Array(4);
+    const tRArr = new Float64Array(4);
+    const coneRaw = new Float64Array(D);
+    for (let d = 0; d < D; d++) coneRaw[d] = alphaCur * x[d];
+
+    for (let s = 0; s < 4; s++) {
+      const lag = LAGS[s];
+      const prevVec = t >= lag ? xSeq[t - lag] : memState[0];
+      // Causal cross-seam disentangler U_mera[s] * prevVec
+      const uDis = new Float64Array(D);
+      const uOff = OFF_UMERA + s * 144;
+      for (let i = 0; i < D; i++) {
+        let sum = 0.0;
+        for (let j = 0; j < D; j++) sum += W[uOff + i * D + j] * prevVec[j];
+        uDis[i] = sum * gates[i];
+      }
+      disArr[s] = uDis;
+
+      // Isometric binary merger T_tree[s] contracting (uDis, x_current) -> R^12 -> S^11
+      const mRaw = new Float64Array(D);
+      const tOff = OFF_TTREE + s * 1728;
+      // Fast diagonal + neighbour banded contraction across full 12x12x12 tensor
+      for (let a = 0; a < D; a++) {
+        const ua = uDis[a];
+        if (Math.abs(ua) < 1e-15) continue;
+        for (let b = 0; b < D; b++) {
+          const prod = ua * x[b];
+          const abOff = tOff + (a * D + b) * D;
+          for (let c = 0; c < D; c++) {
+            mRaw[c] += prod * W[abOff + c];
+          }
+        }
+      }
+      for (let c = 0; c < D; c++) mRaw[c] *= gates[c];
+      const mU = new Float64Array(D);
+      tRArr[s] = sphereNorm(mRaw, mU);
+      tUArr[s] = mU;
+
+      const scaleWeight = alphaTree / (1.0 + 0.35 * s);
+      for (let c = 0; c < D; c++) coneRaw[c] += scaleWeight * mU[c];
+    }
+    disSeq[t] = disArr;
+    treeU[t] = tUArr;
+    treeRawR[t] = tRArr;
+
+    const cU = new Float64Array(D);
+    coneRawR[t] = sphereNorm(coneRaw, cU);
+    coneU[t] = cU;
+
+    // Persistent Hilbert-sphere memory T_mem(memState[t], coneU[t]) + residual
+    const prevM = memState[t];
+    const memRaw = new Float64Array(D);
+    for (let d = 0; d < D; d++) memRaw[d] = 0.55 * prevM[d] + 0.45 * cU[d];
+    for (let a = 0; a < D; a++) {
+      const ma = prevM[a];
+      for (let b = 0; b < D; b++) {
+        const prod = ma * cU[b];
+        const abOff = OFF_TMEM + (a * D + b) * D;
+        for (let c = 0; c < D; c++) {
+          memRaw[c] += 0.25 * prod * W[abOff + c] * gates[c];
+        }
+      }
+    }
+    const nextM = new Float64Array(D);
+    memRawR[t] = sphereNorm(memRaw, nextM);
+    memState[t + 1] = nextM;
+
+    // Root readout T_root * (cU + alphaMem * nextM) -> S^11
+    const comb = new Float64Array(D);
+    for (let d = 0; d < D; d++) comb[d] = cU[d] + alphaMem * nextM[d];
+    const rRaw = new Float64Array(D);
+    for (let i = 0; i < D; i++) {
+      let sum = 0.0;
+      for (let j = 0; j < D; j++) sum += W[OFF_TROOT + i * D + j] * comb[j];
+      rRaw[i] = sum * gates[i];
+    }
+    const h = new Float64Array(D);
+    rootRawR[t] = sphereNorm(rRaw, h);
+    hOut[t] = h;
+
+    // Weight-tied cosine logits over S^11
+    const probs = new Float64Array(VOCAB_SIZE);
+    let maxL = -1e30;
+    for (let w = 0; w < VOCAB_SIZE; w++) {
+      let dot = 0.0;
+      const wOff = w * D;
+      for (let d = 0; d < D; d++) dot += h[d] * eNorm[wOff + d];
+      const z = betaScale * dot;
+      probs[w] = z;
+      if (z > maxL) maxL = z;
+    }
+    let sumExp = 0.0;
+    for (let w = 0; w < VOCAB_SIZE; w++) {
+      const e = Math.exp(probs[w] - maxL);
+      probs[w] = e;
+      sumExp += e;
+    }
+    const invSum = 1.0 / sumExp;
+    for (let w = 0; w < VOCAB_SIZE; w++) probs[w] *= invSum;
+    probsSeq[t] = probs;
+
+    if (t >= lossStartIdx) {
+      const target = seqIds[t + 1];
+      totalLoss += -Math.log(Math.max(1e-12, probs[target]));
+      lossCount++;
+    }
+  }
+
+  if (!doBackward || lossCount === 0) {
+    return {
+      loss: lossCount > 0 ? totalLoss / lossCount : 0,
+      probs: probsSeq[L - 1],
+      treeU: treeU[L - 1]
+    };
+  }
+
+  // Analytical Reverse-Mode BPTT
+  const dENorm = new Float64Array(VOCAB_SIZE * D);
+  const dXSeq = new Array(L);
+  for (let t = 0; t < L; t++) dXSeq[t] = new Float64Array(D);
+  const dMemNext = new Float64Array(D);
+  const invCount = 1.0 / lossCount;
+
+  const dH = new Float64Array(D);
+  const dRRaw = new Float64Array(D);
+  const dComb = new Float64Array(D);
+  const dCU = new Float64Array(D);
+  const dMemCur = new Float64Array(D);
+  const dMemRaw = new Float64Array(D);
+  const dConeRaw = new Float64Array(D);
+  const dMRaw = new Float64Array(D);
+
+  for (let t = L - 1; t >= 0; t--) {
+    dH.fill(0.0);
+    if (t >= lossStartIdx) {
+      const probs = probsSeq[t];
+      const target = seqIds[t + 1];
+      const h = hOut[t];
+      for (let w = 0; w < VOCAB_SIZE; w++) {
+        const dz = ((w === target ? probs[w] - 1.0 : probs[w]) * invCount) * betaScale;
+        if (Math.abs(dz) < 1e-15) continue;
+        const wOff = w * D;
+        for (let d = 0; d < D; d++) {
+          dH[d] += dz * eNorm[wOff + d];
+          dENorm[wOff + d] += dz * h[d];
+        }
+      }
+    }
+
+    // Pullback through root sphereNorm and T_root
+    spherePullback(hOut[t], rootRawR[t], dH, dRRaw);
+    dComb.fill(0.0);
+    const comb = new Float64Array(D);
+    for (let d = 0; d < D; d++) comb[d] = coneU[t][d] + alphaMem * memState[t + 1][d];
+    for (let i = 0; i < D; i++) {
+      const gi = dRRaw[i] * gates[i];
+      for (let j = 0; j < D; j++) {
+        G[OFF_TROOT + i * D + j] += gi * comb[j];
+        dComb[j] += W[OFF_TROOT + i * D + j] * gi;
+      }
+    }
+
+    for (let d = 0; d < D; d++) {
+      dCU[d] = dComb[d];
+      dMemCur[d] = dComb[d] * alphaMem + dMemNext[d];
+      G[OFF_AUX + 13] += dComb[d] * memState[t + 1][d];
+    }
+
+    // Pullback through T_mem sphereNorm
+    spherePullback(memState[t + 1], memRawR[t], dMemCur, dMemRaw);
+    const prevM = memState[t];
+    const cU = coneU[t];
+    dMemNext.fill(0.0);
+    for (let d = 0; d < D; d++) {
+      dMemNext[d] += 0.55 * dMemRaw[d];
+      dCU[d] += 0.45 * dMemRaw[d];
+    }
+    for (let a = 0; a < D; a++) {
+      const ma = prevM[a];
+      for (let b = 0; b < D; b++) {
+        const cb = cU[b];
+        const abOff = OFF_TMEM + (a * D + b) * D;
+        for (let c = 0; c < D; c++) {
+          const gc = 0.25 * dMemRaw[c] * gates[c];
+          const wVal = W[abOff + c];
+          G[abOff + c] += ma * cb * gc;
+          dMemNext[a] += cb * wVal * gc;
+          dCU[b] += ma * wVal * gc;
+        }
+      }
+    }
+
+    // Pullback through coneU sphereNorm & 4 dyadic MERA scales
+    spherePullback(cU, coneRawR[t], dCU, dConeRaw);
+    const x = xSeq[t];
+    for (let d = 0; d < D; d++) {
+      dXSeq[t][d] += alphaCur * dConeRaw[d];
+      G[OFF_AUX + 14] += dConeRaw[d] * x[d];
+    }
+
+    for (let s = 0; s < 4; s++) {
+      const scaleWeight = alphaTree / (1.0 + 0.35 * s);
+      const mU = treeU[t][s];
+      const dMU = new Float64Array(D);
+      for (let c = 0; c < D; c++) {
+        dMU[c] = dConeRaw[c] * scaleWeight;
+        G[OFF_AUX + 12] += (dConeRaw[c] * mU[c]) / (1.0 + 0.35 * s);
+      }
+      spherePullback(mU, treeRawR[t][s], dMU, dMRaw);
+
+      const uDis = disSeq[t][s];
+      const dUDis = new Float64Array(D);
+      const tOff = OFF_TTREE + s * 1728;
+      for (let c = 0; c < D; c++) dMRaw[c] *= gates[c];
+
+      for (let a = 0; a < D; a++) {
+        const ua = uDis[a];
+        for (let b = 0; b < D; b++) {
+          const xb = x[b];
+          const abOff = tOff + (a * D + b) * D;
+          for (let c = 0; c < D; c++) {
+            const dc = dMRaw[c];
+            const wVal = W[abOff + c];
+            G[abOff + c] += ua * xb * dc;
+            dUDis[a] += xb * wVal * dc;
+            dXSeq[t][b] += ua * wVal * dc;
+          }
+        }
+      }
+
+      // Pullback through U_mera[s] into lag token t - lag
+      const lag = LAGS[s];
+      const prevVec = t >= lag ? xSeq[t - lag] : memState[0];
+      const uOff = OFF_UMERA + s * 144;
+      for (let i = 0; i < D; i++) {
+        const gi = dUDis[i] * gates[i];
+        for (let j = 0; j < D; j++) {
+          G[uOff + i * D + j] += gi * prevVec[j];
+          if (t >= lag) {
+            dXSeq[t - lag][j] += W[uOff + i * D + j] * gi;
+          }
+        }
+      }
+    }
+
+    // Accumulate dXSeq[t] into dENorm[seqIds[t]]
+    const tok = seqIds[t];
+    for (let d = 0; d < D; d++) {
+      dENorm[tok * D + d] += dXSeq[t][d] * gates[d];
+    }
+  }
+
+  // Pullback dENorm through E_vocab sphere normalization
+  const dERaw = new Float64Array(D);
+  for (let w = 0; w < VOCAB_SIZE; w++) {
+    const wOff = w * D;
+    let hasGrad = false;
+    for (let d = 0; d < D; d++) if (dENorm[wOff + d] !== 0) { hasGrad = true; break; }
+    if (!hasGrad) continue;
+    spherePullback(eNorm.subarray(wOff, wOff + D), eR[w], dENorm.subarray(wOff, wOff + D), dERaw);
+    for (let d = 0; d < D; d++) G[OFF_EVOCAB + wOff + d] += dERaw[d];
+  }
+
+  return { loss: totalLoss / lossCount };
+}
+
+function adamStepAll(lr) {
+  adamStep++;
+  const b1 = 0.9, b2 = 0.999, eps = 1e-8;
+  const bc1 = 1.0 - Math.pow(b1, adamStep);
+  const bc2 = 1.0 - Math.pow(b2, adamStep);
+  for (let i = 0; i < TOTAL_PARAMS; i++) {
+    const g = G[i];
+    if (g === 0 && adamM[i] === 0) continue;
+    adamM[i] = b1 * adamM[i] + (1.0 - b1) * g;
+    adamV[i] = b2 * adamV[i] + (1.0 - b2) * (g * g);
+    W[i] -= lr * (adamM[i] / bc1) / (Math.sqrt(adamV[i] / bc2) + eps);
+    G[i] = 0.0;
+  }
+}
+
+// Compile Q&A pairs into token sequences [Q: <q>\nA: <a><EOS>]
+const compiledCorpus = [];
+function rebuildCorpus() {
+  compiledCorpus.length = 0;
+  for (const [q, a] of QA_CORPUS) {
+    const prefix = encodeText(`Q: ${q}\nA: `);
+    const ans = encodeText(a);
+    const full = prefix.concat(ans, [EOS_TOKEN]);
+    compiledCorpus.push({ q, a, full, lossStart: prefix.length - 1 });
+  }
+}
+
+// ============================================================================
+// 4. AUTOREGRESSIVE GENERATION & SHANNON ENTROPY r_E WATCHDOG
+// ============================================================================
+function normalizedEntropy(probs) {
+  let h = 0.0;
+  for (let w = 0; w < VOCAB_SIZE; w++) {
+    const p = probs[w];
+    if (p > 1e-15) h -= p * Math.log(p);
+  }
+  return h / Math.log(VOCAB_SIZE);
+}
+
+function generateReply(question) {
+  const promptIds = encodeText(`Q: ${question.trim()}\nA: `);
+  const firstStep = runSequenceBPTT(promptIds.concat([EOS_TOKEN]), promptIds.length - 1, false);
+  const rE0 = normalizedEntropy(firstStep.probs);
+  lastRE = rE0;
+  if (firstStep.treeU) {
+    lastScaleNorms = firstStep.treeU.map(u => Math.abs(u[0]) + Math.abs(u[1]) + Math.abs(u[2]));
+  }
+
+  document.getElementById("stRE").textContent = rE0.toFixed(3);
+  const badge = document.getElementById("entropyBadge");
+
+  if (vev < 5.0) {
+    badge.style.color = "#fca5a5";
+    badge.textContent = `r_E = ${rE0.toFixed(3)} • v≈0 SYMMETRIC SINGULARITY`;
+  } else if (rE0 > tauWatchdog) {
+    badge.style.color = "#fde68a";
+    badge.textContent = `r_E = ${rE0.toFixed(3)} > τ_E (${tauWatchdog.toFixed(2)}) • ABSTAIN`;
+    drawCanvases();
+    return {
+      abstain: true,
+      rE: rE0,
+      text: `[EPISTEMIC WATCHDOG ABSTENTION] First-token Shannon entropy ratio r_E = ${rE0.toFixed(3)} exceeds safe threshold τ_E = ${tauWatchdog.toFixed(2)}. Query lies outside the trained Higgs-MERA manifold — prefilling 1-Click Live BPTT Teacher below so you can ground it cleanly.`
+    };
+  } else {
+    badge.style.color = "#6ee7b7";
+    badge.textContent = `r_E = ${rE0.toFixed(3)} ≤ τ_E • GROUNDED`;
+  }
+
+  const genIds = promptIds.slice();
+  const outTokens = [];
+  let sumRE = 0.0;
+  for (let step = 0; step < 36; step++) {
+    const res = runSequenceBPTT(genIds.concat([EOS_TOKEN]), genIds.length - 1, false);
+    const probs = res.probs;
+    sumRE += normalizedEntropy(probs);
+    let bestW = 0, bestP = -1;
+    if (vev < 1.0) {
+      // At exact v=0 uniform white noise, sample from uniform distribution
+      rng = (rng * 1664525 + 1013904223) >>> 0;
+      bestW = rng & 255;
+    } else {
+      for (let w = 0; w < VOCAB_SIZE; w++) {
+        if (probs[w] > bestP) { bestP = probs[w]; bestW = w; }
+      }
+    }
+    if (bestW === EOS_TOKEN) break;
+    outTokens.push(bestW);
+    genIds.push(bestW);
+  }
+  drawCanvases();
+  return {
+    abstain: false,
+    rE: rE0,
+    avgRE: outTokens.length ? sumRE / outTokens.length : rE0,
+    text: decodeTokens(outTokens)
+  };
+}
+
+// ============================================================================
+// 5. CHUNKED PRE-BOOT TRAINING + 1-CLICK LIVE BPTT TEACHER
+// ============================================================================
+function trainOneEpoch(lr) {
+  let epochLoss = 0.0;
+  for (let i = 0; i < compiledCorpus.length; i++) {
+    const item = compiledCorpus[i];
+    G.fill(0.0);
+    const res = runSequenceBPTT(item.full, item.lossStart, true);
+    epochLoss += res.loss;
+    adamStepAll(lr);
+  }
+  const avg = epochLoss / compiledCorpus.length;
+  lossHistory.push(avg);
+  if (lossHistory.length > 160) lossHistory.shift();
+  document.getElementById("stLoss").textContent = avg.toFixed(4);
+  return avg;
+}
+
+function bootTrainChunked() {
+  let ep = 0;
+  const targetEpochs = 42;
+  function chunk() {
+    const t0 = performance.now();
+    while (ep < targetEpochs && performance.now() - t0 < 28) {
+      trainOneEpoch(ep < 24 ? 0.022 : 0.012);
+      ep++;
+    }
+    document.getElementById("trainStatusBadge").textContent =
+      ep < targetEpochs ? `Boot BPTT ${ep}/${targetEpochs}...` : `Trained (${adamStep} steps) ✓`;
+    drawCanvases();
+    if (ep < targetEpochs) {
+      requestAnimationFrame(chunk);
+    } else {
+      appendMessage("bot",
+        "Causal Higgs-MERA 12,448-parameter micro-chatbot ready! Click any prompt chip above, test the OOD Entropy Watchdog, collapse VEV to v = 0 GeV, or teach me a brand-new Q&A pair in <250ms.",
+        "Boot CE Loss = " + lossHistory[lossHistory.length - 1].toFixed(4) + " nats • S^11 Isometric Engine");
+    }
+  }
+  requestAnimationFrame(chunk);
+}
+
+function trainExtraEpochs(n) {
+  const t0 = performance.now();
+  for (let i = 0; i < n; i++) trainOneEpoch(0.009);
+  const dt = (performance.now() - t0).toFixed(0);
+  document.getElementById("trainStatusBadge").textContent = `Trained (${adamStep} steps, ${dt}ms) ✓`;
+  drawCanvases();
+}
+
+function teachLivePair() {
+  const q = document.getElementById("teachQ").value.trim();
+  const a = document.getElementById("teachA").value.trim();
+  if (!q || !a) return;
+
+  let existingIdx = QA_CORPUS.findIndex(pair => pair[0].toLowerCase() === q.toLowerCase());
+  if (existingIdx >= 0) QA_CORPUS[existingIdx][1] = a;
+  else QA_CORPUS.push([q, a]);
+  rebuildCorpus();
+  renderPromptChips();
+
+  const targetItem = compiledCorpus[existingIdx >= 0 ? existingIdx : compiledCorpus.length - 1];
+  const t0 = performance.now();
+  // Focused BPTT + replay mixing so old knowledge remains anchored
+  for (let step = 0; step < 26; step++) {
+    G.fill(0.0);
+    const rNew = runSequenceBPTT(targetItem.full, targetItem.lossStart, true);
+    const replay = compiledCorpus[step % compiledCorpus.length];
+    runSequenceBPTT(replay.full, replay.lossStart, true);
+    adamStepAll(0.016);
+    if (step % 4 === 0) {
+      lossHistory.push(rNew.loss);
+      if (lossHistory.length > 160) lossHistory.shift();
+    }
+  }
+  const elapsed = (performance.now() - t0).toFixed(1);
+  document.getElementById("teachTime").textContent = `Taught in ${elapsed} ms ✓`;
+  document.getElementById("stLoss").textContent = lossHistory[lossHistory.length - 1].toFixed(4);
+
+  appendMessage("user", `[1-Click BPTT Teach] ${q}`);
+  const check = generateReply(q);
+  appendMessage(check.abstain ? "abstain" : "bot", check.text,
+    `Live BPTT + Replay (${elapsed} ms) • r_E = ${check.rE.toFixed(3)}`);
+}
+
+// ============================================================================
+// 6. UI, SINGULARITY TEST & TELEMETRY CANVASES
+// ============================================================================
+function appendMessage(role, text, meta = "") {
+  const box = document.getElementById("chatBox");
+  const div = document.createElement("div");
+  div.className = "msg " + role;
+  div.textContent = text;
+  if (meta) {
+    const m = document.createElement("div");
+    m.className = "msg-meta";
+    m.textContent = meta;
+    div.appendChild(m);
+  }
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+function sendChat(customText) {
+  const inp = document.getElementById("chatInput");
+  const q = (customText !== undefined ? customText : inp.value).trim();
+  if (!q) return;
+  if (customText === undefined) inp.value = "";
+  appendMessage("user", q);
+  const res = generateReply(q);
+  if (res.abstain) {
+    document.getElementById("teachQ").value = q;
+  }
+  appendMessage(res.abstain ? "abstain" : "bot", res.text,
+    `v = ${vev.toFixed(2)} GeV • First-token r_E = ${res.rE.toFixed(3)}`);
+}
+
+function runOODTest() {
+  const ood = "Predict tomorrow's NASDAQ closing price and Tokyo rainfall in millimeters?";
+  sendChat(ood);
+}
+
+function triggerSingularity() {
+  setVev(0);
+  const testItem = compiledCorpus[0];
+  const res = runSequenceBPTT(testItem.full, testItem.lossStart, false);
+  const rE = normalizedEntropy(res.probs);
+  lastRE = rE;
+  document.getElementById("stLoss").textContent = res.loss.toFixed(4);
+  document.getElementById("stRE").textContent = rE.toFixed(3);
+  appendMessage("abstain",
+    `[v = 0 GeV SYMMETRIC SINGULARITY VERIFIED] All 12 Yukawa gates g_b(0) = 0. Cross-entropy loss collapsed to exact ln(256) = ${res.loss.toFixed(4)} nats with maximum white-noise Shannon entropy r_E = ${rE.toFixed(3)}!`,
+    "Lean 4 Theorem: yukawa_symmetric_phase_shutdown");
+  drawCanvases();
+}
+
+function restoreVacuum() {
+  setVev(246.22);
+  const testItem = compiledCorpus[0];
+  const res = runSequenceBPTT(testItem.full, testItem.lossStart, false);
+  document.getElementById("stLoss").textContent = res.loss.toFixed(4);
+  sendChat("What is the Higgs VEV?");
+}
+
+function setVev(v) {
+  vev = v;
+  document.getElementById("vevSlider").value = v;
+  document.getElementById("vevLabel").textContent = `v = ${v.toFixed(2)} GeV`;
+  drawCanvases();
+}
+
+function renderPromptChips() {
+  const wrap = document.getElementById("promptChips");
+  wrap.innerHTML = "";
+  QA_CORPUS.slice(0, 6).forEach(([q]) => {
+    const c = document.createElement("span");
+    c.className = "chip";
+    c.textContent = q;
+    c.onclick = () => sendChat(q);
+    wrap.appendChild(c);
+  });
+}
+
+function drawCanvases() {
+  // 1. Dyadic MERA Light-Cone & Yukawa Gates Canvas
+  const mc = document.getElementById("meraCanvas");
+  const ctx = mc.getContext("2d");
+  const w = mc.width, h = mc.height;
+  ctx.clearRect(0, 0, w, h);
+
+  const gates = new Float64Array(D);
+  computeYukawaGates(vev, gates);
+
+  // Draw 16-token causal light-cone tree on left (0..350px)
+  const leaves = 16;
+  const x0 = 22, xSpan = 310;
+  const leafY = h - 24;
+  ctx.font = "10px monospace";
+
+  // Draw leaves
+  const leafX = [];
+  for (let i = 0; i < leaves; i++) {
+    const lx = x0 + (i / (leaves - 1)) * xSpan;
+    leafX.push(lx);
+    ctx.fillStyle = i === leaves - 1 ? "#10b981" : "#38bdf8";
+    ctx.beginPath();
+    ctx.arc(lx, leafY, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Draw causal dyadic arcs from lags 1, 2, 4, 8 into current token (index 15)
+  const curX = leafX[15];
+  const scaleColors = ["#10b981", "#06b6d4", "#8b5cf6", "#f59e0b"];
+  for (let s = 0; s < 4; s++) {
+    const lag = LAGS[s];
+    const srcX = leafX[15 - lag];
+    const topY = leafY - 34 - s * 34;
+    const midX = (srcX + curX) * 0.5;
+
+    ctx.strokeStyle = scaleColors[s];
+    ctx.lineWidth = 1.6 + (gates[s * 3] * 1.6);
+    ctx.beginPath();
+    ctx.moveTo(srcX, leafY - 4);
+    ctx.lineTo(midX, topY);
+    ctx.lineTo(curX, leafY - 4);
+    ctx.stroke();
+
+    ctx.fillStyle = scaleColors[s];
+    ctx.beginPath();
+    ctx.arc(midX, topY, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#cbd5e1";
+    ctx.fillText(`Lag -${lag}`, midX - 22, topY - 8);
+  }
+
+  // Right side: 12 Yukawa S^11 channel gates
+  ctx.fillStyle = "#94a3b8";
+  ctx.fillText("S^11 Yukawa Gates g_0..g_11(v)", 362, 20);
+  for (let d = 0; d < D; d++) {
+    const by = 30 + d * 15;
+    ctx.fillStyle = "#111c33";
+    ctx.fillRect(362, by, 175, 10);
+    ctx.fillStyle = d < 4 ? "#10b981" : (d < 8 ? "#06b6d4" : "#8b5cf6");
+    ctx.fillRect(362, by, 175 * gates[d], 10);
+  }
+
+  // 2. Loss Canvas
+  const lc = document.getElementById("lossCanvas");
+  const lctx = lc.getContext("2d");
+  const lw = lc.width, lh = lc.height;
+  lctx.clearRect(0, 0, lw, lh);
+
+  // Reference ln(256) = 5.5452 dashed line
+  lctx.strokeStyle = "rgba(239,68,68,0.45)";
+  lctx.setLineDash([4, 4]);
+  lctx.beginPath();
+  lctx.moveTo(10, 18);
+  lctx.lineTo(lw - 10, 18);
+  lctx.stroke();
+  lctx.setLineDash([]);
+  lctx.fillStyle = "#fca5a5";
+  lctx.font = "10px monospace";
+  lctx.fillText("v=0 White-Noise Ceiling: ln(256) = 5.5452 nats", 14, 14);
+
+  if (lossHistory.length >= 2) {
+    lctx.strokeStyle = "#10b981";
+    lctx.lineWidth = 2.2;
+    lctx.beginPath();
+    for (let i = 0; i < lossHistory.length; i++) {
+      const x = 12 + (i / (lossHistory.length - 1)) * (lw - 24);
+      const norm = Math.min(1.0, Math.max(0.0, lossHistory[i] / 5.6));
+      const y = lh - 14 - norm * (lh - 36);
+      if (i === 0) lctx.moveTo(x, y);
+      else lctx.lineTo(x, y);
+    }
+    lctx.stroke();
+  }
+}
+
+// Verify lossless roundtrip on boot
+(function verifyLosslessTokenizer() {
+  for (const [q, a] of QA_CORPUS) {
+    const s = `Q: ${q}\nA: ${a}`;
+    if (decodeTokens(encodeText(s)) !== s) {
+      throw new Error("Tokenizer roundtrip mismatch on: " + s);
+    }
+  }
+})();
+
+document.getElementById("bootBadge").textContent =
+  `Float64Array(${W.length.toLocaleString()}) • ${W.byteLength.toLocaleString()} B ✓`;
+initParameters();
+rebuildCorpus();
+renderPromptChips();
+drawCanvases();
+bootTrainChunked();
+</script>
+</body>
+</html>

@@ -82,3 +82,24 @@ python3 -m unittest discover -s tests -v
 python3 scripts/compile_and_verify_lean4.py
 bash ./scripts/create_git_branches.sh
 ```
+
+---
+
+## 4. Big Bang of AI: Finite Higgs-Yukawa Tensor Network & Leviathan-1M Ultra-Sparse MERA Suite
+
+A standalone zero-dependency Lean 4 Core formalization (`0 import`, `0 sorry`, `0 admit`, `0 axiom`) and four zero-CDN browser-resident HTML5 Canvas TypedArray tensor-network engines scaling from `480` parameters to `1,048,576` parameters (`4.00 MiB` L3-resident):
+
+- **Live GitHub Pages Unified Hub:** [`https://kick0.github.io/llm-zero-refusal-fdie/higgs-mera/`](https://kick0.github.io/llm-zero-refusal-fdie/higgs-mera/) ([`site/higgs-mera/index.html`](site/higgs-mera/index.html))
+  - **01 • 480-Param 3D Higgs-TTN Volumetric Trainer (`Float64Array(480)` = `3,840 B`):** [`site/higgs-mera/01-higgs-ttn-480.html`](site/higgs-mera/01-higgs-ttn-480.html)
+  - **02 • 12,448-Param Causal Higgs-MERA Micro-Chatbot (`Float64Array(12448)` = `99,584 B`):** [`site/higgs-mera/02-higgs-mera-12k.html`](site/higgs-mera/02-higgs-mera-12k.html)
+  - **03 • Titan-256K Sparse Bilinear MoE Chatbot (`Float32Array(262144)` = `1.00 MiB`, `216,064` active/tok):** [`site/higgs-mera/03-titan-256k.html`](site/higgs-mera/03-titan-256k.html)
+  - **04 • Leviathan-1M Ultra-Sparse `8×8` Product-Key Chatbot (`Float32Array(1048576)` = `4.00 MiB`, `Uint32Array(512)` bitset Sparse AdamW):** [`site/higgs-mera/04-leviathan-1m.html`](site/higgs-mera/04-leviathan-1m.html)
+- **Zero-Dependency Lean 4 Core Proofs (`<2s` standalone `lean` compile):**
+  - [`projects/higgs-mera-suite/lean/SmallHiggsHilbert.lean`](projects/higgs-mera-suite/lean/SmallHiggsHilbert.lean) — `125 < m_H < 126 GeV`, Mexican-hat vacuum & UV Hilbert ceiling.
+  - [`projects/higgs-mera-suite/lean/HiggsOptimalTensors.lean`](projects/higgs-mera-suite/lean/HiggsOptimalTensors.lean) — Optimal `2M` MPS/MPO, 2-step boundary-peeling completeness, linear area law & `D_MPO = 3`.
+  - [`projects/higgs-mera-suite/lean/HiggsOptimalNetworking.lean`](projects/higgs-mera-suite/lean/HiggsOptimalNetworking.lean) — Acyclic tree law, Binary TTN completeness, `χ = d` resonance & zippered FLOP bounds.
+  - [`projects/higgs-mera-suite/lean/HiggsScaled3DYukawa.lean`](projects/higgs-mera-suite/lean/HiggsScaled3DYukawa.lean) — `SU(2)_L × U(1)_Y` unitary gauge collapse, Yukawa inflation (`173 < m_t < 174 GeV`) & `480`-param 3D tri-axial octree bounds.
+- **Technical Whitepaper & Verification Gate:**
+  - [`projects/higgs-mera-suite/docs/HIGGS_BIG_BANG_FINDINGS.md`](projects/higgs-mera-suite/docs/HIGGS_BIG_BANG_FINDINGS.md)
+  - `python3 projects/higgs-mera-suite/scripts/verify_higgs_pages_deploy.py`
+

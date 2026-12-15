@@ -1,0 +1,157 @@
+{
+  "suite": "Big Bang of AI: Finite Higgs-Yukawa Tensor Network & Leviathan-1M Ultra-Sparse MERA Suite",
+  "status": "ALL_CHECKS_PASSED",
+  "pages_root": "site",
+  "nojekyll_present": true,
+  "zero_sorry_zero_import_lean4_modules": 4,
+  "total_new_lean4_theorems": 58,
+  "lean_modules": [
+    {
+      "module": "SmallHiggsHilbert.lean",
+      "lines": 172,
+      "bytes": 6627,
+      "theorems": 13,
+      "theorem_names": [
+        "higgs_mass_experimental_bounds",
+        "absDiff_self",
+        "mexican_hat_vacuum_minimum",
+        "mexican_hat_restoring_energy_pos",
+        "mexican_hat_origin_value",
+        "mexican_hat_origin_pos",
+        "pow_pos_of_pos",
+        "full_hilbert_dim_pos",
+        "pow_mono_base",
+        "pow_mono_exp",
+        "full_hilbert_mono_nMax",
+        "full_hilbert_mono_cells",
+        "seed_hilbert_dimension_certificates"
+      ],
+      "compile_seconds": 0.809,
+      "sha256": "74e04eb662eb4bbfefb9c97ee768361f32b63073bd91bd8b8617d38c5c4b5542"
+    },
+    {
+      "module": "HiggsOptimalTensors.lean",
+      "lines": 520,
+      "bytes": 20595,
+      "theorems": 25,
+      "theorem_names": [
+        "natMin_le_left",
+        "natMin_le_right",
+        "natMin_eq_left",
+        "natMin_eq_right",
+        "natMin_mul_left",
+        "pow_gt_base_of_ge_two",
+        "under_factorization_leg_blowup",
+        "over_factorization_pure_gauge_waste",
+        "sumRange_succ_left",
+        "sumRange_mul",
+        "sumRange_congr",
+        "schmidtRank_zero",
+        "schmidtRank_self",
+        "schmidtRank_peel",
+        "rawParamsExact_step2",
+        "gaugeParamsExact_step2",
+        "exact_mps_completeness",
+        "cappedRank_le_chi",
+        "cappedRank_zero_le_one",
+        "cappedRank_self_le_one",
+        "sumRange_le_const",
+        "area_law_linear_param_bound",
+        "mpoPrefix_invariant",
+        "higgs_mpo_exact_factorization",
+        "mps_crossover_certificates"
+      ],
+      "compile_seconds": 3.558,
+      "sha256": "806200b9f6b62e7a0d792e753ece75e2b5adec903c3a2ee61036a25565d20473"
+    },
+    {
+      "module": "HiggsOptimalNetworking.lean",
+      "lines": 347,
+      "bytes": 14360,
+      "theorems": 10,
+      "theorem_names": [
+        "loopy_network_penalty",
+        "natMax_ge_left",
+        "natMax_ge_right",
+        "binnet_mergers_plus_one_eq_leaves",
+        "binnet_moore_bound",
+        "ttn_diameter_lt_mps",
+        "ttn_exact_hilbert_completeness",
+        "bulk_density_phase_law",
+        "resonance_ttn_dominates_mps",
+        "zippered_contraction_flop_optimality"
+      ],
+      "compile_seconds": 4.193,
+      "sha256": "3fe43f7e380510816b8f5e6961f64775b96bdfef7ee2434b0923000a7fe0522f"
+    },
+    {
+      "module": "HiggsScaled3DYukawa.lean",
+      "lines": 263,
+      "bytes": 11438,
+      "theorems": 10,
+      "theorem_names": [
+        "goldstone_manifold_zero_energy",
+        "radial_higgs_excitation_pos",
+        "unitary_gauge_hilbert_reduction",
+        "yukawa_symmetric_phase_shutdown",
+        "yukawa_vev_monotonic_inflation",
+        "yukawa_strict_mass_hierarchy",
+        "standard_model_higgs_and_top_grounding",
+        "triaxial_octree_isomorphism",
+        "triaxial_octant_memory_bound",
+        "rg_scale_sharing_3d_bound"
+      ],
+      "compile_seconds": 2.433,
+      "sha256": "095743456a8db20e7a2f5ecffdc55279eb86f1e0c2fe0cf5f345b21826e17f31"
+    }
+  ],
+  "html_engines_and_portals": [
+    {
+      "file": "site/index.html",
+      "bytes": 18763,
+      "scripts_checked": 1,
+      "relative_links_verified": 14,
+      "sha256": "7ea67aa70b66eb0f8e4bbea91043fcba79ea5cad0ed7625cde8c5917574158f6"
+    },
+    {
+      "file": "site/higgs-mera/index.html",
+      "bytes": 13804,
+      "scripts_checked": 1,
+      "relative_links_verified": 5,
+      "sha256": "7fa6bdfdad0595bdc71a869205fe9f9f168890aa40a4d19ce46ecc10f2453666"
+    },
+    {
+      "file": "site/higgs-mera/01-higgs-ttn-480.html",
+      "bytes": 31243,
+      "scripts_checked": 1,
+      "relative_links_verified": 0,
+      "sha256": "b15c3f1cf5bfab5cc1efe4baa88544e4cdc20e674f52074e99d4dc5a335c43b1"
+    },
+    {
+      "file": "site/higgs-mera/02-higgs-mera-12k.html",
+      "bytes": 40140,
+      "scripts_checked": 1,
+      "relative_links_verified": 0,
+      "sha256": "bde36e37a51525c28e8cacf5b24ba6f6dcf405b5daf8c477c6162a06cb4cdb7a"
+    },
+    {
+      "file": "site/higgs-mera/03-titan-256k.html",
+      "bytes": 67321,
+      "scripts_checked": 1,
+      "relative_links_verified": 0,
+      "sha256": "ed8b01cfa52a99b766b7f006090a17f97b3abb9e97d3da26b803c8e5c39e91e1"
+    },
+    {
+      "file": "site/higgs-mera/04-leviathan-1m.html",
+      "bytes": 81972,
+      "scripts_checked": 1,
+      "relative_links_verified": 0,
+      "sha256": "6f84af6659768bff63e161fcbacd6a9e3d117a84b9eecbbbd19e20a6cae3e63c"
+    }
+  ],
+  "whitepaper": {
+    "file": "projects/higgs-mera-suite/docs/HIGGS_BIG_BANG_FINDINGS.md",
+    "bytes": 9309,
+    "sha256": "68c40330e6f98eed6e0dea6dc234a67e38089ffe7b757e310e582af49fe3929e"
+  }
+}

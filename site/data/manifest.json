@@ -70,6 +70,12 @@
       "title": "Relational Pain & Phantom Limb Lab",
       "path": "./labs/kick0-github-io/index.html",
       "status": "Active"
+    },
+    {
+      "id": "higgs-mera",
+      "title": "Big Bang of AI: Higgs-Yukawa & Leviathan-1M MERA Lab",
+      "path": "./higgs-mera/index.html",
+      "status": "Active"
     }
   ],
   "modules": [
