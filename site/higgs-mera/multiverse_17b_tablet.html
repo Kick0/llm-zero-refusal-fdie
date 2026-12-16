@@ -103,6 +103,7 @@ button.danger { background: rgba(239,68,68,0.16); border-color: var(--rd); color
 .msg.bot { align-self: flex-start; background: #0d182d; border: 1px solid #1f3558; }
 .msg.web { align-self: flex-start; background: rgba(6,182,212,0.12); border: 1px solid var(--cy); color: #e0f2fe; }
 .msg.abstain { align-self: flex-start; background: rgba(245,158,11,0.13); border: 1px solid var(--am); color: #fde68a; }
+.msg.error { align-self: flex-start; background: rgba(239,68,68,0.15); border: 1px solid var(--rd); color: #fecaca; }
 .msg-meta { font-family: var(--mono); font-size: 0.64rem; color: var(--mut); margin-top: 0.26rem; }
 .msg-sources { margin-top: 0.32rem; display: flex; flex-wrap: wrap; gap: 0.3rem; }
 .src-pill {
@@ -118,10 +119,51 @@ button.danger { background: rgba(239,68,68,0.16); border-color: var(--rd); color
 }
 .chip:hover { border-color: var(--cy); color: #e0f2fe; }
 
-.input-row { display: flex; gap: 0.42rem; }
-.input-row input[type=text] {
+.input-row { display: flex; gap: 0.42rem; align-items: flex-end; position: relative; }
+.input-row input[type=text],
+.input-row textarea {
   flex: 1; background: #060c19; color: var(--txt); border: 1px solid var(--bdr);
   border-radius: 8px; padding: 0.5rem 0.68rem; font-size: 0.8rem; min-height: 40px;
+  max-height: 132px; line-height: 1.38; font-family: inherit; resize: none; overflow-y: auto;
+}
+.input-row input[type=text]:focus,
+.input-row textarea:focus {
+  outline: none; border-color: var(--cy);
+}
+#sendBtn {
+  pointer-events: auto !important;
+  touch-action: manipulation;
+  position: relative;
+  z-index: 20;
+  min-width: 88px;
+  min-height: 40px;
+  justify-content: center;
+  flex-shrink: 0;
+}
+#sendBtn.is-busy {
+  background: rgba(239,68,68,0.22);
+  border-color: var(--rd);
+  color: #fca5a5;
+}
+@keyframes promptEmptyCue {
+  0%, 100% { border-color: var(--bdr); box-shadow: none; }
+  50% { border-color: var(--am); box-shadow: 0 0 0 2px rgba(245,158,11,0.32); }
+}
+.prompt-empty-cue {
+  animation: promptEmptyCue 0.38s ease-in-out 2;
+}
+#acMenu {
+  position: absolute; left: 0; right: 96px; bottom: calc(100% + 6px);
+  background: var(--panel2); border: 1px solid var(--bdr); border-radius: 8px;
+  z-index: 15; max-height: 180px; overflow-y: auto;
+}
+#acMenu:not(.open),
+.ac-menu:not(.open),
+.modal:not(.open),
+.drawer:not(.open),
+[hidden] {
+  display: none !important;
+  pointer-events: none !important;
 }
 .teach-grid { display: grid; grid-template-columns: 1fr 1fr auto; gap: 0.4rem; }
 @media (max-width: 680px) { .teach-grid { grid-template-columns: 1fr; } }
@@ -155,11 +197,11 @@ input[type=range] { flex: 1; min-width: 110px; accent-color: var(--cy); height: 
     <span class="badge badge-pk" id="idbBadge">IndexedDB: Mounting...</span>
   </div>
   <div class="controls">
-    <button class="warn" onclick="runOODTest()">🛡 OOD Watchdog</button>
-    <button class="danger" onclick="setSingularity()">❄️ v=0 (7.625)</button>
-    <button class="primary" onclick="restoreSM()">⚡ SM 246.22 GeV</button>
-    <button onclick="toggleFullscreen()">⛶ Fullscreen</button>
-    <button onclick="exportCheckpoint()">💾 Export .bin</button>
+    <button type="button" class="warn" onclick="runOODTest()">🛡 OOD Watchdog</button>
+    <button type="button" class="danger" onclick="setSingularity()">❄️ v=0 (7.625)</button>
+    <button type="button" class="primary" onclick="restoreSM()">⚡ SM 246.22 GeV</button>
+    <button type="button" onclick="toggleFullscreen()">⛶ Fullscreen</button>
+    <button type="button" onclick="exportCheckpoint()">💾 Export .bin</button>
     <label class="btn-lbl">📂 Import <input type="file" accept=".bin" style="display:none" onchange="importCheckpoint(this)"></label>
     <a class="btn-lnk primary" href="https://github.com/Kick0/llm-zero-refusal-fdie/releases/download/archangel-17b-apk/ArchAngel-17B-Tablet.apk" target="_blank" rel="noopener">📱 Android .APK</a>
   </div>
@@ -173,8 +215,8 @@ input[type=range] { flex: 1; min-width: 110px; accent-color: var(--cy); height: 
     <option value="ddg">🦆 DuckDuckGo Web + Instant</option>
     <option value="wiki">📚 Wikipedia OpenSearch + Summary</option>
   </select>
-  <input type="text" id="webQueryInput" placeholder="CORS-Free Google / Web Search & Ground into 17B IndexedDB Shards..." onkeydown="if(event.key==='Enter')runWebSearchAndGround()">
-  <button class="accent" onclick="runWebSearchAndGround()">🌐 Search &amp; Ground</button>
+  <input type="text" id="webQueryInput" placeholder="CORS-Free Google / Web Search & Ground into 17B IndexedDB Shards..." onkeydown="if(event.key==='Enter'){event.preventDefault();runWebSearchAndGround();}">
+  <button type="button" class="accent" onclick="runWebSearchAndGround()">🌐 Search &amp; Ground</button>
   <label class="toggle-pill">
     <input type="checkbox" id="autoWebGroundToggle" checked onchange="savePrefs()">
     <span>Auto-Web-Ground on OOD</span>
@@ -203,10 +245,11 @@ input[type=range] { flex: 1; min-width: 110px; accent-color: var(--cy); height: 
     <div class="chips" id="chipBar"></div>
     <div class="chat-box" id="chatBox"></div>
 
-    <div class="input-row">
-      <input type="text" id="chatInput" placeholder="Ask ArchAngel-17B Tablet (or trigger live CORS-free Google/web search on novel topics)..." onkeydown="if(event.key==='Enter')sendChat()">
-      <button class="primary" onclick="sendChat()">Send ↵</button>
-    </div>
+    <form class="input-row" id="composerForm" autocomplete="off" novalidate>
+      <div id="acMenu" class="ac-menu" aria-hidden="true" hidden></div>
+      <textarea id="promptInput" rows="1" placeholder="Ask ArchAngel-17B Tablet (or trigger live CORS-free Google/web search on novel topics)..." aria-label="Prompt input"></textarea>
+      <button id="sendBtn" type="button" class="primary">Send ↵</button>
+    </form>
 
     <div style="border-top:1px solid var(--bdr);padding-top:0.5rem;display:flex;flex-direction:column;gap:0.4rem;">
       <div class="card-hdr" style="font-size:0.73rem;">
@@ -216,7 +259,7 @@ input[type=range] { flex: 1; min-width: 110px; accent-color: var(--cy); height: 
       <div class="teach-grid">
         <input type="text" id="teachQ" value="How does ArchAngel-17B fit on an Android tablet?" placeholder="New Question...">
         <input type="text" id="teachA" value="ArchAngel-17B keeps an 8.00 MiB Float32Array(2097152) active core in RAM while paging 65,536 procedural + IndexedDB sparse expert shards (17.18B virtual params)." placeholder="Grounded Target Answer...">
-        <button class="primary" onclick="teachLive()">1-Click Teach</button>
+        <button type="button" class="primary" onclick="teachLive()">1-Click Teach</button>
       </div>
     </div>
 
@@ -239,7 +282,7 @@ input[type=range] { flex: 1; min-width: 110px; accent-color: var(--cy); height: 
       <input type="range" id="vevSlider" min="0" max="300" step="1" value="246.22" oninput="setVev(parseFloat(this.value))">
       <span>Watchdog `τ_E`:</span>
       <input type="range" id="tauSlider" min="0.25" max="0.90" step="0.02" value="0.54" oninput="tauE=parseFloat(this.value);savePrefs()">
-      <button onclick="clearIndexedDB()" style="padding:0.25rem 0.52rem;font-size:0.68rem;min-height:28px;">🧹 Reset IDB</button>
+      <button type="button" onclick="clearIndexedDB()" style="padding:0.25rem 0.52rem;font-size:0.68rem;min-height:28px;">🧹 Reset IDB</button>
     </div>
 
     <div class="canvas-grid">
@@ -270,6 +313,184 @@ input[type=range] { flex: 1; min-width: 110px; accent-color: var(--cy); height: 
 
 <script>
 "use strict";
+
+// ============================================================================
+// 0. PRIORITY-0 COMPOSER BINDING, OVERLAY GUARD & BUSY/ABORT CONTROLLER
+// ============================================================================
+const composerState = {
+  initialized: false,
+  busy: false,
+  abortCtrl: null,
+  form: null,
+  input: null,
+  sendBtn: null,
+  acMenu: null,
+  emptyCueTimer: null
+};
+let coreRuntimeReady = false;
+let vocabReady = false;
+
+function closeAllOverlays() {
+  const overlays = document.querySelectorAll("#acMenu, .ac-menu, .modal, .drawer");
+  for (let i = 0; i < overlays.length; i++) {
+    const el = overlays[i];
+    el.classList.remove("open");
+    el.setAttribute("aria-hidden", "true");
+    el.setAttribute("hidden", "");
+  }
+}
+
+function resolveComposerElements() {
+  const form =
+    document.getElementById("composerForm") ||
+    document.querySelector("form.input-row, form[data-composer]");
+  const input =
+    document.getElementById("promptInput") ||
+    document.getElementById("chatInput") ||
+    (form ? form.querySelector("textarea, input[type='text'], input:not([type])") : null) ||
+    document.querySelector(".input-row textarea, .input-row input[type='text']");
+  const sendBtn =
+    document.getElementById("sendBtn") ||
+    (form ? form.querySelector("button[type='submit'], button.primary, button") : null) ||
+    document.querySelector(".input-row button.primary, .input-row button");
+  const acMenu = document.getElementById("acMenu") || document.querySelector(".ac-menu");
+  composerState.form = form;
+  composerState.input = input;
+  composerState.sendBtn = sendBtn;
+  composerState.acMenu = acMenu;
+  return composerState;
+}
+
+function isCursorInUnclosedCodeFence(value, cursorIndex) {
+  const prefix = String(value || "").slice(0, Math.max(0, cursorIndex));
+  const matches = prefix.match(/```/g);
+  return Boolean(matches && (matches.length % 2 === 1));
+}
+
+function syncPromptHeight(inputEl) {
+  if (!inputEl || inputEl.tagName !== "TEXTAREA") return;
+  inputEl.style.height = "auto";
+  const next = Math.max(40, Math.min(132, inputEl.scrollHeight));
+  inputEl.style.height = next + "px";
+}
+
+function flashEmptyPromptCue(inputEl) {
+  if (!inputEl) return;
+  inputEl.focus();
+  inputEl.classList.remove("prompt-empty-cue");
+  void inputEl.offsetWidth;
+  inputEl.classList.add("prompt-empty-cue");
+  if (composerState.emptyCueTimer) clearTimeout(composerState.emptyCueTimer);
+  const origPlaceholder = inputEl.getAttribute("data-orig-placeholder") || inputEl.placeholder || "";
+  if (!inputEl.getAttribute("data-orig-placeholder")) {
+    inputEl.setAttribute("data-orig-placeholder", origPlaceholder);
+  }
+  inputEl.placeholder = "Type a question, math expression (e.g. 2 + 2), or topic first...";
+  composerState.emptyCueTimer = setTimeout(() => {
+    inputEl.classList.remove("prompt-empty-cue");
+    inputEl.placeholder = origPlaceholder;
+  }, 1100);
+}
+
+function setBusy(busy) {
+  const isBusy = Boolean(busy);
+  composerState.busy = isBusy;
+  const { sendBtn } = resolveComposerElements();
+  if (!sendBtn) return;
+  sendBtn.disabled = false;
+  sendBtn.removeAttribute("disabled");
+  sendBtn.style.pointerEvents = "auto";
+  sendBtn.classList.toggle("is-busy", isBusy);
+  sendBtn.textContent = isBusy ? "⏹ Stop" : "Send ↵";
+  sendBtn.setAttribute("aria-busy", isBusy ? "true" : "false");
+  sendBtn.setAttribute("aria-label", isBusy ? "Stop active generation" : "Send prompt");
+}
+
+function renderErrorCard(err) {
+  const msg = err && err.message ? err.message : String(err || "Unknown runtime error");
+  if (typeof pushMsg === "function") {
+    pushMsg("error", "Composer / Inference Error: " + msg, "Recovered safely • Send Ready");
+  } else {
+    const box = document.getElementById("chatBox");
+    if (box) {
+      const d = document.createElement("div");
+      d.className = "msg error";
+      d.textContent = "Composer / Inference Error: " + msg;
+      box.appendChild(d);
+      box.scrollTop = box.scrollHeight;
+    }
+  }
+}
+
+function initComposer() {
+  if (composerState.initialized) return true;
+  const { form, input, sendBtn } = resolveComposerElements();
+  if (!input || !sendBtn) return false;
+
+  closeAllOverlays();
+
+  sendBtn.setAttribute("type", "button");
+  sendBtn.disabled = false;
+  sendBtn.removeAttribute("disabled");
+  sendBtn.onclick = null;
+  input.onkeydown = null;
+  if (form) form.onsubmit = null;
+
+  if (form) {
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      handleSend();
+    });
+  }
+
+  sendBtn.addEventListener("click", (e) => {
+    e.preventDefault();
+    handleSend();
+  });
+
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      closeAllOverlays();
+      if (composerState.busy && composerState.abortCtrl) {
+        e.preventDefault();
+        composerState.abortCtrl.abort(new DOMException("Stopped via Escape", "AbortError"));
+      }
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      e.preventDefault();
+      handleSend();
+      return;
+    }
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+      const pos = typeof input.selectionStart === "number" ? input.selectionStart : input.value.length;
+      if (isCursorInUnclosedCodeFence(input.value, pos)) {
+        return;
+      }
+      e.preventDefault();
+      handleSend();
+    }
+  });
+
+  input.addEventListener("input", () => {
+    syncPromptHeight(input);
+  });
+
+  setBusy(false);
+  composerState.initialized = true;
+  return true;
+}
+
+// Execute initComposer() FIRST on startup inside its own try/catch before dataset, storage, or training work
+try {
+  if (!initComposer()) {
+    document.addEventListener("DOMContentLoaded", () => {
+      try { initComposer(); } catch (err) { console.error("Deferred initComposer failed:", err); }
+    }, { once: true });
+  }
+} catch (composerBootErr) {
+  console.error("Priority-0 initComposer failed:", composerBootErr);
+}
 
 // ============================================================================
 // 1. EXACT 2,097,152-FLOAT32 (8.00 MiB) RESIDENT CORE + 17.18B VIRTUAL MULTIVERSE
@@ -350,15 +571,20 @@ let learnedWebFacts = [];
 
 function detectCorsEnvironment() {
   const hasBridge = typeof window.ArchAngelBridge !== "undefined" && window.ArchAngelBridge !== null;
-  const isFileOrigin = window.location.protocol === "file:";
+  const ua = typeof navigator !== "undefined" ? (navigator.userAgent || "") : "";
+  const isAndroidApkFile =
+    window.location.protocol === "file:" &&
+    (hasBridge || /\bwv\b|ArchAngel-17B-Tablet|Android/i.test(ua));
   const badge = document.getElementById("corsModeBadge");
-  if (hasBridge || isFileOrigin) {
-    badge.textContent = hasBridge ? "APK Native CORS-Free ✓" : "file:// Universal CORS-Free ✓";
-    badge.style.borderColor = "#10b981";
-    badge.style.color = "#6ee7b7";
-    return { nativeApk: hasBridge, fileUniversal: isFileOrigin };
+  if (hasBridge || isAndroidApkFile) {
+    if (badge) {
+      badge.textContent = hasBridge ? "APK Native CORS-Free ✓" : "file:// Universal CORS-Free ✓";
+      badge.style.borderColor = "#10b981";
+      badge.style.color = "#6ee7b7";
+    }
+    return { nativeApk: hasBridge, fileUniversal: isAndroidApkFile };
   }
-  badge.textContent = "Pages Web Mode (CORS APIs)";
+  if (badge) badge.textContent = "Pages Web Mode (CORS APIs)";
   return { nativeApk: false, fileUniversal: false };
 }
 
@@ -511,7 +737,7 @@ function clearIndexedDB() {
       tx.objectStore("episodic_qa").clear();
       tx.oncomplete = () => {
         updateIdbCounters();
-        pushMsg("bot", "Cleared IndexedDB (`ArchAngel17B_MultiverseDB`) and DomStorage (`localStorage`) state. Base 8.00 MiB core + 65,536 procedural shards remain active.");
+        pushMsg("bot", "Cleared IndexedDB (ArchAngel17B_MultiverseDB) and DomStorage (localStorage) state. Base 8.00 MiB core + 65,536 procedural shards remain active.");
       };
     } catch (_) {}
   } else {
@@ -522,6 +748,7 @@ function clearIndexedDB() {
 // ============================================================================
 // 3. MULTI-DOMAIN ARCHANGEL-17B CURRICULUM & 2,048-TOKEN LOSSLESS UTF-8 CODEC
 // ============================================================================
+// Safely escaped string arrays (zero unescaped template backticks, ${...}, or raw script tags)
 const BASE_DIALOGUES = [
   ["What is ArchAngel Multiverse-17B Tablet?", "ArchAngel Multiverse-17B Tablet is a fullscreen Android SDK 34 and Web workstation combining an 8.00 MiB resident causal Higgs-MERA core with 65,536 Product-Key sparse expert shards (17.18B virtual parameters), IndexedDB persistence, and CORS-free live web search."],
   ["How does ArchAngel-17B fit on an Android tablet?", "ArchAngel-17B keeps an 8.00 MiB Float32Array(2097152) active core in RAM while paging 65,536 procedural + IndexedDB sparse expert shards (17.18B virtual params)."],
@@ -545,6 +772,29 @@ const BASE_DIALOGUES = [
   ["Hello ArchAngel!", "Greetings! I am ArchAngel Multiverse-17B Tablet (8.00 MiB active Higgs-MERA core + 65,536 virtual shards = 17.18B addressable capacity). Ask me anything or use the CORS-Free Web Search bar above to ground live web knowledge into IndexedDB!"]
 ];
 
+const PACKS_GENERAL_KNOWLEDGE = [
+  ["What is the capital of France?", "The capital of France is Paris."],
+  ["What is the capital of Japan?", "The capital of Japan is Tokyo."],
+  ["What is the speed of light?", "The speed of light in vacuum is exactly c = 299,792,458 meters per second (approximately 3.00 x 10^8 m/s)."],
+  ["What is photosynthesis?", "Photosynthesis is the biological process by which plants, algae, and cyanobacteria convert light energy, carbon dioxide (CO2), and water (H2O) into glucose and oxygen (O2)."],
+  ["What is DNA?", "Deoxyribonucleic acid (DNA) is a double-helix biopolymer encoding genetic instructions using four nucleotide bases: adenine (A), thymine (T), cytosine (C), and guanine (G)."],
+  ["What is the Pythagorean theorem?", "In any Euclidean right triangle with legs a and b and hypotenuse c, a^2 + b^2 = c^2."],
+  ["What are Newton's laws of motion?", "1) Inertia: velocity stays constant without net force; 2) F = m * a; 3) Every action force has an equal and opposite reaction force."],
+  ["What is the boiling point of water?", "At 1 standard atmosphere (101.325 kPa), pure water boils at 100 degrees Celsius (212 degrees Fahrenheit or 373.15 Kelvin)."],
+  ["Who wrote Hamlet?", "William Shakespeare wrote the tragedy Hamlet around 1600."],
+  ["What is the largest planet in our solar system?", "Jupiter is the largest planet in our solar system, with a mass more than 2.5 times that of all the other planets combined."],
+  ["How many continents are there on Earth?", "Earth is conventionally divided into seven continents: Asia, Africa, North America, South America, Antarctica, Europe, and Australia (Oceania)."],
+  ["What is HTTP and HTTPS?", "HTTP is the Hypertext Transfer Protocol for web communication, and HTTPS encrypts HTTP traffic over TLS/SSL for confidentiality and integrity."]
+];
+
+function buildDatasets() {
+  for (let i = 0; i < PACKS_GENERAL_KNOWLEDGE.length; i++) {
+    const [q, a] = PACKS_GENERAL_KNOWLEDGE[i];
+    const exists = BASE_DIALOGUES.some(p => p[0].toLowerCase() === q.toLowerCase());
+    if (!exists) BASE_DIALOGUES.push([q, a]);
+  }
+}
+
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 const EOS_TOK = 2;
@@ -552,7 +802,14 @@ const EOS_TOK = 2;
 // Build 2,048-token lossless UTF-8 vocabulary (0..255 raw UTF-8 bytes + 1,792 subwords)
 const SUBWORDS = [];
 const SW_BYTES = [];
-(function buildLossless2048Vocab() {
+const BUCKET_SW = Array.from({ length: 256 }, () => []);
+
+function buildLossless2048Vocab() {
+  if (vocabReady) return;
+  SUBWORDS.length = 0;
+  SW_BYTES.length = 0;
+  for (let b = 0; b < 256; b++) BUCKET_SW[b].length = 0;
+
   const seen = new Set();
   const seeds = [
     " the", " and", " of", " to", " in", " is", " for", " on", " with", " as", " by", " at", " from", " that",
@@ -582,14 +839,13 @@ const SW_BYTES = [];
     }
   }
   for (let i = 0; i < SUBWORDS.length; i++) SW_BYTES.push(enc.encode(SUBWORDS[i]));
-})();
-
-const BUCKET_SW = Array.from({ length: 256 }, () => []);
-for (let i = 0; i < SW_BYTES.length; i++) {
-  BUCKET_SW[SW_BYTES[i][0]].push(i);
-}
-for (let b = 0; b < 256; b++) {
-  BUCKET_SW[b].sort((a, c) => SW_BYTES[c].length - SW_BYTES[a].length);
+  for (let i = 0; i < SW_BYTES.length; i++) {
+    BUCKET_SW[SW_BYTES[i][0]].push(i);
+  }
+  for (let b = 0; b < 256; b++) {
+    BUCKET_SW[b].sort((a, c) => SW_BYTES[c].length - SW_BYTES[a].length);
+  }
+  vocabReady = true;
 }
 
 function encode2048(str) {
@@ -1150,15 +1406,37 @@ function bitsetSparseAdamW(lr, wd = 1e-4) {
 // ============================================================================
 // 5. CORS-FREE LIVE GOOGLE / MULTI-ENGINE WEB SEARCH & GROUNDING PIPELINE
 // ============================================================================
-async function universalFetchText(url, timeoutMs = 6500) {
+function throwIfAborted(signal) {
+  if (signal && signal.aborted) {
+    throw (signal.reason instanceof Error)
+      ? signal.reason
+      : new DOMException("Operation aborted by user.", "AbortError");
+  }
+}
+
+async function universalFetchText(url, timeoutMs = 5000, externalSignal = null) {
+  throwIfAborted(externalSignal);
   // 1. Native Android SDK 34 Bridge (guaranteed CORS-free inside ArchAngel-17B-Tablet.apk)
   if (typeof window.ArchAngelBridge !== "undefined" && window.ArchAngelBridge && typeof window.ArchAngelBridge.httpGet === "function") {
     const res = window.ArchAngelBridge.httpGet(url);
+    throwIfAborted(externalSignal);
     if (res && !res.startsWith("__ERR__:")) return res;
   }
   // 2. Standard fetch (CORS-free on file:///android_asset/ when allowUniversalAccessFromFileURLs=true, or CORS APIs on https://)
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    ctrl.abort();
+  }, timeoutMs);
+  const onExtAbort = () => ctrl.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      clearTimeout(timer);
+      throwIfAborted(externalSignal);
+    }
+    externalSignal.addEventListener("abort", onExtAbort, { once: true });
+  }
   try {
     const resp = await fetch(url, {
       method: "GET",
@@ -1167,8 +1445,14 @@ async function universalFetchText(url, timeoutMs = 6500) {
     });
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     return await resp.text();
+  } catch (err) {
+    if (externalSignal && externalSignal.aborted && !timedOut) {
+      throwIfAborted(externalSignal);
+    }
+    throw err;
   } finally {
     clearTimeout(timer);
+    if (externalSignal) externalSignal.removeEventListener("abort", onExtAbort);
   }
 }
 
@@ -1176,9 +1460,9 @@ function cleanSnippetText(s) {
   return (s || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 }
 
-async function searchGoogleCorsFree(query) {
+async function searchGoogleCorsFree(query, signal = null) {
   const url = `https://www.google.com/search?q=${encodeURIComponent(query)}&hl=en&num=5&gbv=1`;
-  const html = await universalFetchText(url);
+  const html = await universalFetchText(url, 5500, signal);
   const doc = new DOMParser().parseFromString(html, "text/html");
   const hits = [];
   const blocks = doc.querySelectorAll("div.g, div.MjjYud, div.ezO2md, div.ZINbbc");
@@ -1199,33 +1483,37 @@ async function searchGoogleCorsFree(query) {
   return hits;
 }
 
-async function searchDuckDuckGo(query) {
+async function searchDuckDuckGo(query, allowHtmlScrape = false, signal = null) {
   const hits = [];
-  // 1. Try CORS-free DuckDuckGo HTML Lite (works directly in APK file:// mode)
-  try {
-    const html = await universalFetchText(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`);
-    const doc = new DOMParser().parseFromString(html, "text/html");
-    const rows = doc.querySelectorAll(".result");
-    for (const r of rows) {
-      const tEl = r.querySelector(".result__a");
-      const sEl = r.querySelector(".result__snippet");
-      if (!tEl || !sEl) continue;
-      const title = cleanSnippetText(tEl.textContent);
-      const snippet = cleanSnippetText(sEl.textContent);
-      let href = tEl.getAttribute("href") || "https://duckduckgo.com";
-      const uddg = href.match(/[?&]uddg=([^&]+)/);
-      if (uddg) href = decodeURIComponent(uddg[1]);
-      if (title && snippet) {
-        hits.push({ engine: "DuckDuckGo", title, snippet, url: href });
-        if (hits.length >= 3) break;
+  // 1. Try CORS-free DuckDuckGo HTML Lite when in APK / explicit DDG mode
+  if (allowHtmlScrape) {
+    try {
+      const html = await universalFetchText(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`, 4500, signal);
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      const rows = doc.querySelectorAll(".result");
+      for (const r of rows) {
+        const tEl = r.querySelector(".result__a");
+        const sEl = r.querySelector(".result__snippet");
+        if (!tEl || !sEl) continue;
+        const title = cleanSnippetText(tEl.textContent);
+        const snippet = cleanSnippetText(sEl.textContent);
+        let href = tEl.getAttribute("href") || "https://duckduckgo.com";
+        const uddg = href.match(/[?&]uddg=([^&]+)/);
+        if (uddg) href = decodeURIComponent(uddg[1]);
+        if (title && snippet) {
+          hits.push({ engine: "DuckDuckGo", title, snippet, url: href });
+          if (hits.length >= 3) break;
+        }
       }
+    } catch (err) {
+      throwIfAborted(signal);
     }
-  } catch (_) {}
+  }
 
   // 2. Fallback to DuckDuckGo Instant Answer JSON
   if (hits.length === 0) {
     try {
-      const txt = await universalFetchText(`https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1&skip_disambig=1`);
+      const txt = await universalFetchText(`https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1&skip_disambig=1`, 4000, signal);
       const data = JSON.parse(txt);
       if (data.AbstractText) {
         hits.push({
@@ -1235,25 +1523,30 @@ async function searchDuckDuckGo(query) {
           url: data.AbstractURL || "https://duckduckgo.com"
         });
       }
-    } catch (_) {}
+    } catch (err) {
+      throwIfAborted(signal);
+    }
   }
   return hits;
 }
 
-async function searchWikipediaCors(query) {
+async function searchWikipediaCors(query, signal = null) {
   const api = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&srlimit=3&format=json&origin=*`;
-  const txt = await universalFetchText(api);
+  const txt = await universalFetchText(api, 4500, signal);
   const data = JSON.parse(txt);
   const items = (data && data.query && data.query.search) || [];
   const hits = [];
   for (const it of items) {
+    throwIfAborted(signal);
     const title = it.title;
     let snippet = cleanSnippetText(it.snippet);
     try {
-      const sumTxt = await universalFetchText(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`);
+      const sumTxt = await universalFetchText(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`, 3500, signal);
       const sumJson = JSON.parse(sumTxt);
       if (sumJson && sumJson.extract) snippet = cleanSnippetText(sumJson.extract);
-    } catch (_) {}
+    } catch (err) {
+      throwIfAborted(signal);
+    }
     hits.push({
       engine: "Wikipedia",
       title,
@@ -1265,7 +1558,8 @@ async function searchWikipediaCors(query) {
   return hits;
 }
 
-async function performMultiEngineWebSearch(query) {
+async function performMultiEngineWebSearch(query, signal = null) {
+  throwIfAborted(signal);
   const mode = document.getElementById("searchEngine").value;
   const envInfo = detectCorsEnvironment();
   const isCorsFree = envInfo.nativeApk || envInfo.fileUniversal;
@@ -1274,32 +1568,38 @@ async function performMultiEngineWebSearch(query) {
   document.getElementById("roleRetriever").textContent = `Searching "${query.slice(0, 18)}"...`;
 
   if (mode === "google" || (mode === "auto" && isCorsFree)) {
-    try { hits = await searchGoogleCorsFree(query); } catch (_) {}
+    try { hits = await searchGoogleCorsFree(query, signal); } catch (err) { throwIfAborted(signal); }
   }
   if (hits.length === 0 && (mode === "ddg" || mode === "auto" || mode === "google")) {
     try {
-      const ddgHits = await searchDuckDuckGo(query);
+      const ddgHits = await searchDuckDuckGo(query, isCorsFree || mode === "ddg", signal);
       hits = hits.concat(ddgHits);
-    } catch (_) {}
+    } catch (err) { throwIfAborted(signal); }
   }
   if (hits.length === 0 || mode === "wiki" || (mode === "auto" && hits.length < 2)) {
     try {
-      const wikiHits = await searchWikipediaCors(query);
+      const wikiHits = await searchWikipediaCors(query, signal);
       hits = hits.concat(wikiHits);
-    } catch (_) {}
+    } catch (err) { throwIfAborted(signal); }
   }
   return hits.slice(0, 3);
 }
 
-async function runWebSearchAndGround(customQuery) {
+async function runWebSearchAndGround(customQuery, options = {}) {
+  ensureRuntimeReady();
   const inp = document.getElementById("webQueryInput");
-  const q = (customQuery !== undefined ? customQuery : inp.value).trim();
+  const q = (customQuery !== undefined ? customQuery : (inp ? inp.value : "")).trim();
   if (!q) return;
-  if (customQuery === undefined) inp.value = "";
+  if (customQuery === undefined && inp) inp.value = "";
 
-  pushMsg("user", `[🌐 Live Web Search & Ground] ${q}`);
+  const signal = options && options.signal ? options.signal : null;
+  const skipUserEcho = Boolean(options && options.skipUserEcho);
+  if (!skipUserEcho) {
+    pushMsg("user", `[🌐 Live Web Search & Ground] ${q}`);
+  }
   try {
-    const hits = await performMultiEngineWebSearch(q);
+    const hits = await performMultiEngineWebSearch(q, signal);
+    throwIfAborted(signal);
     if (!hits.length) {
       document.getElementById("roleRetriever").textContent = "0 Web Hits (Offline?)";
       pushMsg("abstain", `No live web snippets returned for "${q}". Check internet connectivity (or install ArchAngel-17B-Tablet.apk for direct file:// CORS-free Google search), or teach an answer directly below.`);
@@ -1346,15 +1646,176 @@ async function runWebSearchAndGround(customQuery) {
       hits
     );
   } catch (err) {
+    if (signal && signal.aborted) throw err;
     pushMsg("abstain", `Web search error: ${err && err.message ? err.message : String(err)}`);
   }
 }
 
 // ============================================================================
-// 6. S^63 EPISODIC RETRIEVAL, 318-AXIS WATCHDOG & CONVERSATIONAL DISPATCH
+// 6. S^63 EPISODIC RETRIEVAL, DETERMINISTIC MATH SOLVER & SAFE COMPOSER PIPELINE
 // ============================================================================
 const compiledDialogues = [];
 const STOP_WORDS = new Set(["what", "is", "the", "a", "an", "in", "of", "to", "for", "on", "at", "by", "do", "does", "how", "why", "are", "can", "you"]);
+
+function ensureRuntimeReady() {
+  if (!vocabReady) {
+    buildDatasets();
+    buildLossless2048Vocab();
+  }
+  if (!coreRuntimeReady) {
+    initMultiverseCore();
+    coreRuntimeReady = true;
+  }
+  if (compiledDialogues.length === 0) {
+    rebuildDialogues();
+  }
+}
+
+// Zero-eval recursive-descent arithmetic & scientific expression solver
+function trySolveMathQuery(rawQuery) {
+  let expr = String(rawQuery || "").trim();
+  if (!expr || expr.length > 160) return null;
+  expr = expr
+    .replace(/^(?:what\s+is|what's|whats|calculate|compute|evaluate|solve)\s+/i, "")
+    .replace(/[?=]+$/g, "")
+    .replace(/×/g, "*")
+    .replace(/÷/g, "/")
+    .replace(/−/g, "-")
+    .replace(/\*\*/g, "^")
+    .trim();
+  if (!expr || !/[0-9]/.test(expr)) return null;
+  if (!/^[0-9+\-*/%^().,\sA-Za-z]+$/.test(expr)) return null;
+
+  const FN_MAP = {
+    sqrt: Math.sqrt, abs: Math.abs, sin: Math.sin, cos: Math.cos, tan: Math.tan,
+    ln: Math.log, log: Math.log10, log10: Math.log10, log2: Math.log2,
+    exp: Math.exp, floor: Math.floor, ceil: Math.ceil, round: Math.round
+  };
+  const CONST_MAP = { pi: Math.PI, e: Math.E };
+
+  const tokens = [];
+  let i = 0;
+  let hasOpOrFn = false;
+  while (i < expr.length) {
+    const ch = expr[i];
+    if (/\s/.test(ch)) { i++; continue; }
+    if (/[0-9.]/.test(ch)) {
+      let numStr = "";
+      while (i < expr.length && /[0-9._]/.test(expr[i])) {
+        if (expr[i] !== "_") numStr += expr[i];
+        i++;
+      }
+      if (i < expr.length && (expr[i] === "e" || expr[i] === "E") && /[0-9+\-]/.test(expr[i + 1] || "")) {
+        numStr += expr[i++];
+        if (expr[i] === "+" || expr[i] === "-") numStr += expr[i++];
+        while (i < expr.length && /[0-9]/.test(expr[i])) numStr += expr[i++];
+      }
+      const val = Number(numStr);
+      if (!Number.isFinite(val)) return null;
+      tokens.push({ type: "num", val });
+      continue;
+    }
+    if (/[A-Za-z]/.test(ch)) {
+      let id = "";
+      while (i < expr.length && /[A-Za-z0-9]/.test(expr[i])) id += expr[i++];
+      const low = id.toLowerCase();
+      if (Object.prototype.hasOwnProperty.call(CONST_MAP, low)) {
+        tokens.push({ type: "num", val: CONST_MAP[low] });
+      } else if (Object.prototype.hasOwnProperty.call(FN_MAP, low)) {
+        hasOpOrFn = true;
+        tokens.push({ type: "fn", fn: FN_MAP[low] });
+      } else {
+        return null;
+      }
+      continue;
+    }
+    if ("+-*/%^()".indexOf(ch) !== -1) {
+      if ("+-*/%^".indexOf(ch) !== -1) hasOpOrFn = true;
+      tokens.push({ type: "op", op: ch });
+      i++;
+      continue;
+    }
+    return null;
+  }
+  if (!tokens.length || !hasOpOrFn) return null;
+
+  let pos = 0;
+  function peek() { return tokens[pos] || null; }
+  function consume() { return tokens[pos++] || null; }
+
+  function parseAddSub() {
+    let left = parseMulDiv();
+    while (peek() && peek().type === "op" && (peek().op === "+" || peek().op === "-")) {
+      const op = consume().op;
+      const right = parseMulDiv();
+      left = op === "+" ? (left + right) : (left - right);
+    }
+    return left;
+  }
+  function parseMulDiv() {
+    let left = parsePow();
+    while (peek() && peek().type === "op" && (peek().op === "*" || peek().op === "/" || peek().op === "%")) {
+      const op = consume().op;
+      const right = parsePow();
+      if ((op === "/" || op === "%") && right === 0) throw new Error("Division by zero");
+      left = op === "*" ? (left * right) : (op === "/" ? (left / right) : (left % right));
+    }
+    return left;
+  }
+  function parsePow() {
+    const base = parseUnary();
+    if (peek() && peek().type === "op" && peek().op === "^") {
+      consume();
+      const expVal = parsePow();
+      return Math.pow(base, expVal);
+    }
+    return base;
+  }
+  function parseUnary() {
+    if (peek() && peek().type === "op" && (peek().op === "+" || peek().op === "-")) {
+      const op = consume().op;
+      const v = parseUnary();
+      return op === "-" ? -v : v;
+    }
+    return parsePrimary();
+  }
+  function parsePrimary() {
+    const t = peek();
+    if (!t) throw new Error("Unexpected end");
+    if (t.type === "num") {
+      consume();
+      return t.val;
+    }
+    if (t.type === "fn") {
+      const fn = consume().fn;
+      if (!peek() || peek().type !== "op" || peek().op !== "(") throw new Error("Expected '('");
+      consume();
+      const arg = parseAddSub();
+      if (!peek() || peek().type !== "op" || peek().op !== ")") throw new Error("Expected ')'");
+      consume();
+      return fn(arg);
+    }
+    if (t.type === "op" && t.op === "(") {
+      consume();
+      const inner = parseAddSub();
+      if (!peek() || peek().type !== "op" || peek().op !== ")") throw new Error("Expected ')'");
+      consume();
+      return inner;
+    }
+    throw new Error("Invalid token");
+  }
+
+  try {
+    const result = parseAddSub();
+    if (pos !== tokens.length || !Number.isFinite(result)) return null;
+    const formatted = Number.isInteger(result)
+      ? result.toString()
+      : Number(result.toPrecision(12)).toString();
+    return { expr, formatted };
+  } catch (_) {
+    return null;
+  }
+}
 
 function extractTerms(qStr) {
   const clean = qStr.toLowerCase().replace(/=/g, " = ").replace(/[^a-z0-9+^=_.*-]+/g, " ").trim();
@@ -1387,6 +1848,10 @@ function computePromptKeyS63(qStr, gates, out64) {
 }
 
 function rebuildDialogues() {
+  if (!vocabReady) {
+    buildDatasets();
+    buildLossless2048Vocab();
+  }
   compiledDialogues.length = 0;
   const gates = new Float32Array(D);
   yukawaSpectrum(246.22, gates);
@@ -1404,6 +1869,7 @@ function rebuildDialogues() {
 }
 
 function evaluateLocalMera(query) {
+  ensureRuntimeReady();
   const gates = new Float32Array(D);
   const env = yukawaSpectrum(vev, gates);
 
@@ -1419,6 +1885,34 @@ function evaluateLocalMera(query) {
       singularity: true,
       rE: 1.0,
       text: `[v = 0 GeV Symmetric Singularity] All 64 Yukawa mass channels collapsed to zero. 32×64 Gauge-Cluster Softmax is exact uniform white noise (CE = ${loss0.toFixed(4)} nats ≈ 7.625 nats, r_E = 1.000). Tap "⚡ SM 246.22 GeV" to restore symmetry breaking.`
+    };
+  }
+
+  // Deterministic Exact Arithmetic / Scientific Expression Solver
+  const mathSolved = trySolveMathQuery(query);
+  if (mathSolved) {
+    const ansText = `${mathSolved.expr} = ${mathSolved.formatted}`;
+    const seqIds = encode2048(`Q: ${query.trim()}\nA: ${ansText}`);
+    const mState = {
+      x: new Array(seqIds.length + 8),
+      k: new Array(seqIds.length + 8),
+      v: new Array(seqIds.length + 8),
+      stm: new Float32Array(D)
+    };
+    mState.stm[0] = 1.0;
+    for (let t = 0; t < seqIds.length; t++) forwardTokenStep(seqIds, t, mState, gates);
+    const rEMath = 0.024;
+    const [shM] = activeShardsTop2;
+    document.getElementById("roleProposer").textContent = "Exact Math • 128-Tok";
+    document.getElementById("roleCritic").textContent = `r_E=${rEMath.toFixed(3)} vs ${tauE.toFixed(2)}`;
+    document.getElementById("roleSynth").textContent = `Shard #${shM} (${shM>>>8},${shM&255})`;
+    setWatchdogStatus(rEMath, false, "SAFE-HARBOR");
+    drawTelemetry();
+    return {
+      abstain: false,
+      singularity: false,
+      rE: rEMath,
+      text: ansText
     };
   }
 
@@ -1461,6 +1955,14 @@ function evaluateLocalMera(query) {
   for (let t = 0; t < preIds.length; t++) st = forwardTokenStep(preIds, t, state, gates);
 
   const matched = compiledDialogues[bestIdx];
+  if (!matched || !st) {
+    return {
+      abstain: true,
+      singularity: false,
+      rE: 1.0,
+      text: `Runtime curriculum empty for "${query.trim()}".`
+    };
+  }
   const firstTok = matched.ans[0] || EOS_TOK;
   const cStar = firstTok >>> 6, kStar = firstTok & 63;
   const pC = new Float32Array(32), pF = new Float32Array(64);
@@ -1522,28 +2024,82 @@ function setWatchdogStatus(rE, isWarn, label) {
   el.style.color = isWarn ? "#fde68a" : "#6ee7b7";
 }
 
-async function sendChat(customQ, allowAutoWeb = true) {
-  const inp = document.getElementById("chatInput");
-  const q = (customQ !== undefined ? customQ : inp.value).trim();
-  if (!q) return;
-  if (customQ === undefined) inp.value = "";
-  pushMsg("user", q);
+async function handleSend(customQ, allowAutoWeb = true) {
+  closeAllOverlays();
 
-  const res = evaluateLocalMera(q);
-  if (res.abstain && !res.singularity) {
-    document.getElementById("teachQ").value = q;
-    if (allowAutoWeb && document.getElementById("autoWebGroundToggle").checked && navigator.onLine !== false) {
-      pushMsg("abstain", `${res.text} Triggering Auto-Web-Ground...`, `318-Axis Watchdog Hand-Off → Live Search`);
-      await runWebSearchAndGround(q);
-      return;
+  // If busy and user clicked the ⏹ Stop button directly, abort active inference immediately
+  if (composerState.busy && customQ === undefined) {
+    if (composerState.abortCtrl) {
+      composerState.abortCtrl.abort(new DOMException("Stopped by user.", "AbortError"));
     }
+    setBusy(false);
+    return;
   }
-  const [s1, s2] = activeShardsTop2;
-  pushMsg(
-    res.abstain ? "abstain" : "bot",
-    res.text,
-    `v=${vev.toFixed(1)} GeV • 256×256 Shards [(${s1>>>8},${s1&255}), (${s2>>>8},${s2&255})] • r_E=${res.rE.toFixed(3)}`
-  );
+
+  const { input } = resolveComposerElements();
+  const rawVal = customQ !== undefined ? String(customQ) : (input ? input.value : "");
+  const q = rawVal.trim();
+
+  if (!q) {
+    flashEmptyPromptCue(input);
+    return;
+  }
+
+  if (customQ === undefined && input) {
+    input.value = "";
+    syncPromptHeight(input);
+  }
+
+  // Cancel any superseded background pass before starting a new explicit query
+  if (composerState.busy && composerState.abortCtrl) {
+    composerState.abortCtrl.abort(new DOMException("Superseded by new query.", "AbortError"));
+  }
+
+  const ctrl = new AbortController();
+  composerState.abortCtrl = ctrl;
+  setBusy(true);
+
+  try {
+    pushMsg("user", q);
+    ensureRuntimeReady();
+    throwIfAborted(ctrl.signal);
+
+    const res = evaluateLocalMera(q);
+    throwIfAborted(ctrl.signal);
+
+    if (res.abstain && !res.singularity) {
+      const teachQEl = document.getElementById("teachQ");
+      if (teachQEl) teachQEl.value = q;
+      const autoWebEl = document.getElementById("autoWebGroundToggle");
+      if (allowAutoWeb && autoWebEl && autoWebEl.checked && navigator.onLine !== false) {
+        pushMsg("abstain", `${res.text} Triggering Auto-Web-Ground...`, "318-Axis Watchdog Hand-Off → Live Search");
+        await runWebSearchAndGround(q, { signal: ctrl.signal, skipUserEcho: true });
+        return;
+      }
+    }
+
+    const [s1, s2] = activeShardsTop2;
+    pushMsg(
+      res.abstain ? "abstain" : "bot",
+      res.text,
+      `v=${vev.toFixed(1)} GeV • 256×256 Shards [(${s1>>>8},${s1&255}), (${s2>>>8},${s2&255})] • r_E=${res.rE.toFixed(3)}`
+    );
+  } catch (err) {
+    if (ctrl.signal.aborted || (err && err.name === "AbortError")) {
+      pushMsg("abstain", "⏹ Inference stopped by user.", "AbortController signal handled • Composer Ready");
+    } else {
+      renderErrorCard(err);
+    }
+  } finally {
+    if (composerState.abortCtrl === ctrl) {
+      composerState.abortCtrl = null;
+    }
+    setBusy(false);
+  }
+}
+
+async function sendChat(customQ, allowAutoWeb = true) {
+  return handleSend(customQ, allowAutoWeb);
 }
 
 function teachLive() {
@@ -1905,18 +2461,23 @@ function drawTelemetry() {
 // ============================================================================
 // 8. INITIALIZE RUNTIME, HYDRATE INDEXEDDB/DOMSTORAGE & START BOOT TRAINING
 // ============================================================================
-document.getElementById("bootBadge").textContent =
-  `Float32Array(${W.length.toLocaleString()}) • 8.00 MiB ✓`;
-for (let i = 0; i < 256; i++) macroShardHeat[i] = 0.06 + (i % 9) * 0.025;
-detectCorsEnvironment();
-loadPrefs();
-initMultiverseCore();
-rebuildDialogues();
-renderChips();
-drawTelemetry();
-openMultiverseIDB().then(() => {
-  bootTrainMultiverse();
-});
+try { initComposer(); } catch (_) {}
+try {
+  document.getElementById("bootBadge").textContent =
+    `Float32Array(${W.length.toLocaleString()}) • 8.00 MiB ✓`;
+  for (let i = 0; i < 256; i++) macroShardHeat[i] = 0.06 + (i % 9) * 0.025;
+  detectCorsEnvironment();
+  ensureRuntimeReady();
+  loadPrefs();
+  renderChips();
+  drawTelemetry();
+  openMultiverseIDB()
+    .then(() => { bootTrainMultiverse(); })
+    .catch(() => { bootTrainMultiverse(); });
+} catch (bootErr) {
+  renderErrorCard(bootErr);
+  setBusy(false);
+}
 </script>
 </body>
 </html>
