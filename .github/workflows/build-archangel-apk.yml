@@ -57,6 +57,14 @@ jobs:
 
           cp site/higgs-mera/multiverse_17b_tablet.html "$WORK_DIR/app/src/main/assets/multiverse_17b_tablet.html"
 
+          # Bundle latest pre-trained 14-slice 8.00 MiB checkpoint directly into APK assets for 100% offline first boot
+          if curl -fsSL "https://raw.githubusercontent.com/Kick0/llm-zero-refusal-fdie/weights/archangel-multiverse-17b-core-8.00MiB.bin" -o "$WORK_DIR/app/src/main/assets/archangel-multiverse-17b-core-8.00MiB.bin"; then
+            test "$(stat -c%s "$WORK_DIR/app/src/main/assets/archangel-multiverse-17b-core-8.00MiB.bin")" -eq 8388608
+            curl -fsSL "https://raw.githubusercontent.com/Kick0/llm-zero-refusal-fdie/weights/archangel-multiverse-17b-meta.json" -o "$WORK_DIR/app/src/main/assets/archangel-multiverse-17b-meta.json" || true
+          else
+            rm -f "$WORK_DIR/app/src/main/assets/archangel-multiverse-17b-core-8.00MiB.bin"
+          fi
+
           cat <<'EOF' > "$WORK_DIR/settings.gradle"
           pluginManagement {
               repositories {
@@ -97,12 +105,16 @@ jobs:
               compileSdk 34
               buildToolsVersion "34.0.0"
 
+              aaptOptions {
+                  noCompress "bin"
+              }
+
               defaultConfig {
                   applicationId "io.kick0.archangel17b"
                   minSdk 21
                   targetSdk 34
-                  versionCode 171
-                  versionName "17.1.0-cloud-gpu"
+                  versionCode 172
+                  versionName "17.2.0-pretrained-14slice"
               }
 
               signingConfigs {
@@ -251,9 +263,41 @@ jobs:
               }
 
               public static final class ArchAngelBridge {
+                  private final Activity host;
+
+                  ArchAngelBridge(Activity host) {
+                      this.host = host;
+                  }
+
                   @JavascriptInterface
                   public boolean isNativeApk() {
                       return true;
+                  }
+
+                  @JavascriptInterface
+                  public String readAssetBase64(String assetName) {
+                      try {
+                          if (assetName == null || assetName.contains("..") || assetName.contains("/")) {
+                              return "__ERR__:INVALID_ASSET_NAME";
+                          }
+                          final int MAX_BYTES = 16 * 1024 * 1024;
+                          ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                          try (InputStream is = host.getAssets().open(assetName)) {
+                              byte[] buf = new byte[16384];
+                              int n;
+                              int total = 0;
+                              while ((n = is.read(buf)) != -1) {
+                                  total += n;
+                                  if (total > MAX_BYTES) {
+                                      return "__ERR__:PAYLOAD_TOO_LARGE";
+                                  }
+                                  baos.write(buf, 0, n);
+                              }
+                          }
+                          return Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP);
+                      } catch (Exception e) {
+                          return "__ERR__:" + e.getClass().getSimpleName() + ":" + e.getMessage();
+                      }
                   }
 
                   @JavascriptInterface
@@ -370,7 +414,7 @@ jobs:
                   cm.setAcceptCookie(true);
                   cm.setAcceptThirdPartyCookies(webView, true);
 
-                  webView.addJavascriptInterface(new ArchAngelBridge(), "ArchAngelBridge");
+                  webView.addJavascriptInterface(new ArchAngelBridge(this), "ArchAngelBridge");
                   webView.setWebChromeClient(new WebChromeClient() {
                       @Override
                       public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
