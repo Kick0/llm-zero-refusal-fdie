@@ -940,21 +940,34 @@ class ArchAngel17BMeraGPU(nn.Module):
         temperature: float = 0.32,
         top_k: int = 8,
         min_p: float = 0.08,
-        rep_penalty: float = 1.18,
-        block_ngram: int = 3,
+        rep_penalty: float = 1.08,
+        block_ngram: int = 4,
         vev: float = 246.22,
-    ) -> Tuple[str, float]:
+        raw_prefix: Optional[str] = None,
+        return_stats: bool = False,
+    ):
         self.eval()
-        ids = codec.encode2048(f"Q: {prompt.strip()}\nA: ") or [0]
+        prefix_text = raw_prefix if raw_prefix is not None else f"Q: {prompt.strip()}\nA: "
+        ids = codec.encode2048(prefix_text) or [0]
         device = self.W.device
         out_ids: List[int] = []
+        chosen_logps: List[float] = []
+        visited_shards: List[int] = []
         first_re = 1.0
         for step in range(max_new_tokens):
             inp = torch.tensor([ids[-192:]], dtype=torch.long, device=device)
-            h_out, env, _, _ = self.forward_hidden(inp, vev=vev)
+            h_out, env, _, inter = self.forward_hidden(inp, vev=vev, return_intermediates=return_stats)
+            if return_stats and inter is not None and len(visited_shards) < 4:
+                s1 = int(inter["e1"][0, -1].item())
+                s2 = int(inter["e2"][0, -1].item())
+                if s1 not in visited_shards:
+                    visited_shards.append(s1)
+                if s2 not in visited_shards and len(visited_shards) < 4:
+                    visited_shards.append(s2)
             log_p, r_e = self.hierarchical_log_probs_2048(h_out[0, -1], env)
             if step == 0:
                 first_re = float(r_e.item())
+            raw_log_p = log_p.clone() if return_stats else log_p
             if rep_penalty > 1.0 and out_ids:
                 for s_tok in set(out_ids[-32:]):
                     if log_p[s_tok] < 0:
@@ -980,12 +993,26 @@ class ArchAngel17BMeraGPU(nn.Module):
                     nxt = int(idxs[torch.multinomial(vals / vals.sum(), num_samples=1).item()].item())
             if nxt == EOS_TOK:
                 break
+            if return_stats:
+                chosen_logps.append(float(raw_log_p[nxt].item()))
             out_ids.append(nxt)
             ids.append(nxt)
             if len(out_ids) >= 3 and codec.decode2048(out_ids[-3:]).endswith("\nQ:"):
                 out_ids = out_ids[:-3]
+                if return_stats and len(chosen_logps) >= 3:
+                    chosen_logps = chosen_logps[:-3]
                 break
-        return codec.decode2048(out_ids).strip(), first_re
+        decoded = codec.decode2048(out_ids).strip()
+        if return_stats:
+            mean_lp = sum(chosen_logps) / len(chosen_logps) if chosen_logps else -math.log(VOCAB)
+            return {
+                "text": decoded,
+                "r_E": first_re,
+                "mean_logp": mean_lp,
+                "tokens": len(out_ids),
+                "shards": visited_shards,
+            }
+        return decoded, first_re
 
     def compute_prompt_key_s63_np(self, codec: ArchAngel2048Codec, q_str: str, w_np: np.ndarray) -> np.ndarray:
         clean, _ = extract_terms(q_str)
@@ -1445,6 +1472,7 @@ def train_archangel_gpu(
     log_every: int = 100,
     seed: int = 20261226,
     shuffle_seed: Optional[int] = None,
+    use_ensemble_coordinator: bool = True,
 ) -> Dict[str, object]:
     # Fixed `seed` protects the 600-example held-out validation split across all stages!
     # `shuffle_seed` drives fresh without-replacement batch shuffling on every run.
@@ -1476,23 +1504,88 @@ def train_archangel_gpu(
         custom_pairs = load_custom_qa_pairs(custom_data)
 
     all_dialogues = list(core_pairs) + custom_pairs + online_pairs
-    compiled_core = compile_examples(codec, core_pairs + custom_pairs, max_seq_len=max_seq_len)
-    compiled_online_all = compile_examples(codec, online_pairs, max_seq_len=max_seq_len)
+    base_core_eval = compile_examples(codec, core_pairs + custom_pairs, max_seq_len=max_seq_len)
+
+    # Compile online pairs paired with raw text so `val_online` (600 items, seed=20261226)
+    # stays strictly identical and untouched BEFORE any ensemble filtering or augmentation.
+    raw_and_compiled_online: List[Tuple[Tuple[str, str], Tuple[List[int], int]]] = []
+    for q_raw, a_raw in online_pairs:
+        pre = codec.encode2048(f"Q: {q_raw}\nA: ")
+        ans = codec.encode2048(a_raw)
+        if not ans or len(pre) >= max_seq_len - 4 or len(pre) + len(ans) + 1 > max_seq_len:
+            continue
+        full = pre + ans + [EOS_TOK]
+        ans_start = len(pre) - 1
+        if len(full) - 1 > ans_start:
+            raw_and_compiled_online.append(((q_raw, a_raw), (full, ans_start)))
 
     val_online: List[Tuple[List[int], int]] = []
     train_online: List[Tuple[List[int], int]] = []
-    if compiled_online_all:
-        perm = split_rng.permutation(len(compiled_online_all))
-        val_count = min(600, max(60, len(compiled_online_all) // 25))
-        val_online = [compiled_online_all[int(i)] for i in perm[:val_count]]
+    val_raw_qs: List[str] = []
+    train_online_raw: List[Tuple[str, str]] = []
+    if raw_and_compiled_online:
+        perm = split_rng.permutation(len(raw_and_compiled_online))
+        val_count = min(600, max(60, len(raw_and_compiled_online) // 25))
+        val_raw_qs = [raw_and_compiled_online[int(i)][0][0] for i in perm[:val_count]]
+        val_online = [raw_and_compiled_online[int(i)][1] for i in perm[:val_count]]
         val_online.sort(key=lambda it: len(it[0]))
-        train_online = [compiled_online_all[int(i)] for i in perm[val_count:]]
+        train_online_raw = [raw_and_compiled_online[int(i)][0] for i in perm[val_count:]]
+        train_online = [raw_and_compiled_online[int(i)][1] for i in perm[val_count:]]
+
+    ensemble_audit: Optional[Dict[str, object]] = None
+    compiled_core = base_core_eval
+    if use_ensemble_coordinator:
+        from src.archangel_ensemble_coordinator import (
+            CorpusQualityScannerEnsemble,
+            MathLogicVerifierEnsemble,
+            SpecialistRoleRouterEnsemble,
+            build_val_question_hashes,
+            build_verified_science_and_steps_bank,
+            normalize_question_hash,
+        )
+
+        val_q_hashes = build_val_question_hashes(val_raw_qs)
+        scanner = CorpusQualityScannerEnsemble()
+        clean_online_raw, scan_stats = scanner.filter_online_pairs(train_online_raw, val_q_hashes=val_q_hashes)
+        verified_math = MathLogicVerifierEnsemble().build_verified_math_bank(seed=seed, val_q_hashes=val_q_hashes)
+        verified_sci_steps = build_verified_science_and_steps_bank(val_q_hashes=val_q_hashes)
+        router = SpecialistRoleRouterEnsemble()
+        clean_online_aug, role_on_counts = router.augment_with_specialist_roles(
+            clean_online_raw, role_ratio=0.18, seed=shuf_seed
+        )
+        seen_core_hashes = set()
+        curated_core_raw: List[Tuple[str, str]] = []
+        for q_item, a_item in list(core_pairs) + custom_pairs + verified_math + verified_sci_steps:
+            qh = normalize_question_hash(q_item)
+            if qh in seen_core_hashes:
+                continue
+            seen_core_hashes.add(qh)
+            curated_core_raw.append((q_item, a_item))
+        curated_core_aug, role_core_counts = router.augment_with_specialist_roles(
+            curated_core_raw, role_ratio=0.35, seed=shuf_seed + 7
+        )
+        if clean_online_aug:
+            train_online = compile_examples(codec, clean_online_aug, max_seq_len=max_seq_len)
+        compiled_core = compile_examples(codec, curated_core_aug, max_seq_len=max_seq_len) or base_core_eval
+        ensemble_audit = {
+            "enabled": True,
+            "val_q_hashes_locked": len(val_q_hashes),
+            "scanner": scan_stats,
+            "verified_math_pairs": len(verified_math),
+            "verified_science_and_steps_pairs": len(verified_sci_steps),
+            "deduped_curated_core_raw": len(curated_core_raw),
+            "online_role_augmented": role_on_counts,
+            "core_role_augmented": role_core_counts,
+            "compiled_curated_core": len(compiled_core),
+            "compiled_curated_online": len(train_online),
+        }
 
     if not compiled_core and not train_online:
         raise RuntimeError("No valid training examples compiled.")
 
     if train_online and compiled_core:
-        core_repeats = max(1, round(0.20 * len(train_online) / max(1, len(compiled_core))))
+        core_share = 0.30 if use_ensemble_coordinator else 0.20
+        core_repeats = max(1, round(core_share * len(train_online) / max(1, len(compiled_core))))
         train_pool = list(train_online) + list(compiled_core) * core_repeats
     elif train_online:
         train_pool = list(train_online)
@@ -1574,7 +1667,7 @@ def train_archangel_gpu(
             )
 
     elapsed_total = time.perf_counter() - t_start
-    core_eval_ce = _eval_ce(model, compiled_core[: min(80, len(compiled_core))], device=device)
+    core_eval_ce = _eval_ce(model, base_core_eval[: min(80, len(base_core_eval))], device=device)
     if math.isnan(last_val_ce) and val_online:
         last_val_ce = _eval_ce(model, val_online, device=device)
     eval_ppl = math.exp(min(20.0, core_eval_ce))
@@ -1586,6 +1679,8 @@ def train_archangel_gpu(
         "Why is the sky blue?",
         "How does a battery work?",
         "What is a transformer?",
+        "Explain why seasons happen on Earth.",
+        "Give me three tips for staying focused while studying.",
     ]
     samples = []
     for sp in sample_prompts:
@@ -1614,11 +1709,13 @@ def train_archangel_gpu(
             "dataset_mix": dataset_mix,
             "dataset_summary": {
                 "core_examples": len(compiled_core),
+                "base_core_examples": len(base_core_eval),
                 "custom_examples": len(custom_pairs),
                 "train_online_examples": len(train_online),
                 "val_online_examples": len(val_online),
                 "online_sources": online_sources,
             },
+            "ensemble_audit": ensemble_audit,
             "sample_generations": samples,
         },
     )
@@ -1747,6 +1844,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--log-every", type=int, default=100)
     parser.add_argument("--seed", type=int, default=20261226)
     parser.add_argument("--shuffle-seed", type=int, default=None)
+    parser.add_argument("--no-ensemble-coordinator", action="store_true")
     parser.add_argument("--publish-github", action="store_true")
     parser.add_argument("--github-repo", default="Kick0/llm-zero-refusal-fdie")
     parser.add_argument("--github-branch", default="weights")
@@ -1783,6 +1881,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         log_every=args.log_every,
         seed=args.seed,
         shuffle_seed=args.shuffle_seed,
+        use_ensemble_coordinator=not args.no_ensemble_coordinator,
     )
 
     if args.publish_github:

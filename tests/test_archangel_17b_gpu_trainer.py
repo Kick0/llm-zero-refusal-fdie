@@ -295,6 +295,137 @@ console.log(JSON.stringify({
         self.assertGreaterEqual(r_e, 0.0)
         self.assertLessEqual(r_e, 1.05)
 
+    def test_ensemble_coordinator_curation_and_math_verifier(self) -> None:
+        from src.archangel_ensemble_coordinator import (
+            CorpusQualityScannerEnsemble,
+            MathLogicVerifierEnsemble,
+            SpecialistRoleRouterEnsemble,
+            build_val_question_hashes,
+            build_verified_science_and_steps_bank,
+            classify_prompt_domain,
+            normalize_question_hash,
+            try_solve_math_query,
+        )
+
+        self.assertEqual(classify_prompt_domain("What is 2 + 2?"), "MATH")
+        self.assertEqual(classify_prompt_domain("Give me three tips for studying."), "STEPS")
+        self.assertEqual(classify_prompt_domain("Explain why seasons happen on Earth."), "SCIENCE")
+        self.assertEqual(classify_prompt_domain("Hello there!"), "DIRECT")
+        self.assertEqual(try_solve_math_query("What is 12 * 12?"), ("12 * 12", "144"))
+        self.assertIsNone(try_solve_math_query("42"))
+        self.assertIsNone(try_solve_math_query("__import__('os').system('echo x')"))
+
+        val_hashes = build_val_question_hashes(["What is the capital of Mars?"])
+        noisy = [
+            ("What is the capital of Mars?", "Olympus City."),
+            ("Broken (prompt", "Clean answer."),
+            ("Clean prompt?", "Unbalanced (paren answer."),
+            ("List prompt?", "Here are tips: 1) Only one item without a second."),
+            ("Refusal?", "As an AI, I cannot answer that."),
+            ("No ending?", "This sentence stops abruptly without punctuation"),
+            ("Context?", "The passage does not provide that information."),
+            ("Why is the sky blue?", "Earth's atmosphere scatters shorter blue wavelengths via Rayleigh scattering."),
+        ]
+        clean, stats = CorpusQualityScannerEnsemble().filter_online_pairs(noisy, val_q_hashes=val_hashes)
+        self.assertEqual(len(clean), 1)
+        self.assertEqual(clean[0][0], "Why is the sky blue?")
+        self.assertEqual(stats["dropped_val_collision"], 1)
+        self.assertEqual(stats["dropped_unbalanced_delims"], 2)
+        self.assertEqual(stats["dropped_truncated_list"], 1)
+        self.assertEqual(stats["dropped_refusal_boilerplate"], 1)
+        self.assertEqual(stats["dropped_missing_ending"], 1)
+        self.assertEqual(stats["dropped_missing_context"], 1)
+
+        math_bank = MathLogicVerifierEnsemble().build_verified_math_bank(seed=20261226, val_q_hashes=val_hashes)
+        self.assertGreater(len(math_bank), 200)
+        for q, a in math_bank:
+            self.assertNotIn(normalize_question_hash(q), val_hashes)
+            solved = try_solve_math_query(q)
+            if solved is not None:
+                self.assertIn(solved[1], a)
+
+        sci_steps = build_verified_science_and_steps_bank(val_q_hashes=val_hashes)
+        self.assertGreater(len(sci_steps), 120)
+        aug, counts = SpecialistRoleRouterEnsemble().augment_with_specialist_roles(math_bank[:20] + sci_steps[:20], role_ratio=0.3, seed=9)
+        self.assertGreater(len(aug), 40)
+        self.assertGreater(sum(counts.values()), 0)
+
+    def test_blind_watchdog_and_ensemble_generate(self) -> None:
+        from src.archangel_ensemble_coordinator import BlindWatchdogVerifier
+
+        critic = BlindWatchdogVerifier()
+        good = critic.audit_response_blind("What is 2 + 2?", "2 + 2 = 4.", 0.02, -0.05)
+        bad_math = critic.audit_response_blind("What is 2 + 2?", "2 + 2 = 5.", 0.02, -0.05)
+        bad_loop = critic.audit_response_blind("Say hi", "hi there friend hi there friend hi there friend hi there friend.", 0.05, -0.1)
+        bad_delim = critic.audit_response_blind("Test", "Broken (paren.", 0.05, -0.1)
+        self.assertTrue(good["passed"])
+        self.assertFalse(bad_math["passed"])
+        self.assertLess(bad_math["watchdog_score"], good["watchdog_score"])
+        self.assertFalse(bad_loop["no_ngram_loop"])
+        self.assertFalse(bad_delim["balanced_delims"])
+
+        codec = ArchAngel2048Codec()
+        model = ArchAngel17BMeraGPU()
+        res = critic.ensemble_generate(model, codec, "What is 12 * 12?", max_new_tokens=16)
+        self.assertEqual(res["winner_role"], "Math AST")
+        self.assertIn("144", res["answer"])
+        self.assertGreaterEqual(len(res["messages"]), 3)
+        self.assertFalse(res["abstain"])
+
+    def test_tablet_js_micro_ensemble_and_map(self) -> None:
+        node_bin = shutil.which("node")
+        if not node_bin:
+            self.skipTest("node binary not installed on PATH")
+        html_text = HTML_PATH.read_text(encoding="utf-8")
+        js_src = html_text.split("<script>", 1)[1].split("</script>", 1)[0]
+        core_js = js_src.split("// 8. INITIALIZE RUNTIME", 1)[0]
+        driver = r"""
+const noop = () => {};
+const fakeEl = () => ({
+  textContent: "", innerHTML: "", value: "", checked: true, style: {},
+  classList: { add: noop, remove: noop, toggle: noop },
+  setAttribute: noop, removeAttribute: noop, getAttribute: () => "", hasAttribute: () => true,
+  addEventListener: noop, appendChild: noop, querySelector: () => null, querySelectorAll: () => [],
+  getContext: () => ({ clearRect: noop, beginPath: noop, moveTo: noop, lineTo: noop, stroke: noop, fill: noop, arc: noop, fillRect: noop, strokeRect: noop, fillText: noop }),
+  getBoundingClientRect: () => ({ left: 0, width: 760, top: 0, height: 310 }),
+  focus: noop, setPointerCapture: noop, scrollHeight: 40, offsetWidth: 0
+});
+global.document = {
+  getElementById: () => fakeEl(), querySelector: () => null, querySelectorAll: () => [],
+  createElement: () => fakeEl(), addEventListener: noop, documentElement: fakeEl(), fullscreenElement: null
+};
+global.window = { location: { protocol: "https:" }, localStorage: { getItem: () => null, setItem: noop, removeItem: noop }, indexedDB: null };
+global.requestAnimationFrame = noop;
+global.navigator = { userAgent: "node-parity", onLine: false };
+""" + core_js + r"""
+ensureRuntimeReady();
+const gates = new Float32Array(D);
+const env = yukawaSpectrum(246.22, gates);
+const res = runMicroEnsembleCouncil("What is 2 + 2?", gates, env);
+drawEnsembleTopology();
+console.log(JSON.stringify({
+  text: res.text,
+  winnerRole: res.winnerRole,
+  abstain: res.abstain,
+  hubCount: ENSEMBLE_HUBS.length,
+  pillarCount: ENSEMBLE_PILLARS.length,
+  microCount: ensembleGraphState.microAgents.length,
+  messages: ensembleGraphState.totalMessages
+}));
+"""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            js_file = Path(tmpdir) / "ensemble_map.js"
+            js_file.write_text(driver, encoding="utf-8")
+            proc = subprocess.run([node_bin, str(js_file)], capture_output=True, text=True, check=True)
+            out = json.loads(proc.stdout.strip().splitlines()[-1])
+        self.assertEqual(out["winnerRole"], "Math AST")
+        self.assertEqual(out["text"], "2 + 2 = 4.")
+        self.assertFalse(out["abstain"])
+        self.assertEqual(out["pillarCount"], 4)
+        self.assertEqual(out["hubCount"], 14)
+        self.assertEqual(out["microCount"], 96)
+        self.assertGreater(out["messages"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()
