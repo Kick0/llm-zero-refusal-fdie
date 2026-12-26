@@ -70,7 +70,7 @@ jobs:
             fi
           fi
 
-      - name: Train ArchAngel Multiverse-17B v3 (7-Corpus Fresh Shuffle)
+      - name: Train ArchAngel Multiverse-17B v3 (Ensemble Coordinator + 7-Corpus Shuffle)
         env:
           PRESET: ${{ inputs.preset }}
           DATASET_MIX: ${{ inputs.dataset_mix }}

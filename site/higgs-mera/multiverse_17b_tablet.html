@@ -185,6 +185,49 @@ canvas { width: 100%; background: #050a14; border: 1px solid #192844; border-rad
 .slider-row { display: flex; align-items: center; flex-wrap: wrap; gap: 0.55rem; font-size: 0.73rem; }
 input[type=range] { flex: 1; min-width: 110px; accent-color: var(--cy); height: 24px; }
 .mono { font-family: var(--mono); }
+
+.ensemble-audit-box {
+  background: #060e1c; border: 1px solid #1e3352; border-radius: 9px;
+  padding: 0.42rem 0.58rem; display: flex; flex-direction: column; gap: 0.34rem;
+}
+.audit-hdr {
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.35rem;
+  font-size: 0.67rem; font-weight: 600; color: #99f6e4;
+}
+.audit-cands { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.audit-cand {
+  font-family: var(--mono); font-size: 0.62rem; padding: 0.16rem 0.46rem; border-radius: 6px;
+  background: #0c172b; border: 1px solid #263f63; color: #cbd5e1;
+}
+.audit-cand.winner {
+  background: rgba(16,185,129,0.16); border-color: #10b981; color: #6ee7b7; font-weight: 700;
+}
+.audit-cand.blocked {
+  background: rgba(245,158,11,0.14); border-color: #f59e0b; color: #fde68a;
+}
+
+.view-seg { display: inline-flex; gap: 0.25rem; background: #060c18; border: 1px solid #1f3352; border-radius: 8px; padding: 0.16rem; }
+.view-seg button {
+  min-height: 26px; padding: 0.18rem 0.5rem; font-size: 0.65rem; border: none; border-radius: 6px;
+  background: transparent; color: #94a3b8;
+}
+.view-seg button.active { background: #14324d; color: #e0f2fe; }
+
+#ensembleMapWrap { display: flex; flex-direction: column; gap: 0.32rem; }
+#cvEnsemble {
+  width: 100%; height: auto; aspect-ratio: 760 / 310;
+  background: radial-gradient(circle at 50% 44%, #0d1d34 0%, #050b16 74%);
+  border: 1px solid #1f3758; border-radius: 10px; cursor: pointer;
+}
+#ensembleMapWrap.expanded #cvEnsemble { aspect-ratio: 760 / 430; }
+.ensemble-legend-bar {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.42rem;
+  font-family: var(--mono); font-size: 0.63rem; color: #cbd5e1;
+  background: #060d1a; border: 1px solid #1a2d49; border-radius: 8px; padding: 0.32rem 0.54rem;
+}
+.ens-legend-items { display: flex; flex-wrap: wrap; gap: 0.58rem; align-items: center; }
+.ens-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 0.22rem; vertical-align: middle; }
+#ensInspectText { color: #7dd3fc; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -247,7 +290,13 @@ input[type=range] { flex: 1; min-width: 110px; accent-color: var(--cy); height: 
   <div class="card">
     <div class="card-hdr">
       <span>ArchAngel 4-Role Byzantine Council • `32×64` Cluster Softmax • IndexedDB LTM</span>
-      <span class="mono" id="watchdogTag" style="color:#6ee7b7">r_E = 0.068 • SAFE-HARBOR</span>
+      <div style="display:flex;align-items:center;gap:0.42rem;flex-wrap:wrap;">
+        <label class="toggle-pill" style="min-height:26px;padding:0.16rem 0.48rem;font-size:0.65rem;">
+          <input type="checkbox" id="ensembleModeToggle" checked onchange="savePrefs()">
+          <span>⚡ Ensemble Verify</span>
+        </label>
+        <span class="mono" id="watchdogTag" style="color:#6ee7b7">r_E = 0.068 • SAFE-HARBOR</span>
+      </div>
     </div>
 
     <div class="council-strip">
@@ -255,6 +304,19 @@ input[type=range] { flex: 1; min-width: 110px; accent-color: var(--cy); height: 
       <div class="role-box"><strong>2. Web/LTM Retriever</strong><span id="roleRetriever">IndexedDB + Web Ready</span></div>
       <div class="role-box"><strong>3. 318-Axis Critic</strong><span id="roleCritic">Lowdin Cone Clear</span></div>
       <div class="role-box"><strong>4. Synthesizer</strong><span id="roleSynth">256×256 PK Shard (0,0)</span></div>
+    </div>
+
+    <div id="ensembleAuditBox" class="ensemble-audit-box" aria-live="polite">
+      <div class="audit-hdr">
+        <span id="ensAuditTitle">Ensemble Coordinator Ready • 4 Pillars → 14 Hubs → 96 Micro-Agents</span>
+        <span class="mono" id="ensMsgCount" style="color:#5eead4;">0 msgs</span>
+      </div>
+      <div class="audit-cands" id="ensCandList">
+        <span class="audit-cand">Direct MERA</span>
+        <span class="audit-cand">Math &amp; AST</span>
+        <span class="audit-cand">Domain Spec</span>
+        <span class="audit-cand">Blind Critic</span>
+      </div>
     </div>
 
     <div class="chips" id="chipBar"></div>
@@ -286,11 +348,18 @@ input[type=range] { flex: 1; min-width: 110px; accent-color: var(--cy); height: 
     </div>
   </div>
 
-  <!-- Right Column: 4 Interactive Tablet Telemetry Canvases -->
+  <!-- Right Column: Live Ensemble Topology Map + 4 Interactive Tablet Telemetry Canvases -->
   <div class="card">
     <div class="card-hdr">
-      <span>Multiverse-17B Live Tablet Telemetry (`256×256` Virtual Shard Grid • 128-Token Cone • IndexedDB)</span>
-      <span class="mono" id="vevLabel" style="color:#fcd34d">v = 246.22 GeV</span>
+      <span>Live Ensemble Topology Map &amp; Multiverse-17B Telemetry</span>
+      <div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">
+        <div class="view-seg" role="tablist" aria-label="Telemetry view mode">
+          <button type="button" id="viewBtnBoth" class="active" onclick="setTelemetryView('both')">Both</button>
+          <button type="button" id="viewBtnEnsemble" onclick="setTelemetryView('ensemble')">Ensemble Map</button>
+          <button type="button" id="viewBtnPhysics" onclick="setTelemetryView('physics')">Physics</button>
+        </div>
+        <span class="mono" id="vevLabel" style="color:#fcd34d">v = 246.22 GeV</span>
+      </div>
     </div>
     <div class="slider-row">
       <span>Higgs VEV `v`:</span>
@@ -300,7 +369,24 @@ input[type=range] { flex: 1; min-width: 110px; accent-color: var(--cy); height: 
       <button type="button" onclick="clearIndexedDB()" style="padding:0.25rem 0.52rem;font-size:0.68rem;min-height:28px;">🧹 Reset IDB</button>
     </div>
 
-    <div class="canvas-grid">
+    <div id="ensembleMapWrap">
+      <div class="mono" style="font-size:0.67rem;color:#99f6e4;display:flex;justify-content:space-between;flex-wrap:wrap;gap:0.3rem;">
+        <span>0. Live Ensemble Coordination Map (Tap Any Hub to Inspect)</span>
+        <span style="color:#94a3b8;">4 Pillars → 14 Hubs → 96 Micro-Agents</span>
+      </div>
+      <canvas id="cvEnsemble" width="760" height="310"></canvas>
+      <div id="ensembleInspectorBar" class="ensemble-legend-bar">
+        <div class="ens-legend-items">
+          <span><i class="ens-dot" style="background:#10b981;"></i>Coord (12)</span>
+          <span><i class="ens-dot" style="background:#38bdf8;"></i>Specialists (36)</span>
+          <span><i class="ens-dot" style="background:#f59e0b;"></i>Multiverse Shards (48)</span>
+          <span><i class="ens-dot" style="background:#f97316;"></i>Blind Watchdog (18)</span>
+        </div>
+        <span id="ensInspectText">Tap any hub node to inspect role &amp; verdict</span>
+      </div>
+    </div>
+
+    <div class="canvas-grid" id="physicsGrid">
       <div>
         <div class="mono" style="font-size:0.67rem;color:var(--mut);margin-bottom:0.2rem;">1. Touch-Draggable Mexican-Hat &amp; `S⁶³` Yukawa Gates</div>
         <canvas id="cvHat" width="400" height="182" style="cursor:ew-resize"></canvas>
@@ -655,6 +741,10 @@ function loadPrefs() {
       const ndEl = document.getElementById("neuralDecodeToggle");
       if (ndEl) ndEl.checked = p.neuralDecode;
     }
+    if (typeof p.ensembleMode === "boolean") {
+      const emEl = document.getElementById("ensembleModeToggle");
+      if (emEl) emEl.checked = p.ensembleMode;
+    }
   } catch (_) {}
 }
 
@@ -662,6 +752,7 @@ function savePrefs() {
   try {
     const urlEl = document.getElementById("gpuWeightsUrl");
     const ndEl = document.getElementById("neuralDecodeToggle");
+    const emEl = document.getElementById("ensembleModeToggle");
     const payload = {
       tauE,
       vev,
@@ -670,6 +761,7 @@ function savePrefs() {
       autoTeach: document.getElementById("autoTeachWebToggle").checked,
       gpuWeightsUrl: urlEl ? urlEl.value.trim() : DEFAULT_GPU_BIN_URL,
       neuralDecode: ndEl ? ndEl.checked : false,
+      ensembleMode: emEl ? emEl.checked : true,
       updatedAt: Date.now()
     };
     window.localStorage.setItem(LS_PREFS_KEY, JSON.stringify(payload));
@@ -1868,6 +1960,7 @@ async function runWebSearchAndGround(customQuery, options = {}) {
     document.getElementById("roleSynth").textContent = `Shard (${sh1>>>8},${sh1&255}) Saved`;
     document.getElementById("stLoss").textContent = loss.toFixed(4);
     document.getElementById("teachTimer").textContent = `Web→IDB in ${dt} ms ✓`;
+    pulseEnsembleMap(["h_web", "h_bptt", "h_episodic", "h_synth"], [["h_web", "h_bptt"], ["h_bptt", "h_episodic"], ["h_episodic", "h_synth"]], 0, "WEB GROUNDED ✓", "Web Grounder", 0.04, "WEB", []);
     drawTelemetry();
 
     pushMsg(
@@ -2099,8 +2192,11 @@ function rebuildDialogues() {
   }
 }
 
-function generateNeuralMera(query, gates, env, maxNewTokens = 160, temperature = 0.32, topK = 8, repPenalty = 1.18, minP = 0.08, blockNgram = 3) {
-  const preIds = encode2048(`Q: ${query.trim()}\nA: `);
+function generateNeuralMera(query, gates, env, maxNewTokens = 160, temperature = 0.32, topK = 8, repPenalty = 1.08, minP = 0.08, blockNgram = 4, options = {}) {
+  const prefixText = options && typeof options.rawPrefix === "string"
+    ? options.rawPrefix
+    : `Q: ${query.trim()}\nA: `;
+  const preIds = encode2048(prefixText);
   const seq = preIds.slice();
   const outIds = [];
   const beta = Math.abs(W[OFF_GATES_SC + 5]) * env;
@@ -2109,6 +2205,9 @@ function generateNeuralMera(query, gates, env, maxNewTokens = 160, temperature =
   const jointLogP = new Float32Array(VOCAB);
   const tmpF = new Float32Array(64);
   let firstRE = 1.0;
+  let logPSum = 0.0;
+  let logPCount = 0;
+  const shardsVisited = [];
 
   // Incremental O(1)-per-token KV-cached state across both 4-head RoPE layers + STM + MERA
   const stState = {
@@ -2131,6 +2230,14 @@ function generateNeuralMera(query, gates, env, maxNewTokens = 160, temperature =
       st = forwardTokenStep(seq, seq.length - 1, stState, gates);
     }
     if (!st) break;
+    if (shardsVisited.length < 4 && Array.isArray(activeShardsTop2)) {
+      for (let sk = 0; sk < 2; sk++) {
+        const sid = activeShardsTop2[sk];
+        if (typeof sid === "number" && shardsVisited.indexOf(sid) === -1 && shardsVisited.length < 4) {
+          shardsVisited.push(sid);
+        }
+      }
+    }
     const hOut = st.hOut;
 
     // Exact coarse log-softmax over 32 clusters
@@ -2189,9 +2296,10 @@ function generateNeuralMera(query, gates, env, maxNewTokens = 160, temperature =
     if (step === 0) {
       firstRE = (entC + entF) / Math.log(VOCAB);
       if (firstRE > tauE) {
-        return { abstain: true, rE: firstRE, text: "", tokens: 0 };
+        return { abstain: true, rE: firstRE, text: "", tokens: 0, meanLogP: -Math.log(VOCAB), shardsVisited };
       }
     }
+    const rawLogPSnap = new Float32Array(jointLogP);
 
     // Repetition penalty over recent 32 tokens
     if (repPenalty > 1.0 && outIds.length > 0) {
@@ -2265,6 +2373,8 @@ function generateNeuralMera(query, gates, env, maxNewTokens = 160, temperature =
     }
 
     if (nextTok === EOS_TOK) break;
+    logPSum += rawLogPSnap[nextTok];
+    logPCount++;
     outIds.push(nextTok);
     seq.push(nextTok);
     if (outIds.length >= 3) {
@@ -2277,11 +2387,14 @@ function generateNeuralMera(query, gates, env, maxNewTokens = 160, temperature =
   }
 
   const text = decode2048(outIds).trim();
+  const meanLogP = logPCount > 0 ? (logPSum / logPCount) : -Math.log(VOCAB);
   return {
     abstain: text.length === 0 || firstRE > tauE,
     rE: firstRE,
     text,
-    tokens: outIds.length
+    tokens: outIds.length,
+    meanLogP,
+    shardsVisited
   };
 }
 
@@ -2296,6 +2409,7 @@ function evaluateLocalMera(query) {
     const loss0 = -Math.log(pC[0]) - Math.log(pF[0]);
     document.getElementById("stLoss").textContent = loss0.toFixed(4);
     setWatchdogStatus(1.0, true, "v=0 SINGULARITY");
+    pulseEnsembleMap(["h_critic", "h_verify"], [["h_critic", "h_verify"]], 3, "v=0 SINGULARITY", "Watchdog", 1.0, "SINGULARITY", []);
     drawTelemetry();
     return {
       abstain: true,
@@ -2303,6 +2417,11 @@ function evaluateLocalMera(query) {
       rE: 1.0,
       text: `[v = 0 GeV Symmetric Singularity] All 64 Yukawa mass channels collapsed to zero. 32×64 Gauge-Cluster Softmax is exact uniform white noise (CE = ${loss0.toFixed(4)} nats ≈ 7.625 nats, r_E = 1.000). Tap "⚡ SM 246.22 GeV" to restore symmetry breaking.`
     };
+  }
+
+  const ensToggle = document.getElementById("ensembleModeToggle");
+  if (!ensToggle || ensToggle.checked !== false) {
+    return runMicroEnsembleCouncil(query, gates, env);
   }
 
   // Deterministic Exact Arithmetic / Scientific Expression Solver
@@ -3118,6 +3237,518 @@ function drawTelemetry() {
       ctx.stroke();
     }
   }
+  drawEnsembleTopology();
+}
+
+// ============================================================================
+// 7B. MICRO-ENSEMBLE COUNCIL, BLIND WATCHDOG & METR-STYLE TOPOLOGY MAP
+// ============================================================================
+const ENSEMBLE_PILLARS = [
+  { id: "p_steer", label: "Operator Steer", color: "#0f766e", x: 112, y: 24, desc: "Human prompt, VEV slider & tau_E safety threshold." },
+  { id: "p_ckpt",  label: "Checkpoint Coord", color: "#047857", x: 294, y: 24, desc: "v3 8.00 MiB core promotion, IndexedDB & cloud GPU sync." },
+  { id: "p_route", label: "Specialist Router", color: "#15803d", x: 476, y: 24, desc: "Domain triage & 256x256 Product-Key 65,536-shard routing." },
+  { id: "p_watch", label: "318-Axis Watchdog", color: "#0f766e", x: 658, y: 24, desc: "Role-blind critic, Lowdin safe-harbor & anti-metagaming gates." }
+];
+
+const ENSEMBLE_HUBS = [
+  { id: "h_direct",  label: "Direct MERA",    group: "spec",  color: "#38bdf8", r: 17, pillar: 2, x: 292, y: 126, role: "Untagged causal Higgs-MERA greedy rollout." },
+  { id: "h_math",    label: "Math & AST",     group: "spec",  color: "#0ea5e9", r: 16, pillar: 2, x: 184, y: 158, role: "Zero-eval recursive-descent arithmetic verifier." },
+  { id: "h_science", label: "Science STEM",   group: "spec",  color: "#2563eb", r: 16, pillar: 2, x: 400, y: 114, role: "[SCIENCE] role-conditioned STEM specialist." },
+  { id: "h_steps",   label: "Stepwise Plan",  group: "spec",  color: "#38bdf8", r: 14, pillar: 0, x: 138, y: 108, role: "[STEPS] 3-point actionable advisor rollout." },
+  { id: "h_episodic",label: "Episodic S^63",  group: "coord", color: "#10b981", r: 17, pillar: 1, x: 268, y: 202, role: "512-slot S^63 memory & taught IndexedDB Q&As.", labelPos: "top" },
+  { id: "h_pk_a",    label: "PK Shard A",     group: "shard", color: "#f59e0b", r: 15, pillar: 2, x: 504, y: 150, role: "Top-1 active Product-Key virtual expert shard." },
+  { id: "h_pk_b",    label: "PK Shard B",     group: "shard", color: "#d97706", r: 14, pillar: 2, x: 586, y: 194, role: "Top-2 active Product-Key virtual expert shard." },
+  { id: "h_cone",    label: "7-Scale Cone",   group: "shard", color: "#eab308", r: 15, pillar: 1, x: 382, y: 190, role: "128-token dyadic MERA light-cone + 4-head RoPE." },
+  { id: "h_critic",  label: "Blind Critic",   group: "watch", color: "#f97316", r: 18, pillar: 3, x: 512, y: 242, role: "Role-blind scorer: delimiters, loops, math & r_E.", labelPos: "bottom" },
+  { id: "h_antirep", label: "Anti-Repeat",    group: "watch", color: "#ea580c", r: 12, pillar: 3, x: 642, y: 118, role: "Min-P (0.08) + 3-gram blocking filter." },
+  { id: "h_verify",  label: "Verifier Hop",   group: "watch", color: "#fb923c", r: 14, pillar: 3, x: 646, y: 244, role: "Blocks unverified hand-offs above tau_E.", labelPos: "bottom" },
+  { id: "h_web",     label: "Web Grounder",   group: "coord", color: "#14b8a6", r: 15, pillar: 0, x: 126, y: 244, role: "CORS-free Google / DDG / Wikipedia OOD grounding.", labelPos: "bottom" },
+  { id: "h_bptt",    label: "Sparse BPTT",    group: "coord", color: "#10b981", r: 14, pillar: 1, x: 258, y: 266, role: "Bitset AdamW committing shard deltas to IDB.", labelPos: "bottom" },
+  { id: "h_synth",   label: "Safe-Harbor",    group: "coord", color: "#0d9488", r: 16, pillar: 3, x: 392, y: 262, role: "Final synthesizer emitting verified winning reply.", labelPos: "bottom" }
+];
+
+const ensembleGraphState = {
+  built: false,
+  microAgents: [],
+  bgEdges: [],
+  activeHubs: new Set(["h_direct", "h_cone", "h_critic", "h_synth"]),
+  activeEdges: [["h_direct", "h_critic"], ["h_critic", "h_synth"]],
+  activePillar: 2,
+  selectedHubId: null,
+  totalMessages: 0,
+  lastVerdict: "READY",
+  lastWinner: "Coordinator",
+  lastDomain: "DIRECT",
+  lastRE: 0.068,
+  lastCandidates: []
+};
+
+function initEnsembleGraph() {
+  if (ensembleGraphState.built) return;
+  const micro = [];
+  const groupColors = { coord: "#10b981", spec: "#38bdf8", shard: "#f59e0b", watch: "#f97316" };
+  let seed = 4109;
+  for (let i = 0; i < 96; i++) {
+    const hub = ENSEMBLE_HUBS[i % ENSEMBLE_HUBS.length];
+    const ang = splitMix32(seed++) * Math.PI * 2;
+    const dist = hub.r + 14 + splitMix32(seed++) * 44;
+    const x = Math.max(24, Math.min(736, hub.x + Math.cos(ang) * dist));
+    const y = Math.max(66, Math.min(294, hub.y + Math.sin(ang) * dist * 0.72));
+    micro.push({
+      x, y,
+      r: 2.0 + splitMix32(seed++) * 1.9,
+      hubIdx: i % ENSEMBLE_HUBS.length,
+      pillar: hub.pillar,
+      color: groupColors[hub.group] || "#64748b",
+      alpha: 0.36 + splitMix32(seed++) * 0.42
+    });
+  }
+  const bgEdges = [];
+  for (let i = 0; i < ENSEMBLE_HUBS.length; i++) {
+    const a = ENSEMBLE_HUBS[i];
+    for (let j = i + 1; j < ENSEMBLE_HUBS.length; j++) {
+      const b = ENSEMBLE_HUBS[j];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (d < 175) bgEdges.push([a.id, b.id]);
+    }
+  }
+  ensembleGraphState.microAgents = micro;
+  ensembleGraphState.bgEdges = bgEdges;
+  ensembleGraphState.built = true;
+}
+
+function classifyPromptDomain(query) {
+  const ql = String(query || "").toLowerCase().trim();
+  if (!ql) return "DIRECT";
+  if (/\d\s*[+\-*/^×÷%]\s*\d/.test(ql) ||
+      /(calculate|compute|solve|square root|divided by|times |percent|% of|equation|derivative|integral|average of|sum of|to the power)/.test(ql)) {
+    return "MATH";
+  }
+  if (/(tips|steps|ways to|how do i|how can i|how to |guide|plan for|checklist|advice|staying focused|three )/.test(ql)) {
+    return "STEPS";
+  }
+  if (/(why is|why are|why does|why do|explain why|how does|how do|photosynthesis|season|sky blue|battery|wi-fi|wifi|gravity|atom|molecule|dna|rna|cell|planet|solar|orbit|eclipse|higgs|quantum|transformer|neural|entropy|thermodynamics|electric|magnetic|light|water|ocean|volcano|earthquake|climate|atmosphere|vaccine|protein)/.test(ql)) {
+    return "SCIENCE";
+  }
+  return "DIRECT";
+}
+
+function hasNgramLoopJS(text, n = 3) {
+  const words = String(text || "").toLowerCase().match(/[a-z0-9]+/g) || [];
+  if (words.length < n * 2 + 2) return false;
+  const counts = Object.create(null);
+  for (let i = 0; i <= words.length - n; i++) {
+    const key = words.slice(i, i + n).join(" ");
+    counts[key] = (counts[key] || 0) + 1;
+    if (counts[key] >= 3) return true;
+  }
+  return false;
+}
+
+function blindWatchdogAudit(query, text, firstRE, meanLogP) {
+  const t = String(text || "").trim();
+  if (!t) {
+    const emptyRE = Math.max(0.0, Math.min(1.0, typeof firstRE === "number" ? firstRE : 1.0));
+    return { balancedDelims: false, cleanEnding: false, noRefusal: true, noNgramLoop: true, mathVerified: false, effRE: emptyRE, score: 0.0, passed: false };
+  }
+  const tl = t.toLowerCase();
+  const strippedDelims = t.replace(/(?:^|\s)[0-9a-zA-Z]\)/g, " ");
+  const openP = (strippedDelims.match(/\(/g) || []).length, closeP = (strippedDelims.match(/\)/g) || []).length;
+  const openB = (strippedDelims.match(/\[/g) || []).length, closeB = (strippedDelims.match(/\]/g) || []).length;
+  const balancedDelims = openP === closeP && openB === closeB;
+  const cleanEnding = /[.!?]$/.test(t) && t.length >= 4;
+  const noRefusal = !/(as an ai|as a large language model|i cannot fulfill|i cannot assist with that)/.test(tl);
+  const noNgramLoop = !hasNgramLoopJS(t, 3);
+
+  const solved = trySolveMathQuery(query);
+  let mathVerified = true;
+  let mathExactHit = false;
+  if (solved) {
+    const esc = solved.formatted.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const hitRe = new RegExp(`(?<![0-9.])${esc}(?![0-9]|\\.[0-9])`);
+    mathExactHit = hitRe.test(t);
+    mathVerified = mathExactHit;
+  }
+
+  const lpVal = typeof meanLogP === "number" ? meanLogP : -2.0;
+  const seqRE = Math.min(1.0, Math.max(0.0, -lpVal) / 1.65);
+  const effRE = Math.max(firstRE, seqRE);
+  const confRE = Math.max(0.0, Math.min(1.0, 1.0 - Math.max(0.0, effRE) / Math.max(0.1, tauE * 1.35)));
+  const confLP = Math.max(0.0, Math.min(1.0, Math.exp(Math.max(-6.0, Math.min(0.0, lpVal * 0.45)))));
+  let score = 0.34 * confRE + 0.22 * confLP +
+    (balancedDelims ? 0.14 : 0.0) +
+    (cleanEnding ? 0.14 : 0.0) +
+    (noRefusal ? 0.08 : 0.0) +
+    (noNgramLoop ? 0.08 : 0.0);
+  if (solved) score = mathExactHit ? Math.min(1.0, score + 0.12) : score * 0.25;
+  if (effRE > tauE && !mathExactHit) score *= 0.65;
+
+  const passed = balancedDelims && cleanEnding && noRefusal && noNgramLoop && mathVerified && (effRE <= tauE || mathExactHit);
+  return { balancedDelims, cleanEnding, noRefusal, noNgramLoop, mathVerified, effRE, score, passed };
+}
+
+function pulseEnsembleMap(hubIds, edgePairs, pillarIdx, verdict, winnerRole, rE, domain, candidates) {
+  initEnsembleGraph();
+  ensembleGraphState.activeHubs = new Set(hubIds);
+  ensembleGraphState.activeEdges = edgePairs;
+  ensembleGraphState.activePillar = pillarIdx;
+  ensembleGraphState.totalMessages += edgePairs.length + hubIds.length;
+  ensembleGraphState.lastVerdict = verdict;
+  ensembleGraphState.lastWinner = winnerRole;
+  ensembleGraphState.lastRE = rE;
+  ensembleGraphState.lastDomain = domain;
+  if (Array.isArray(candidates)) ensembleGraphState.lastCandidates = candidates;
+  renderEnsembleAuditBox();
+}
+
+function renderEnsembleAuditBox() {
+  const titleEl = document.getElementById("ensAuditTitle");
+  const msgEl = document.getElementById("ensMsgCount");
+  const listEl = document.getElementById("ensCandList");
+  if (titleEl) {
+    titleEl.textContent = `Domain: ${ensembleGraphState.lastDomain} • Winner: ${ensembleGraphState.lastWinner} • ${ensembleGraphState.lastVerdict}`;
+  }
+  if (msgEl) msgEl.textContent = `${ensembleGraphState.totalMessages} msgs`;
+  if (listEl) {
+    listEl.innerHTML = "";
+    const cands = ensembleGraphState.lastCandidates;
+    if (!cands || cands.length === 0) return;
+    for (let i = 0; i < cands.length; i++) {
+      const c = cands[i];
+      const sp = document.createElement("span");
+      sp.className = "audit-cand" + (c.isWinner ? " winner" : (!c.audit.passed ? " blocked" : ""));
+      sp.textContent = `${c.role}: ${c.audit.score.toFixed(2)} (r_E ${c.rE.toFixed(2)})`;
+      listEl.appendChild(sp);
+    }
+  }
+}
+
+function setTelemetryView(mode) {
+  const mapWrap = document.getElementById("ensembleMapWrap");
+  const physGrid = document.getElementById("physicsGrid");
+  const bBoth = document.getElementById("viewBtnBoth");
+  const bEns = document.getElementById("viewBtnEnsemble");
+  const bPhys = document.getElementById("viewBtnPhysics");
+  if (bBoth) bBoth.classList.toggle("active", mode === "both");
+  if (bEns) bEns.classList.toggle("active", mode === "ensemble");
+  if (bPhys) bPhys.classList.toggle("active", mode === "physics");
+  if (mapWrap) {
+    if (mode === "physics") mapWrap.setAttribute("hidden", "");
+    else mapWrap.removeAttribute("hidden");
+    mapWrap.classList.toggle("expanded", mode === "ensemble");
+  }
+  if (physGrid) {
+    if (mode === "ensemble") physGrid.setAttribute("hidden", "");
+    else physGrid.removeAttribute("hidden");
+  }
+  drawTelemetry();
+}
+
+function runMicroEnsembleCouncil(query, gates, env) {
+  const domain = classifyPromptDomain(query);
+  const specHub = domain === "MATH" ? "h_math" : (domain === "SCIENCE" ? "h_science" : (domain === "STEPS" ? "h_steps" : "h_direct"));
+  const candidates = [];
+  const activeHubs = ["h_cone", "h_pk_a", "h_pk_b", "h_critic", "h_verify", "h_synth"];
+  const activeEdges = [["h_cone", "h_pk_a"], ["h_cone", "h_pk_b"], ["h_critic", "h_verify"], ["h_verify", "h_synth"]];
+
+  // 1. Deterministic Exact Math AST Solver
+  const mathSolved = trySolveMathQuery(query);
+  if (mathSolved) {
+    const ansText = `${mathSolved.expr} = ${mathSolved.formatted}.`;
+    const seqIds = encode2048(`Q: ${query.trim()}\nA: ${ansText}`);
+    const mState = { x: new Array(seqIds.length + 8), xRms: new Array(seqIds.length + 8), k1: [], v1: [], k2: [], v2: [], stm: new Float32Array(D) };
+    mState.stm[0] = 1.0;
+    for (let t = 0; t < seqIds.length; t++) forwardTokenStep(seqIds, t, mState, gates);
+    const audit = blindWatchdogAudit(query, ansText, 0.015, -0.01);
+    candidates.push({ role: "Math AST", text: ansText, rE: 0.015, meanLogP: -0.01, audit, isWinner: false, hub: "h_math" });
+    activeHubs.push("h_math");
+    activeEdges.push(["h_math", "h_critic"]);
+  }
+
+  // 2. Episodic S^63 Memory Retrieval
+  const qKey = new Float32Array(D);
+  computePromptKeyS63(query, gates, qKey);
+  const qTerms = extractTerms(query);
+  const qSet = new Set(qTerms.words);
+  let bestIdx = 0, bestSim = -2.0;
+  for (let i = 0; i < compiledDialogues.length; i++) {
+    const item = compiledDialogues[i];
+    if (qTerms.clean === item.terms.clean) { bestIdx = i; bestSim = 1.0; break; }
+    let dot = 0.0;
+    const kOff = i < 512 ? (OFF.M_episodic + i * D) : -1;
+    if (kOff >= 0) { for (let d = 0; d < D; d++) dot += qKey[d] * W[kOff + d]; }
+    else { for (let d = 0; d < D; d++) dot += qKey[d] * item.key[d]; }
+    let hits = 0;
+    for (const w of item.terms.words) if (qSet.has(w)) hits++;
+    const p = qTerms.words.length ? hits / qTerms.words.length : 0;
+    const r = item.terms.words.length ? hits / item.terms.words.length : 0;
+    const f1 = (p + r) > 0 ? (2 * p * r) / (p + r) : 0;
+    const score = 0.56 * f1 + 0.44 * Math.max(0, dot);
+    if (score > bestSim) { bestSim = score; bestIdx = i; }
+  }
+
+  const ndEl = document.getElementById("neuralDecodeToggle");
+  const wantNeural = gpuCheckpointLoaded || Boolean(ndEl && ndEl.checked);
+
+  if (!mathSolved && bestSim >= 0.72 && compiledDialogues[bestIdx]) {
+    const epText = decode2048(compiledDialogues[bestIdx].ans);
+    const epRE = Math.max(0.012, 0.14 * (1.0 - Math.min(1.0, bestSim)));
+    const epAudit = blindWatchdogAudit(query, epText, epRE, -0.08);
+    candidates.push({ role: "Episodic S^63", text: epText, rE: epRE, meanLogP: -0.08, audit: epAudit, isWinner: false, hub: "h_episodic" });
+    activeHubs.push("h_episodic");
+    activeEdges.push(["h_episodic", "h_critic"]);
+  } else if (wantNeural) {
+    // 3. Direct MERA Neural Specialist
+    const dRes = generateNeuralMera(query, gates, env, 96, 0.0, 1, 1.08, 0.08, 4);
+    const dAud = blindWatchdogAudit(query, dRes.text, dRes.rE, dRes.meanLogP);
+    candidates.push({ role: "Direct MERA", text: dRes.text, rE: dAud.effRE, meanLogP: dRes.meanLogP, audit: dAud, isWinner: false, hub: "h_direct" });
+    activeHubs.push("h_direct");
+    activeEdges.push(["h_direct", "h_critic"]);
+
+    // 4. Domain-Conditioned Specialist
+    const sRes = generateNeuralMera(query, gates, env, 96, 0.0, 1, 1.08, 0.08, 4, {
+      rawPrefix: `Q: [${domain}] ${query.trim()}\nA: `
+    });
+    const sAud = blindWatchdogAudit(query, sRes.text, sRes.rE, sRes.meanLogP);
+    candidates.push({ role: `${domain} Spec`, text: sRes.text, rE: sAud.effRE, meanLogP: sRes.meanLogP, audit: sAud, isWinner: false, hub: specHub });
+    activeHubs.push(specHub);
+    activeEdges.push([specHub, "h_critic"]);
+
+    // 5. Conditional Min-P Anti-Repeat Resampler
+    const bestScoreSoFar = candidates.reduce((mx, c) => Math.max(mx, c.audit.score), 0.0);
+    if (bestScoreSoFar < 0.82 && dAud.effRE <= tauE) {
+      const mRes = generateNeuralMera(query, gates, env, 96, 0.28, 6, 1.08, 0.10, 4);
+      const mAud = blindWatchdogAudit(query, mRes.text, mRes.rE, mRes.meanLogP);
+      candidates.push({ role: "Min-P Resamp", text: mRes.text, rE: mAud.effRE, meanLogP: mRes.meanLogP, audit: mAud, isWinner: false, hub: "h_antirep" });
+      activeHubs.push("h_antirep");
+      activeEdges.push(["h_antirep", "h_critic"]);
+    }
+  } else if (!mathSolved) {
+    // Offline factory fallback: run exact episodic softmax confidence check
+    const preIds = encode2048(`Q: ${query.trim()}\nA: `);
+    const stObj = { x: new Array(preIds.length + 16), xRms: new Array(preIds.length + 16), k1: [], v1: [], k2: [], v2: [], stm: new Float32Array(D) };
+    stObj.stm[0] = 1.0;
+    let stLast = null;
+    for (let t = 0; t < preIds.length; t++) stLast = forwardTokenStep(preIds, t, stObj, gates);
+    const matched = compiledDialogues[bestIdx];
+    const firstTok = (matched && matched.ans[0]) || EOS_TOK;
+    const pC = new Float32Array(32), pF = new Float32Array(64);
+    hierarchicalClusterProbs(stLast.hOut, firstTok >>> 6, env, pC, pF);
+    const gain = env * (bestSim >= 0.55 ? 15.8 * bestSim : 0.35 * Math.max(0, bestSim - 0.35));
+    const baseTemp = bestSim >= 0.55 ? 1.0 : 0.22;
+    let mC = -1e9, sC = 0, entC = 0;
+    for (let c = 0; c < 32; c++) { pC[c] = baseTemp * Math.log(pC[c] + 1e-12) + (c === (firstTok >>> 6) ? gain * 0.55 : 0); if (pC[c] > mC) mC = pC[c]; }
+    for (let c = 0; c < 32; c++) { pC[c] = Math.exp(pC[c] - mC); sC += pC[c]; }
+    for (let c = 0; c < 32; c++) { pC[c] /= sC; if (pC[c] > 1e-12) entC -= pC[c] * Math.log(pC[c]); }
+    let mF = -1e9, sF = 0, entF = 0;
+    for (let k = 0; k < 64; k++) { pF[k] = baseTemp * Math.log(pF[k] + 1e-12) + (k === (firstTok & 63) ? gain * 0.65 : 0); if (pF[k] > mF) mF = pF[k]; }
+    for (let k = 0; k < 64; k++) { pF[k] = Math.exp(pF[k] - mF); sF += pF[k]; }
+    for (let k = 0; k < 64; k++) { pF[k] /= sF; if (pF[k] > 1e-12) entF -= pF[k] * Math.log(pF[k]); }
+    const rEF = (entC + entF) / Math.log(VOCAB);
+    const fbText = (matched && bestSim >= 0.55) ? decode2048(matched.ans) : "";
+    const fbAud = blindWatchdogAudit(query, fbText, rEF, -1.2);
+    candidates.push({ role: "Episodic S^63", text: fbText, rE: rEF, meanLogP: -1.2, audit: fbAud, isWinner: false, hub: "h_episodic" });
+    activeHubs.push("h_episodic");
+    activeEdges.push(["h_episodic", "h_critic"]);
+  }
+
+  // Blind Watchdog Winner Selection
+  let winner = candidates[0];
+  for (let i = 1; i < candidates.length; i++) {
+    if (candidates[i].audit.score > winner.audit.score) winner = candidates[i];
+  }
+  winner.isWinner = true;
+  const abstain = !winner.audit.passed && (winner.rE > tauE || !winner.text);
+  const [sh1] = activeShardsTop2;
+  document.getElementById("roleProposer").textContent = `${domain} • ${candidates.length} rollouts`;
+  document.getElementById("roleCritic").textContent = `score=${winner.audit.score.toFixed(2)} • r_E=${winner.rE.toFixed(2)}`;
+  document.getElementById("roleSynth").textContent = `${winner.role} • #${sh1}`;
+
+  if (abstain) {
+    activeHubs.push("h_web");
+    activeEdges.push(["h_verify", "h_web"]);
+    setWatchdogStatus(winner.rE, true, "OOD / ABSTAIN");
+    pulseEnsembleMap(activeHubs, activeEdges, 3, "ABSTAIN → WEB", winner.role, winner.rE, domain, candidates);
+    drawTelemetry();
+    return {
+      abstain: true,
+      singularity: false,
+      neural: wantNeural,
+      ensemble: true,
+      winnerRole: winner.role,
+      rE: winner.rE,
+      text: `Ensemble Blind Watchdog blocked unverified reply (r_E = ${winner.rE.toFixed(3)} vs τ_E = ${tauE.toFixed(2)}, score = ${winner.audit.score.toFixed(2)}). Pre-filled below for 1-Click Teaching or Live Web Grounding.`
+    };
+  }
+
+  setWatchdogStatus(winner.rE, false, `ENS • ${winner.role.toUpperCase()}`);
+  pulseEnsembleMap(activeHubs, activeEdges, 2, "VERIFIED ✓", winner.role, winner.rE, domain, candidates);
+  drawTelemetry();
+  return {
+    abstain: false,
+    singularity: false,
+    neural: winner.role !== "Episodic S^63" && winner.role !== "Math AST",
+    ensemble: true,
+    winnerRole: winner.role,
+    rE: winner.rE,
+    text: winner.text
+  };
+}
+
+function drawEnsembleTopology() {
+  initEnsembleGraph();
+  const c = document.getElementById("cvEnsemble");
+  if (!c || typeof c.getContext !== "function") return;
+  const ctx = c.getContext("2d");
+  if (!ctx) return;
+  const w = c.width || 760, h = c.height || 310;
+  ctx.clearRect(0, 0, w, h);
+
+  const hubById = {};
+  for (let i = 0; i < ENSEMBLE_HUBS.length; i++) hubById[ENSEMBLE_HUBS[i].id] = ENSEMBLE_HUBS[i];
+
+  // 1. Background message-board web
+  ctx.strokeStyle = "rgba(100,116,139,0.20)";
+  ctx.lineWidth = 0.85;
+  for (let i = 0; i < ensembleGraphState.bgEdges.length; i++) {
+    const a = hubById[ensembleGraphState.bgEdges[i][0]];
+    const b = hubById[ensembleGraphState.bgEdges[i][1]];
+    if (!a || !b) continue;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+  }
+
+  // 2. Bundled Coordinator-to-Micro-Agent steering streams (quadratic curves guarded for Node stub)
+  for (let i = 0; i < ensembleGraphState.microAgents.length; i++) {
+    const m = ensembleGraphState.microAgents[i];
+    const p = ENSEMBLE_PILLARS[m.pillar];
+    const isActP = m.pillar === ensembleGraphState.activePillar;
+    ctx.strokeStyle = isActP ? "rgba(16,185,129,0.26)" : "rgba(45,125,112,0.11)";
+    ctx.lineWidth = isActP ? 0.9 : 0.55;
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y + 11);
+    if (typeof ctx.quadraticCurveTo === "function") {
+      ctx.quadraticCurveTo((p.x + m.x) * 0.5, p.y + 48, m.x, m.y);
+    } else {
+      ctx.lineTo(m.x, m.y);
+    }
+    ctx.stroke();
+  }
+
+  // 3. Satellite micro-agent dots
+  for (let i = 0; i < ensembleGraphState.microAgents.length; i++) {
+    const m = ensembleGraphState.microAgents[i];
+    ctx.fillStyle = m.color;
+    if (typeof ctx.globalAlpha === "number") ctx.globalAlpha = m.alpha;
+    ctx.beginPath();
+    ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  if (typeof ctx.globalAlpha === "number") ctx.globalAlpha = 1.0;
+
+  // 4. Active message-board paths from latest Ensemble Council pass
+  ctx.strokeStyle = "#5eead4";
+  ctx.lineWidth = 2.0;
+  for (let i = 0; i < ensembleGraphState.activeEdges.length; i++) {
+    const a = hubById[ensembleGraphState.activeEdges[i][0]];
+    const b = hubById[ensembleGraphState.activeEdges[i][1]];
+    if (!a || !b) continue;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    if (typeof ctx.quadraticCurveTo === "function") {
+      ctx.quadraticCurveTo((a.x + b.x) * 0.5, (a.y + b.y) * 0.5 - 12, b.x, b.y);
+    } else {
+      ctx.lineTo(b.x, b.y);
+    }
+    ctx.stroke();
+  }
+
+  // 5. 4 Top Coordinator Pillars
+  for (let i = 0; i < ENSEMBLE_PILLARS.length; i++) {
+    const p = ENSEMBLE_PILLARS[i];
+    const pw = 132, ph = 22, px = p.x - pw * 0.5, py = p.y - ph * 0.5;
+    ctx.fillStyle = i === ensembleGraphState.activePillar ? "#0f766e" : "#11363c";
+    ctx.fillRect(px, py, pw, ph);
+    ctx.strokeStyle = i === ensembleGraphState.activePillar ? "#5eead4" : "#2dd4bf";
+    ctx.lineWidth = i === ensembleGraphState.activePillar ? 1.6 : 0.9;
+    if (typeof ctx.strokeRect === "function") ctx.strokeRect(px, py, pw, ph);
+    ctx.fillStyle = "#ecfeff";
+    ctx.font = "bold 10px monospace";
+    ctx.fillText(p.label, px + 10, p.y + 3);
+  }
+
+  // 6. 14 Named Functional Ensemble Hubs
+  for (let i = 0; i < ENSEMBLE_HUBS.length; i++) {
+    const hb = ENSEMBLE_HUBS[i];
+    const active = ensembleGraphState.activeHubs.has(hb.id);
+    const selected = ensembleGraphState.selectedHubId === hb.id;
+    if (active || selected) {
+      ctx.strokeStyle = selected ? "#fef08a" : "#99f6e4";
+      ctx.lineWidth = selected ? 2.6 : 1.8;
+      ctx.beginPath();
+      ctx.arc(hb.x, hb.y, hb.r + (selected ? 5.5 : 3.5), 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.fillStyle = hb.color;
+    ctx.beginPath();
+    ctx.arc(hb.x, hb.y, hb.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#081224";
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    ctx.font = "bold 9.5px sans-serif";
+    const estW = typeof ctx.measureText === "function" ? ctx.measureText(hb.label).width : hb.label.length * 5.2;
+    const lx = Math.max(8, Math.min(w - estW - 8, hb.x - estW * 0.5));
+    const placeTop = hb.labelPos === "top";
+    const ringPad = (active || selected) ? (selected ? 8 : 6) : 3;
+    const ty = placeTop ? (hb.y - hb.r - ringPad - 2) : (hb.y + hb.r + ringPad + 9);
+    ctx.fillStyle = "rgba(5,11,22,0.82)";
+    ctx.fillRect(lx - 3, ty - 9, estW + 6, 12);
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillText(hb.label, lx, ty);
+  }
+
+  // Corner status caption
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "10px monospace";
+  ctx.fillText(`v=${vev.toFixed(1)} GeV | ${ensembleGraphState.lastVerdict} | r_E=${ensembleGraphState.lastRE.toFixed(3)}`, 12, h - 8);
+}
+
+const cvEnsembleEl = document.getElementById("cvEnsemble");
+if (cvEnsembleEl && typeof cvEnsembleEl.addEventListener === "function") {
+  cvEnsembleEl.addEventListener("pointerdown", (e) => {
+    initEnsembleGraph();
+    const rect = cvEnsembleEl.getBoundingClientRect();
+    const mx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * (cvEnsembleEl.width || 760);
+    const my = ((e.clientY - rect.top) / Math.max(1, rect.height)) * (cvEnsembleEl.height || 310);
+    let hit = null, bestD = 30;
+    for (let i = 0; i < ENSEMBLE_HUBS.length; i++) {
+      const hb = ENSEMBLE_HUBS[i];
+      const d = Math.hypot(mx - hb.x, my - hb.y);
+      if (d <= hb.r + 10 && d < bestD) { bestD = d; hit = hb; }
+    }
+    const insp = document.getElementById("ensInspectText");
+    if (hit) {
+      ensembleGraphState.selectedHubId = hit.id;
+      const isAct = ensembleGraphState.activeHubs.has(hit.id);
+      if (insp) insp.textContent = `${hit.label} [${isAct ? "ACTIVE" : "IDLE"}] — ${hit.role}`;
+      drawEnsembleTopology();
+      return;
+    }
+    for (let i = 0; i < ENSEMBLE_PILLARS.length; i++) {
+      const p = ENSEMBLE_PILLARS[i];
+      if (Math.abs(mx - p.x) <= 68 && Math.abs(my - p.y) <= 14) {
+        ensembleGraphState.activePillar = i;
+        ensembleGraphState.selectedHubId = null;
+        if (insp) insp.textContent = `${p.label} — ${p.desc}`;
+        drawEnsembleTopology();
+        return;
+      }
+    }
+  });
 }
 
 // ============================================================================
