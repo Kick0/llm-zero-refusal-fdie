@@ -18,18 +18,24 @@ import numpy as np
 import torch
 
 from src.archangel_17b_gpu_trainer import (
+    ARCHITECTURE_VERSION,
     ArchAngel17BMeraGPU,
     ArchAngel2048Codec,
     BASE_DIALOGUES,
+    CODEC_VERSION,
     D,
     EOS_TOK,
+    MultiCorpusShuffler,
     OFF,
+    OFF_GAMMA,
     PACKS_GENERAL_KNOWLEDGE,
     TOTAL_BYTES,
     TOTAL_FLOATS,
     VOCAB,
     build_batch,
     build_proc_bias_65536,
+    clean_complete_answer,
+    clean_gsm8k_answer,
     compile_examples,
     get_core_dialogues,
     init_from_js_lcg,
@@ -237,6 +243,57 @@ console.log(JSON.stringify({
         for i, cell in enumerate(code_cells):
             src = "".join(cell["source"])
             ast.parse(src, filename=f"colab_cell_{i}.py")
+
+    def test_multicorpus_shuffler_and_cleaners(self) -> None:
+        items = [([1] * (i % 12 + 4), 2) for i in range(50)]
+        s1 = MultiCorpusShuffler(items, batch_size=7, seed=101)
+        s2 = MultiCorpusShuffler(items, batch_size=7, seed=202)
+        self.assertEqual(s1.epoch, 1)
+        ep1_a = s1.next_indices(len(items))
+        ep1_b = s2.next_indices(len(items))
+        self.assertEqual(len(ep1_a), len(items))
+        self.assertEqual(sorted(ep1_a), list(range(len(items))))
+        self.assertNotEqual(ep1_a, ep1_b)
+        self.assertEqual(s1.epoch, 1)
+        _ = s1.next_indices(1)
+        self.assertEqual(s1.epoch, 2)
+
+        cleaned = clean_gsm8k_answer("Tom buys 3 apples at $2 <<3*2=6>>6 dollars.\n#### 6")
+        self.assertIsNotNone(cleaned)
+        self.assertNotIn("<<", cleaned)
+        self.assertNotIn("####", cleaned)
+        self.assertIn("Final answer: 6.", cleaned)
+        self.assertIsNone(clean_complete_answer("hi"))
+
+    def test_v3_rms_gamma_gradients_and_minp_decode(self) -> None:
+        self.assertEqual(ARCHITECTURE_VERSION, 3)
+        self.assertEqual(CODEC_VERSION, 2)
+        torch.manual_seed(7)
+        codec = ArchAngel2048Codec()
+        model = ArchAngel17BMeraGPU()
+        seq = torch.tensor([[1, 5, 19, 102, 311, 77]], dtype=torch.long)
+        tgt = torch.tensor([[-100, 5, 19, 102, 311, 77]], dtype=torch.long)
+        model.zero_grad(set_to_none=True)
+        loss, _, _ = model.compute_loss(seq, tgt, vev=246.22)
+        loss.backward()
+        self.assertIsNotNone(model.W.grad)
+        for k in range(10):
+            g_slice = model.W.grad[OFF_GAMMA + k * D : OFF_GAMMA + (k + 1) * D]
+            self.assertTrue(torch.isfinite(g_slice).all().item())
+            self.assertGreater(float(g_slice.abs().sum().item()), 0.0, f"gamma_{k} received zero gradient!")
+
+        ans, r_e = model.generate(
+            codec,
+            "Why is the sky blue?",
+            max_new_tokens=20,
+            temperature=0.32,
+            top_k=8,
+            min_p=0.08,
+            block_ngram=3,
+        )
+        self.assertIsInstance(ans, str)
+        self.assertGreaterEqual(r_e, 0.0)
+        self.assertLessEqual(r_e, 1.05)
 
 
 if __name__ == "__main__":

@@ -685,9 +685,9 @@ function saveCoreCheckpointToIDB(arrFloat32, meta = null) {
     try {
       const tx = idbConn.transaction(["core_checkpoint"], "readwrite");
       tx.objectStore("core_checkpoint").put({
-        id: "active_gpu_core",
+        id: "active_gpu_core_v3",
         buffer: arrFloat32.buffer.slice(arrFloat32.byteOffset, arrFloat32.byteOffset + TOTAL_BYTES),
-        meta: meta || { source: "local-import" },
+        meta: meta || { source: "local-import", architecture_version: 3 },
         updatedAt: Date.now()
       });
       tx.oncomplete = () => resolve(true);
@@ -739,11 +739,12 @@ function hydrateFromIDB() {
       const shReq = tx.objectStore("expert_shards").getAll();
       const qaReq = tx.objectStore("episodic_qa").getAll();
       const ckReq = stores.includes("core_checkpoint")
-        ? tx.objectStore("core_checkpoint").get("active_gpu_core")
+        ? tx.objectStore("core_checkpoint").get("active_gpu_core_v3")
         : null;
       tx.oncomplete = () => {
         const ck = ckReq ? ckReq.result : null;
-        if (ck && ck.buffer && ck.buffer.byteLength === TOTAL_BYTES) {
+        const archOk = !ck || !ck.meta || typeof ck.meta.architecture_version !== "number" || ck.meta.architecture_version === 3;
+        if (ck && archOk && ck.buffer && ck.buffer.byteLength === TOTAL_BYTES) {
           const arr = new Float32Array(ck.buffer);
           let allFinite = true;
           for (let i = 0; i < arr.length; i++) {
@@ -930,15 +931,7 @@ function buildLossless2048Vocab() {
   for (let b = 0; b < 256; b++) BUCKET_SW[b].length = 0;
 
   const seen = new Set();
-  const seeds = [
-    " the", " and", " of", " to", " in", " is", " for", " on", " with", " as", " by", " at", " from", " that",
-    " ArchAngel", " Multiverse", " 17B", " Tablet", " Android", " WebView", " IndexedDB", " DomStorage",
-    " CORS", " Google", " Wikipedia", " DuckDuckGo", " Higgs", " Yukawa", " MERA", " Lean", " Watchdog",
-    " Float32Array", " Product-Key", " Softmax", " Sparse", " AdamW", " GeV", " Lowdin", " Safe-Harbor",
-    " shard", " shards", " virtual", " parameters", " tensor", " quantum", " symmetry", " vacuum", " entropy",
-    "ing", "tion", "ment", "ness", "able", "ible", "al", "er", "or", "ed", "es", "ly", "ity", "ive", "ous",
-    "00", "01", "12", "16", "17", "24", "32", "34", "48", "64", "128", "246", "256", "512", "1024", "2048"
-  ];
+  const seeds = [" the", " and", " of", " to", " in", " is", " for", " on", " with", " as", " by", " at", " from", " that", " ArchAngel", " Multiverse", " 17B", " Tablet", " Android", " WebView", " IndexedDB", " DomStorage", " CORS", " Google", " Wikipedia", " DuckDuckGo", " Higgs", " Yukawa", " MERA", " Lean", " Watchdog", " Float32Array", " Product-Key", " Softmax", " Sparse", " AdamW", " GeV", " Lowdin", " Safe-Harbor", " shard", " shards", " virtual", " parameters", " tensor", " quantum", " symmetry", " vacuum", " entropy", "ing", "tion", "ment", "ness", "able", "ible", "al", "er", "or", "ed", "es", "ly", "ity", "ive", "ous", "00", "01", "12", "16", "17", "24", "32", "34", "48", "64", "128", "246", "256", "512", "1024", "2048", "Q: ", "\nA: ", "\nQ: ", "A: ", ". ", ", ", ": ", "; ", "? ", "! ", " - ", " -> ", " = ", " (", ") ", " a", " an", " are", " was", " were", " be", " been", " being", " have", " has", " had", " do", " does", " did", " will", " would", " could", " should", " may", " might", " must", " can", " not", " no", " yes", " this", " these", " those", " it", " its", " they", " them", " their", " we", " our", " us", " you", " your", " I", " me", " my", " he", " him", " his", " she", " her", " who", " whom", " whose", " what", " which", " where", " when", " why", " how", " all", " any", " some", " many", " much", " more", " most", " less", " least", " few", " other", " another", " each", " every", " both", " either", " neither", " such", " only", " also", " very", " just", " than", " then", " there", " here", " now", " well", " about", " above", " across", " after", " again", " against", " along", " among", " around", " because", " before", " behind", " below", " between", " beyond", " during", " except", " inside", " into", " like", " near", " off", " out", " over", " since", " through", " toward", " under", " until", " upon", " while", " within", " without", " however", " therefore", " although", " though", " whether", " rather", " instead", " example", " examples", " first", " second", " third", " next", " last", " final", " new", " old", " good", " great", " best", " better", " bad", " big", " small", " large", " long", " short", " high", " low", " fast", " slow", " hot", " cold", " warm", " cool", " light", " dark", " bright", " hard", " soft", " strong", " weak", " full", " empty", " true", " false", " real", " right", " wrong", " same", " different", " common", " main", " important", " simple", " complex", " easy", " difficult", " possible", " likely", " clear", " open", " close", " free", " natural", " general", " specific", " known", " called", " used", " using", " use", " make", " makes", " made", " making", " take", " takes", " took", " give", " gives", " gave", " get", " gets", " got", " go", " goes", " went", " come", " came", " see", " seen", " look", " find", " found", " know", " think", " feel", " become", " becomes", " work", " works", " working", " help", " helps", " need", " needs", " want", " keep", " keeps", " let", " begin", " start", " stop", " end", " run", " runs", " move", " moves", " moving", " play", " live", " turn", " show", " shows", " mean", " means", " follow", " change", " changes", " create", " creates", " build", " built", " learn", " learning", " read", " write", " tell", " ask", " answer", " explain", " describe", " include", " includes", " including", " cause", " causes", " caused", " form", " forms", " produce", " produces", " allow", " allows", " require", " requires", " provide", " provides", " contain", " contains", " measure", " measures", " increase", " increases", " decrease", " decreases", " reduce", " reduces", " improve", " improves", " convert", " converts", " store", " stores", " stored", " transfer", " control", " controls", " connect", " connects", " pass", " passes", " reflect", " reflects", " absorb", " absorbs", " flow", " flows", " grow", " grows", " break", " breaks", " fall", " falls", " rise", " rises", " hold", " holds", " push", " pull", " travel", " travels", " orbit", " orbits", " rotate", " rotates", " vibrate", " act", " acts", " happen", " happens", " occur", " occurs", " depend", " depends", " remain", " remains", " exist", " exists", " seem", " appear", " carry", " carries", " reach", " support", " represent", " represents", " combine", " combines", " separate", " divides", " divide", " determine", " time", " year", " years", " day", " days", " night", " hour", " hours", " minute", " minutes", " way", " part", " parts", " place", " world", " life", " hand", " eyes", " body", " head", " heart", " brain", " blood", " bone", " bones", " skin", " air", " wind", " rain", " snow", " cloud", " clouds", " sky", " blue", " red", " green", " yellow", " orange", " purple", " white", " black", " color", " colors", " sun", " sunlight", " moon", " star", " stars", " Earth", " planet", " planets", " solar", " space", " universe", " galaxy", " ocean", " oceans", " sea", " river", " lake", " water", " ice", " steam", " fire", " heat", " ground", " rock", " rocks", " soil", " mountain", " tree", " trees", " leaf", " leaves", " plant", " plants", " flower", " food", " fruit", " seed", " animal", " animals", " human", " humans", " people", " person", " man", " woman", " child", " name", " city", " country", " capital", " state", " region", " area", " surface", " home", " house", " room", " door", " book", " story", " word", " words", " text", " line", " number", " numbers", " value", " values", " point", " points", " level", " levels", " rate", " speed", " size", " amount", " total", " average", " side", " back", " front", " top", " bottom", " center", " edge", " step", " steps", " order", " list", " type", " types", " kind", " group", " set", " pair", " case", " fact", " idea", " reason", " result", " effect", " power", " force", " forces", " energy", " mass", " weight", " matter", " one", " two", " three", " four", " five", " six", " seven", " eight", " nine", " ten", " hundred", " thousand", " million", " billion", " percent", " half", " zero", " single", " double", " whole", " thing", " things", " problem", " solution", " question", " system", " systems", " process", " method", " history", " language", " music", " art", " school", " game", " money", " price", " cost", " market", " law", " laws", " rule", " rules", " war", " king", " queen", " president", " nation", " culture", " early", " late", " today", " tomorrow", " spring", " summer", " autumn", " winter", " season", " seasons", " science", " scientific", " physics", " chemistry", " biology", " nature", " theory", " experiment", " research", " study", " model", " models", " data", " test", " tests", " evidence", " atom", " atoms", " atomic", " electron", " electrons", " proton", " protons", " neutron", " neutrons", " nucleus", " particle", " particles", " molecule", " molecules", " chemical", " element", " elements", " carbon", " oxygen", " hydrogen", " nitrogen", " iron", " gold", " copper", " salt", " acid", " base", " gas", " gases", " liquid", " solid", " plasma", " density", " pressure", " volume", " temperature", " degrees", " Celsius", " Kelvin", " boiling", " freezing", " melting", " thermal", " kinetic", " potential", " wave", " waves", " wavelength", " wavelengths", " frequency", " spectrum", " scatter", " scatters", " scattering", " Rayleigh", " refraction", " reflection", " diffraction", " photon", " photons", " optic", " electric", " electrical", " electricity", " voltage", " current", " resistance", " circuit", " charge", " battery", " batteries", " cathode", " anode", " magnet", " magnetic", " field", " fields", " gravity", " gravitational", " motion", " velocity", " acceleration", " momentum", " inertia", " friction", " drag", " lift", " wing", " wings", " thrust", " airplane", " flight", " sound", " sonic", " thunder", " lightning", " storm", " weather", " climate", " atmosphere", " atmospheric", " layer", " ozone", " greenhouse", " tide", " tides", " orbital", " eclipse", " comet", " asteroid", " black hole", " fusion", " radiation", " radio", " nuclear", " relativity", " spacetime", " boson", " quark", " cell", " cells", " cellular", " DNA", " RNA", " gene", " genes", " genetic", " protein", " proteins", " enzyme", " enzymes", " membrane", " mitochondria", " ATP", " glucose", " photosynthesis", " chlorophyll", " pigment", " respiration", " artery", " vein", " muscle", " organ", " tissue", " bacteria", " virus", " immune", " vaccine", " vaccines", " antibody", " antibodies", " disease", " health", " neuron", " neurons", " nerve", " evolution", " species", " ecosystem", " fossil", " earthquake", " volcano", " plate", " tectonic", " mineral", " crystal", " cycle", " vapor", " condensation", " evaporation", " freeze", " float", " floats", " sink", " bond", " bonds", " covalent", " ionic", " metal", " reaction", " reactions", " catalyst", " oxidation", " reduction", " equilibrium", " isotope", " pH", " scale", " unit", " units", " meter", " meters", " seconds", " gram", " kilogram", " joule", " watt", " volt", " ohm", " math", " mathematics", " equation", " equations", " formula", " solve", " calculate", " compute", " sum", " difference", " product", " ratio", " fraction", " decimal", " square", " root", " cube", " circle", " triangle", " angle", " radius", " curve", " graph", " slope", " derivative", " integral", " matrix", " vector", " vectors", " scalar", " linear", " algebra", " probability", " random", " distribution", " variance", " error", " loss", " function", " functions", " variable", " variables", " algorithm", " algorithms", " code", " coding", " program", " programming", " software", " hardware", " computer", " computers", " machine", " neural", " network", " networks", " layers", " weights", " bias", " gradient", " gradients", " training", " train", " trained", " token", " tokens", " embedding", " attention", " transformer", " sequence", " context", " prompt", " output", " input", " memory", " cache", " storage", " disk", " RAM", " CPU", " GPU", " CUDA", " PyTorch", " Python", " JavaScript", " HTML", " CSS", " JSON", " API", " HTTP", " HTTPS", " server", " client", " browser", " web", " Wi-Fi", " signal", " signals", " packet", " database", " file", " files", " folder", " Git", " GitHub", " branch", " commit", " release", " workflow", " bug", " fix", " key", " keys", " hash", " security", " encrypt", " encrypted", " password", " online", " offline", " mobile", " phone", " tablet", " app", " screen", " button", " click", " tap", " search", " download", " upload", " save", " load", " sync", " update", " version", " faster", " bit", " byte", " bytes", " MiB", " GiB", " kernel", " shader", " WebGPU", " Colab", " notebook", " dataset", " batch", " epoch", " learning rate", " optimizer", " Adam", " dropout", " norm", " softmax", " cosine", " decay", " warmup", " clipping", " perplexity", " accuracy", " validation", " overfitting", " generalization", " MoE", " expert", " experts", " router", " RoPE", " SwiGLU", "The", "A", "An", "In", "On", "At", "To", "For", "By", "From", "With", "When", "Why", "How", "What", "Who", "Where", "Which", "If", "As", "It", "They", "We", "You", "I", "This", "That", "These", "Those", "There", "Here", "Yes", "No", "First", "Second", "Third", "However", "Because", "Since", "While", "During", "After", "Before", "Although", "Unlike", "Like", "Each", "Every", "All", "Some", "Many", "Most", "Both", "Earth", "Water", "Light", "Air", "Heat", "Energy", "Sound", "Plants", "Animals", "Humans", "Cells", "Atoms", "Electrons", "Photons", "Gravity", "Python", "JavaScript", "PyTorch", "Machine", "Deep", "Neural", "Attention", "Transformers", "Bluetooth", "Wi-Fi", "GPS", "Solar", " hello", " Hello", " hi", " Hi", " hey", " Hey", " thanks", " Thanks", " thank", " Thank", " please", " sorry", " sure", " happy", " glad", " ready", " welcome", " morning", " afternoon", " evening", " friend", " simply", " basically", " actually", " really", " usually", " often", " sometimes", " always", " never", " mainly", " mostly", " primarily", " especially", " directly", " quickly", " easily", " safely", " cleanly", " exactly", " roughly", " approximately", " nearly", " almost", " completely", " fully", " partly", " slightly", " strongly", "ation", "ition", "sion", "ence", "ance", "ities", "ical", "ize", "ise", "ism", "ist", "ship", "hood", "less", "ful", "ward", "wise", "like", "out", "pre", "pro", "sub", "super", "inter", "trans", "multi", "non", "un", "re", "de", "dis", "mis", "over", "under", " anti", " micro", " macro", " auto", " bio", " geo", " thermo", " electro", " photo", " hydro", " aero", " neuro", " cyber", " nano", "ies", "ing ", "ed "];
   for (const s of seeds) {
     if (!seen.has(s) && SUBWORDS.length < 1792) { seen.add(s); SUBWORDS.push(s); }
   }
@@ -1022,6 +1015,8 @@ const LAGS_7 = [1, 2, 4, 8, 16, 32, 64]; // 128-token dyadic light-cone!
 const OFF_YUK      = OFF.theta_gauge;
 const OFF_B_CLUST  = OFF.theta_gauge + 64;
 const OFF_GATES_SC = OFF.theta_gauge + 96;
+const OFF_GAMMA    = OFF.theta_gauge + 128; // 10 x 64 learned RMSNorm channel gains (v3)
+const RMS_SCALE    = 8.0; // sqrt(64)
 
 function splitMix32(seed) {
   let z = (seed + 0x9e3779b9) >>> 0;
@@ -1070,6 +1065,7 @@ function initMultiverseCore() {
   W[OFF_GATES_SC + 7] = 0.35; // T_mem nonlinear encoder gain
   W[OFF_GATES_SC + 8] = 0.32; // SwiGLU FFN blocks gain
   W[OFF_GATES_SC + 9] = 0.30; // W_bridge cross-shard gain
+  W.fill(1.0, OFF_GAMMA, OFF_GAMMA + 10 * D);
 }
 
 function yukawaSpectrum(vGev, out64) {
@@ -1199,14 +1195,22 @@ function denseAttnStep(h, pos, wOff, kCache, vCache) {
   return out;
 }
 
-function swigluBlockStep(h, blkOff, out64, gates, gSwi) {
+function rmsScale64(src, gammaIdx) {
+  const out = new Float32Array(D);
+  const gOff = OFF_GAMMA + gammaIdx * D;
+  for (let d = 0; d < D; d++) out[d] = src[d] * (RMS_SCALE * W[gOff + d]);
+  return out;
+}
+
+function swigluBlockStep(h, blkOff, out64, gates, gSwi, gammaIdx) {
+  const hRms = rmsScale64(h, gammaIdx);
   const wg = blkOff, wu = blkOff + 16384, wd = blkOff + 32768;
   const hid = new Float32Array(256);
   for (let m = 0; m < 256; m++) {
     let sg = 0.0, su = 0.0;
     const ro = m * D;
     for (let j = 0; j < D; j++) {
-      const hj = h[j];
+      const hj = hRms[j];
       sg += W[wg + ro + j] * hj;
       su += W[wu + ro + j] * hj;
     }
@@ -1256,27 +1260,28 @@ function forwardTokenStep(seq, pos, state, gates) {
   norm64(rawIn, x);
   state.x[pos] = x;
 
-  // Step B: Full Rank-16 / CP-Rank-32 2x7-Scale Causal Dyadic MERA
+  // Step B: RMS-Scaled Full Rank-16 / CP-Rank-32 2x7-Scale Causal Dyadic MERA (gamma_0)
   const epSlot = (biSlot ^ Math.imul(tok, 31)) & 511;
   const epValOff = OFF.M_episodic + (512 + epSlot) * D;
   const cone = new Float32Array(D);
   for (let d = 0; d < D; d++) cone[d] = x[d] + gEp * W[epValOff + d] * gates[d];
+  const xRms = rmsScale64(x, 0);
+  if (!state.xRms) state.xRms = [];
+  state.xRms[pos] = xRms;
 
   const lat16 = new Float32Array(16);
   const uDis = new Float32Array(D);
-  const tA = new Float32Array(32);
-  const tB = new Float32Array(32);
   const tC = new Float32Array(32);
   for (let blk = 0; blk < 2; blk++) {
     for (let s = 0; s < 7; s++) {
       const lag = LAGS_7[s];
       if (pos < lag) continue;
       const scIdx = blk * 7 + s;
-      const xLag = state.x[pos - lag];
+      const xRmsLag = state.xRms[pos - lag];
       const uBase = OFF.U_mera + scIdx * 2048;
       for (let r = 0; r < 16; r++) {
         let sum = 0.0;
-        for (let d = 0; d < D; d++) sum += xLag[d] * W[uBase + d * 16 + r];
+        for (let d = 0; d < D; d++) sum += xRmsLag[d] * W[uBase + d * 16 + r];
         lat16[r] = sum;
       }
       for (let d = 0; d < D; d++) {
@@ -1290,7 +1295,7 @@ function forwardTokenStep(seq, pos, state, gates) {
         const rOff = r * D;
         for (let d = 0; d < D; d++) {
           sa += uDis[d] * W[tBase + rOff + d];
-          sb += x[d] * W[tBase + 2048 + rOff + d];
+          sb += xRms[d] * W[tBase + 2048 + rOff + d];
         }
         tC[r] = sa * sb;
       }
@@ -1306,31 +1311,32 @@ function forwardTokenStep(seq, pos, state, gates) {
   const h0 = new Float32Array(D);
   norm64(cone, h0);
 
-  // Step C: Layer 1 — Dense 4-Head Causal RoPE Attention + SwiGLU Blocks 0 & 1
-  const attn1 = denseAttnStep(h0, pos, OFF.W_attn, state.k1, state.v1);
+  // Step C: Layer 1 — RMS-Scaled Attention (gamma_1) + SwiGLU Blocks 0 & 1 (gamma_2, gamma_3)
+  const attn1 = denseAttnStep(rmsScale64(h0, 1), pos, OFF.W_attn, state.k1, state.v1);
   const h1Tmp = new Float32Array(D);
   for (let d = 0; d < D; d++) h1Tmp[d] = h0[d] + gRope1 * attn1[d] * gates[d];
   const h1 = new Float32Array(D);
   norm64(h1Tmp, h1);
-  swigluBlockStep(h1, OFF.W_multiverse_proj + 0, h1, gates, gSwi);
-  swigluBlockStep(h1, OFF.W_multiverse_proj + 49152, h1, gates, gSwi);
+  swigluBlockStep(h1, OFF.W_multiverse_proj + 0, h1, gates, gSwi, 2);
+  swigluBlockStep(h1, OFF.W_multiverse_proj + 49152, h1, gates, gSwi, 3);
 
-  // Step D: Layer 2 — Dense 4-Head Causal RoPE Attention + SwiGLU Blocks 2 & 3
-  const attn2 = denseAttnStep(h1, pos, OFF.W_attn + 16384, state.k2, state.v2);
+  // Step D: Layer 2 — RMS-Scaled Attention (gamma_4) + SwiGLU Blocks 2 & 3 (gamma_5, gamma_6)
+  const attn2 = denseAttnStep(rmsScale64(h1, 4), pos, OFF.W_attn + 16384, state.k2, state.v2);
   const h2Tmp = new Float32Array(D);
   for (let d = 0; d < D; d++) h2Tmp[d] = h1[d] + gRope2 * attn2[d] * gates[d];
   const h2 = new Float32Array(D);
   norm64(h2Tmp, h2);
-  swigluBlockStep(h2, OFF.W_multiverse_proj + 98304, h2, gates, gSwi);
-  swigluBlockStep(h2, OFF.W_multiverse_proj + 147456, h2, gates, gSwi);
+  swigluBlockStep(h2, OFF.W_multiverse_proj + 98304, h2, gates, gSwi, 5);
+  swigluBlockStep(h2, OFF.W_multiverse_proj + 147456, h2, gates, gSwi, 6);
 
-  // Step E: Nonlinear Hilbert-Sphere Memory Encoder (T_mem) + Linear EMA
+  // Step E: RMS-Scaled Nonlinear Memory Encoder (gamma_7, T_mem) + Linear EMA
+  const h2Rms = rmsScale64(h2, 7);
   const tmUp = OFF.T_mem, tmDown = OFF.T_mem + 8192;
   const memH = new Float32Array(128);
   for (let m = 0; m < 128; m++) {
     let s = 0.0;
     const ro = tmUp + m * D;
-    for (let j = 0; j < D; j++) s += W[ro + j] * h2[j];
+    for (let j = 0; j < D; j++) s += W[ro + j] * h2Rms[j];
     memH[m] = Math.tanh(s);
   }
   const prePK = new Float32Array(D);
@@ -1345,8 +1351,9 @@ function forwardTokenStep(seq, pos, state, gates) {
   const uIn = new Float32Array(D);
   norm64(prePK, uIn);
 
-  // Step F: 256x256 Product-Key MoE + W_bridge + SwiGLU Block 4
-  const pk = routeMultiverse256x256(uIn);
+  // Step F: RMS-Scaled Router & 256x256 Product-Key MoE (gamma_8) + W_bridge + SwiGLU Block 4 (gamma_9)
+  const uRms = rmsScale64(uIn, 8);
+  const pk = routeMultiverse256x256(uRms);
   activeShardsTop2 = [pk.e1, pk.e2];
   const mac1 = (((pk.e1 >>> 8) >>> 4) << 4) | ((pk.e1 & 255) >>> 4);
   const mac2 = (((pk.e2 >>> 8) >>> 4) << 4) | ((pk.e2 & 255) >>> 4);
@@ -1372,7 +1379,7 @@ function forwardTokenStep(seq, pos, state, gates) {
       let su = procBias, sv = -procBias;
       const mOff = m * D;
       for (let d = 0; d < D; d++) {
-        const val = uIn[d];
+        const val = uRms[d];
         su += W[wu + mOff + d] * val;
         sv += W[wv + mOff + d] * val;
       }
@@ -1400,7 +1407,7 @@ function forwardTokenStep(seq, pos, state, gates) {
   const h3 = new Float32Array(D);
   norm64(h3Tmp, h3);
   const preRoot = new Float32Array(D);
-  swigluBlockStep(h3, OFF.W_multiverse_proj + 196608, preRoot, gates, gSwi);
+  swigluBlockStep(h3, OFF.W_multiverse_proj + 196608, preRoot, gates, gSwi, 9);
 
   // Step G: Root Projection
   const rRaw = new Float32Array(D);
@@ -2092,7 +2099,7 @@ function rebuildDialogues() {
   }
 }
 
-function generateNeuralMera(query, gates, env, maxNewTokens = 160, temperature = 0.45, topK = 6, repPenalty = 1.18) {
+function generateNeuralMera(query, gates, env, maxNewTokens = 160, temperature = 0.32, topK = 8, repPenalty = 1.18, minP = 0.08, blockNgram = 3) {
   const preIds = encode2048(`Q: ${query.trim()}\nA: `);
   const seq = preIds.slice();
   const outIds = [];
@@ -2106,6 +2113,7 @@ function generateNeuralMera(query, gates, env, maxNewTokens = 160, temperature =
   // Incremental O(1)-per-token KV-cached state across both 4-head RoPE layers + STM + MERA
   const stState = {
     x: new Array(preIds.length + maxNewTokens),
+    xRms: new Array(preIds.length + maxNewTokens),
     k1: new Array(preIds.length + maxNewTokens),
     v1: new Array(preIds.length + maxNewTokens),
     k2: new Array(preIds.length + maxNewTokens),
@@ -2195,7 +2203,19 @@ function generateNeuralMera(query, gates, env, maxNewTokens = 160, temperature =
       }
     }
 
-    // Top-k sampling with temperature fallback to argmax
+    // 3-gram anti-repeat blocking
+    if (blockNgram >= 2 && outIds.length >= blockNgram - 1) {
+      const pLen = blockNgram - 1;
+      for (let i = 0; i <= outIds.length - blockNgram; i++) {
+        let match = true;
+        for (let k = 0; k < pLen; k++) {
+          if (outIds[i + k] !== outIds[outIds.length - pLen + k]) { match = false; break; }
+        }
+        if (match) jointLogP[outIds[i + pLen]] = -1e9;
+      }
+    }
+
+    // Min-P + Top-K sampling with temperature fallback to argmax
     let nextTok = EOS_TOK;
     if (temperature <= 0.0 || topK <= 1) {
       let bestV = -1e30;
@@ -2203,32 +2223,44 @@ function generateNeuralMera(query, gates, env, maxNewTokens = 160, temperature =
         if (jointLogP[t] > bestV) { bestV = jointLogP[t]; nextTok = t; }
       }
     } else {
+      let maxScaled = -1e30;
+      for (let t = 0; t < VOCAB; t++) {
+        const sv = jointLogP[t] / temperature;
+        if (sv > maxScaled) maxScaled = sv;
+      }
+      const cutoffScaled = maxScaled + Math.log(Math.max(1e-6, minP));
       const topIdx = [];
       const topVal = [];
       for (let t = 0; t < VOCAB; t++) {
         const v = jointLogP[t] / temperature;
+        if (v < cutoffScaled) continue;
         if (topIdx.length < topK) {
           topIdx.push(t);
           topVal.push(v);
         } else {
-          let minP = 0;
-          for (let j = 1; j < topK; j++) if (topVal[j] < topVal[minP]) minP = j;
-          if (v > topVal[minP]) { topIdx[minP] = t; topVal[minP] = v; }
+          let minPos = 0;
+          for (let j = 1; j < topK; j++) if (topVal[j] < topVal[minPos]) minPos = j;
+          if (v > topVal[minPos]) { topIdx[minPos] = t; topVal[minPos] = v; }
         }
       }
-      let mV = -1e30;
-      for (let j = 0; j < topVal.length; j++) if (topVal[j] > mV) mV = topVal[j];
-      let sV = 0.0;
-      const probs = new Array(topVal.length);
-      for (let j = 0; j < topVal.length; j++) {
-        probs[j] = Math.exp(topVal[j] - mV);
-        sV += probs[j];
-      }
-      let u = Math.random() * sV;
-      nextTok = topIdx[0];
-      for (let j = 0; j < probs.length; j++) {
-        u -= probs[j];
-        if (u <= 0) { nextTok = topIdx[j]; break; }
+      if (topIdx.length === 0) {
+        let bestV = -1e30;
+        for (let t = 0; t < VOCAB; t++) {
+          if (jointLogP[t] > bestV) { bestV = jointLogP[t]; nextTok = t; }
+        }
+      } else {
+        let sV = 0.0;
+        const probs = new Array(topVal.length);
+        for (let j = 0; j < topVal.length; j++) {
+          probs[j] = Math.exp(topVal[j] - maxScaled);
+          sV += probs[j];
+        }
+        let u = Math.random() * sV;
+        nextTok = topIdx[0];
+        for (let j = 0; j < probs.length; j++) {
+          u -= probs[j];
+          if (u <= 0) { nextTok = topIdx[j]; break; }
+        }
       }
     }
 

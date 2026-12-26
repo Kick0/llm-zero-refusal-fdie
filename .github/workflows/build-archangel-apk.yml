@@ -113,8 +113,8 @@ jobs:
                   applicationId "io.kick0.archangel17b"
                   minSdk 21
                   targetSdk 34
-                  versionCode 172
-                  versionName "17.2.0-pretrained-14slice"
+                  versionCode 173
+                  versionName "17.3.0-v3-7corpus"
               }
 
               signingConfigs {

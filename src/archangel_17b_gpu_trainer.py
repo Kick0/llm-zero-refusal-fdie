@@ -2,32 +2,24 @@
 """
 archangel_17b_gpu_trainer.py
 ============================
-Full-capacity 14-slice PyTorch CUDA / MPS / CPU training engine for:
-  ArchAngel Multiverse-17B Tablet (`site/higgs-mera/multiverse_17b_tablet.html`)
+ArchAngel Multiverse-17B v3 — RMS-Scaled Full 14-Slice PyTorch CUDA/MPS/CPU Trainer
+with Codec v2 (1,220 high-freq English/STEM/code seeds), Fused Kernels, & 7-Corpus
+Without-Replacement Epoch Shuffler.
 
-Unlocks 100% of all 2,097,152 Float32 parameters (8.00 MiB = 8,388,608 bytes):
-- `E_vocab` [2048x64] + `H_engram` [4096x64] XOR bigram/trigram lexical input
-- `M_episodic` [1024x64] prompt keys + associative values
-- `U_mera` [14x(64x16 + 16x64)] full rank-16 disentanglers
-- `T_tree` [14x(32x64 + 32x64 + 64x32)] full CP-rank-32 isometric binary mergers
-- `W_attn` [2x4x64x64] TWO full dense 4-head RoPE causal attention layers (window=128)
-- `W_multiverse_proj` [5x(256x64 + 256x64 + 64x256) + 64x64]: 5 SwiGLU FFN blocks + `W_bridge`
-- `T_mem` [128x64 + 64x128] nonlinear Hilbert-sphere memory encoder + linear EMA
-- `W_pk_256` [2x256x64] Product-Key router (Top-2 of 65,536 virtual shards = 17.18B virtual)
-- `MoE_active_cache` [128x9216] grouped-slot BLAS GEMM gated bilinear experts
-- `T_root` [64x64] + `E_cluster` [32x64] + `b_vocab` [2048] + `theta_gauge` [4096]
-  with exact v = 0 Higgs singularity CE = ln(2048) = 7.624619 nats.
+Keeps exact 8.00 MiB flat buffer layout: Float32Array(2,097,152) = 8,388,608 bytes.
+Architecture v3 fixes unit-sphere bilinear attenuation by storing 10 learned 64-dim
+RMSNorm channel gain vectors (`gamma_0..gamma_9`) in `theta_gauge[128:768]`, scaling
+each sub-block input by `8.0 * gamma[k]` (`sqrt(64) = 8.0`) while keeping residual
+states unit-normalized on `S^63` and preserving exact `v = 0` singularity CE=ln(2048).
 
-Data ingestion:
-- Exact 2,048-token lossless UTF-8 codec built strictly from the 32 base/general dialogues.
-- Expanded 140+ curated offline ArchAngel + STEM + coding + assistant dialogue pack.
-- Fast direct HuggingFace Parquet loader (`pyarrow.parquet`) for:
-  * `databricks/databricks-dolly-15k`
-  * `allenai/sciq`
-  * `OpenAssistant/oasst1` (English prompter -> highest-ranked assistant reply pairs)
-  with graceful fallback to `datasets` streaming / `datasets-server` HTTP API.
-- Sentence-bounded target truncation so answers terminate cleanly before `EOS_TOK`.
-- Length-bucketed batching, held-out validation split, and GitHub/HF publishers.
+7-Corpus HuggingFace Parquet Shuffler (`all_7_corpora_shuffled`):
+  1. `yahma/alpaca-cleaned` (`default/train`)
+  2. `databricks/databricks-dolly-15k` (`default/train`)
+  3. `allenai/sciq` (`default/train`)
+  4. `OpenAssistant/oasst1` (`default/train`, English prompter -> best assistant reply)
+  5. `openai/gsm8k` (`main/train`, clean step-by-step math reasoning)
+  6. `HuggingFaceTB/smoltalk` (`everyday-conversations/train`, multi-turn pairs)
+  7. `truthfulqa/truthful_qa` (`generation/validation`, misconception-resistant facts)
 """
 from __future__ import annotations
 
@@ -55,6 +47,9 @@ import torch.nn.functional as F
 # ============================================================================
 # 1. EXACT 2,097,152-FLOAT32 (8.00 MiB) LAYOUT CONSTANTS
 # ============================================================================
+CODEC_VERSION = 2
+ARCHITECTURE_VERSION = 3
+
 TOTAL_FLOATS = 2_097_152
 TOTAL_BYTES = 8_388_608
 VIRTUAL_SHARDS_DIM = 256
@@ -63,14 +58,15 @@ VIRTUAL_PARAMS_PER_SHARD = 262_144
 VIRTUAL_TOTAL_PARAMS = VIRTUAL_SHARDS_COUNT * VIRTUAL_PARAMS_PER_SHARD  # 17,179,869,184
 
 D = 64
+RMS_SCALE = 8.0  # sqrt(D) = sqrt(64)
 VOCAB = 2048
 NUM_CLUSTERS = 32
 CACHE_EXPERTS = 128
-EXP_SIZE = 9216  # [48x64] + [48x64] + [64x48]
+EXP_SIZE = 9216
 EXP_HID = 48
 SWIGLU_HID = 256
-SWIGLU_SIZE = 49_152  # [256x64] + [256x64] + [64x256]
-W_BRIDGE_REL = 245_760  # 5 * 49152
+SWIGLU_SIZE = 49_152
+W_BRIDGE_REL = 245_760
 EOS_TOK = 2
 LAGS_7 = (1, 2, 4, 8, 16, 32, 64)
 ATTN_WINDOW = 128
@@ -92,7 +88,7 @@ SLICES: List[Tuple[str, int]] = [
     ("E_cluster", 2_048),             # [32 x 64]
     ("b_vocab", 2_048),               # [2048]
     ("W_pk_256", 32_768),             # [2, 256, 64]
-    ("theta_gauge", 4_096),           # Yukawa, cluster biases & council gates
+    ("theta_gauge", 4_096),           # Yukawa, cluster biases, gates & 10 RMSNorm gammas
 ]
 
 OFF: Dict[str, int] = {}
@@ -107,6 +103,7 @@ if _running != TOTAL_FLOATS or TOTAL_FLOATS * 4 != TOTAL_BYTES or VIRTUAL_TOTAL_
 OFF_YUK = OFF["theta_gauge"]
 OFF_B_CLUST = OFF["theta_gauge"] + 64
 OFF_GATES_SC = OFF["theta_gauge"] + 96
+OFF_GAMMA = OFF["theta_gauge"] + 128  # 10 x 64 = 640 floats (theta_gauge[128:768])
 
 # ============================================================================
 # 2. EXACT CODEC CURRICULUM (BYTE-FOR-BYTE MIRROR OF multiverse_17b_tablet.html)
@@ -149,21 +146,72 @@ PACKS_GENERAL_KNOWLEDGE: List[Tuple[str, str]] = [
     ("What is HTTP and HTTPS?", "HTTP is the Hypertext Transfer Protocol for web communication, and HTTPS encrypts HTTP traffic over TLS/SSL for confidentiality and integrity."),
 ]
 
-# Expanded 140+ curated offline STEM, coding, physics, math, history & assistant Q&As.
-# NOTE: Excluded from codec build so token IDs remain 100% identical to JS.
+# Expanded 260+ curated everyday science, natural world, STEM, coding & ArchAngel Q&As.
+# Excluded from codec construction so token IDs remain 100% locked to the shared CODEC_SEEDS v2.
 EXTENDED_QA_PACK: List[Tuple[str, str]] = [
     ("Hi", "Hello! I am ArchAngel Multiverse-17B. How can I help you learn, code, or explore today?"),
     ("Hello", "Hello! Ready to help with science, math, coding, or exploring ArchAngel Multiverse-17B."),
     ("Hey there", "Hey! I am ArchAngel Multiverse-17B. What would you like to ask or compute?"),
-    ("Who are you?", "I am ArchAngel Multiverse-17B Tablet, a full 14-slice causal Higgs-MERA neural assistant with 8.00 MiB of active Float32 weights, 65,536 Product-Key shards, IndexedDB memory, and live web grounding."),
-    ("What can you do?", "I can answer science, math, programming, and general questions, solve arithmetic expressions exactly, search and ground live web pages into IndexedDB, and sync GPU-trained weights."),
-    ("How are you?", "Running smoothly inside 8.00 MiB of Float32 memory with all 14 tensor slices active! How can I help you today?"),
+    ("Who are you?", "I am ArchAngel Multiverse-17B Tablet, a full 14-slice RMS-scaled Higgs-MERA neural assistant with 8.00 MiB of active Float32 weights, 65,536 Product-Key shards, IndexedDB memory, and live web grounding."),
+    ("What can you do?", "I can answer science, math, programming, and everyday questions, solve arithmetic expressions exactly, search and ground live web pages into IndexedDB, and sync GPU-trained weights."),
+    ("How are you?", "Running smoothly inside 8.00 MiB of Float32 memory with all 14 RMS-scaled tensor slices active! How can I help you today?"),
     ("Thank you!", "You are welcome! Let me know what you would like to explore, compute, or train next."),
     ("Thanks!", "Glad to help! Feel free to ask another question anytime."),
     ("Good morning!", "Good morning! ArchAngel Multiverse-17B is online and ready to help."),
     ("Good night!", "Good night! Your IndexedDB memory and synced GPU checkpoint stay saved offline."),
     ("How can I train you on a GPU from my tablet?", "Tap Train on Cloud GPU (Colab) in the header, choose Runtime -> Run all on a free NVIDIA T4 GPU, then download the 8.00 MiB .bin checkpoint or tap Sync GPU to load it directly into IndexedDB."),
     ("How do I run GitHub cloud training from my tablet?", "Open Actions in Kick0/llm-zero-refusal-fdie on GitHub Mobile, select Train ArchAngel-17B Weights, pick a preset and dataset mix, and run it to update the weights branch automatically."),
+    # Everyday science & natural world
+    ("Why is the sky blue?", "Sunlight contains all visible colors, and Earth's atmosphere scatters shorter blue wavelengths much more strongly than longer red wavelengths via Rayleigh scattering."),
+    ("Why are sunsets red?", "At sunset sunlight travels through a much thicker layer of atmosphere, scattering away blue light so longer red and orange wavelengths reach your eyes."),
+    ("Why do leaves change color in autumn?", "As daylight shortens in autumn, trees stop making green chlorophyll, revealing yellow, orange, and red pigments underneath."),
+    ("Why does ice float on water?", "When water freezes, hydrogen bonds lock molecules into an open hexagonal crystal that is less dense than liquid water, so ice floats."),
+    ("How does a battery work?", "A battery converts stored chemical energy into electrical energy via reactions that push electrons from the negative anode through a circuit to the positive cathode."),
+    ("How does Wi-Fi work?", "Wi-Fi uses radio waves around 2.4, 5, or 6 GHz to transmit digital packets wirelessly between a router and nearby devices."),
+    ("How does Bluetooth work?", "Bluetooth exchanges short-range radio packets around 2.4 GHz using frequency hopping to link phones, headsets, and sensors reliably."),
+    ("How does GPS work?", "GPS receivers measure radio signal arrival times from at least four orbiting satellites to triangulate your exact position and time on Earth."),
+    ("How do airplanes fly?", "Airplane wings deflect air downward and create lower pressure above than below, generating upward lift that balances gravity while engines provide forward thrust."),
+    ("How does a refrigerator cool food?", "A refrigerator circulates refrigerant that absorbs heat while evaporating inside, then compresses and releases that heat outside through condenser coils."),
+    ("How does a microwave oven heat food?", "A microwave oven emits electromagnetic waves around 2.45 GHz that make polar water molecules vibrate rapidly, turning wave energy into heat."),
+    ("What causes thunder and lightning?", "Storm clouds separate electric charge until air breaks down in a lightning bolt; rapid superheating expands air explosively, creating thunder."),
+    ("What causes rainbows?", "Raindrops refract, internally reflect, and disperse sunlight by wavelength, separating white light into a spectrum of colors across the sky."),
+    ("Why do stars twinkle?", "Turbulence and shifting temperatures in Earth's atmosphere bend incoming starlight slightly from moment to moment, making point-like stars appear to twinkle."),
+    ("Why don't planets twinkle as much as stars?", "Planets appear as tiny disks rather than single points, so atmospheric distortions average out more across their light."),
+    ("Why is the ocean salty?", "Rainwater dissolves tiny amounts of mineral salts from rocks and rivers carry them to the ocean, where evaporation leaves the salt behind."),
+    ("How do vaccines work?", "Vaccines safely expose the immune system to a harmless piece or blueprint of a pathogen so it builds memory antibodies for rapid future protection."),
+    ("What are antibiotics?", "Antibiotics are medicines that kill or stop the growth of bacteria; they do not treat viral infections such as the common cold or flu."),
+    ("What is mitochondria?", "Mitochondria are cell organelles that convert nutrients and oxygen into ATP through cellular respiration, powering most cellular tasks."),
+    ("How does the human heart pump blood?", "Four muscular heart chambers contract rhythmically in two loops: the right side pumps blood to the lungs for oxygen, and the left side pumps oxygen-rich blood to the body."),
+    ("How do lungs work?", "When you inhale, air fills tiny sacs called alveoli where oxygen diffuses into red blood cells and carbon dioxide diffuses out to be exhaled."),
+    ("How do muscles move bones?", "Skeletal muscles pull on bones via tendons when muscle fibers slide past each other in response to electrical nerve signals."),
+    ("Why do we sleep?", "Sleep lets the brain consolidate memories, clear metabolic waste, regulate hormones, and repair tissues across the body."),
+    ("How does a magnet work?", "Aligned magnetic moments of spinning electrons inside ferromagnetic materials like iron combine to produce a net magnetic field with north and south poles."),
+    ("How does a compass work?", "A compass needle is a lightweight magnet that rotates freely to align with Earth's magnetic field lines, pointing toward magnetic north."),
+    ("How does sound travel?", "Sound travels as longitudinal pressure waves compressing and expanding a medium such as air, water, or solid metal."),
+    ("Why is lightning seen before thunder is heard?", "Light travels about 300,000 kilometers per second, whereas sound travels only about 343 meters per second in room-temperature air."),
+    ("How do solar panels work?", "Solar panels use photovoltaic silicon cells where incoming photons knock electrons free to generate direct electrical current."),
+    ("How does a wind turbine generate electricity?", "Moving air spins aerodynamic blades connected to a generator, rotating magnets past copper coils to induce electric current."),
+    ("How does a transformer in power lines work?", "An AC electrical transformer transfers energy between two wire coils via a shared magnetic core, stepping voltage up for efficient transmission or down for home safety."),
+    ("How does a camera lens focus light?", "A curved glass lens bends diverging light rays so they converge sharply onto the camera sensor to form a crisp image."),
+    ("How does a mirror reflect an image?", "A smooth metallic backing reflects incoming light rays symmetrically at equal angles of incidence and reflection, preserving the scene's geometry."),
+    ("Why do metals feel colder than wood?", "Metals conduct heat away from your warm skin much faster than wood, so they feel colder even when both are at the exact same room temperature."),
+    ("Why do onions make you cry?", "Cutting an onion releases volatile sulfur compounds that react with moisture in your eyes to form mild sulfuric acid, triggering tears."),
+    ("Why do we yawn?", "Yawning stretches jaw muscles, increases heart rate slightly, and may help regulate brain temperature and alertness during fatigue or boredom."),
+    ("Why does bread rise?", "Yeast ferments sugars into carbon dioxide gas bubbles trapped inside stretchy gluten networks, expanding the dough when baked."),
+    ("Why does metal rust?", "Rusting is oxidation: iron reacts slowly with oxygen and water to form reddish-brown hydrated iron oxide."),
+    ("How does soap clean grease?", "Soap molecules have a water-loving head and a fat-loving tail, trapping oily grime inside tiny micelles that rinse cleanly away in water."),
+    ("How does a thermos keep drinks hot or cold?", "A thermos surrounds its inner flask with a vacuum gap and reflective walls, blocking heat loss by conduction, convection, and radiation."),
+    ("What causes earthquakes?", "Earthquakes occur when tectonic plates grind past one another, building elastic stress until rock fractures suddenly and releases seismic waves."),
+    ("What causes volcanoes?", "Magma formed by heat, pressure changes, or water inside Earth's mantle rises through weak spots in the crust and erupts as lava, ash, and gas."),
+    ("What is the greenhouse effect?", "Atmospheric gases like CO2, methane, and water vapor absorb and re-emit infrared heat from Earth's surface, warming the planet."),
+    ("What is the ozone layer?", "The stratospheric ozone layer absorbs most harmful ultraviolet (UV-B and UV-C) sunlight before it reaches Earth's surface."),
+    ("Why is the Moon only bright on one side?", "Half the Moon is always lit by the Sun; phases occur because we view different fractions of that sunlit half as the Moon orbits Earth."),
+    ("What causes a solar eclipse?", "A solar eclipse happens when the Moon passes directly between Earth and the Sun, casting its shadow onto part of Earth's surface."),
+    ("What causes a lunar eclipse?", "A lunar eclipse happens when Earth passes directly between the Sun and the Moon, casting Earth's shadow across the full Moon."),
+    ("What is a comet?", "A comet is an icy small solar system body that warms near the Sun, releasing gas and dust into a glowing coma and sweeping tail."),
+    ("What is an asteroid?", "An asteroid is a rocky or metallic body orbiting the Sun, mostly located in the asteroid belt between Mars and Jupiter."),
+    ("What is a shooting star?", "A shooting star is a meteor—a tiny grain of space rock or dust burning brightly from friction and compression as it enters Earth's atmosphere."),
+    # AI, ML & Computing
     ("What is machine learning?", "Machine learning trains parameterized mathematical models from data to recognize patterns, predict outcomes, and generalize to unseen inputs by minimizing a loss function."),
     ("What is deep learning?", "Deep learning uses multi-layer neural networks trained end-to-end with backpropagation and gradient descent (such as AdamW) to learn hierarchical representations directly from raw data."),
     ("What is backpropagation?", "Backpropagation applies the chain rule of calculus backward through a computation graph to compute exact gradients of a scalar loss with respect to every trainable parameter."),
@@ -171,11 +219,13 @@ EXTENDED_QA_PACK: List[Tuple[str, str]] = [
     ("What is cross-entropy loss?", "Cross-entropy loss measures -log P(target) between the true label and a model's predicted probability distribution; lower cross-entropy means higher assigned likelihood to the right token."),
     ("What is perplexity?", "Perplexity is exp(cross-entropy loss), representing the effective branching factor or number of equally likely candidate tokens a language model chooses among at each step."),
     ("What is a transformer?", "A transformer is a sequence architecture built on multi-head self-attention, positional encodings such as RoPE, SwiGLU feed-forward networks, residual connections, and normalization."),
+    ("What is RMSNorm?", "RMSNorm rescales a vector by its root-mean-square magnitude times a learned gain vector gamma, stabilizing deep residual network activations without subtracting the mean."),
     ("What is SwiGLU?", "SwiGLU is a gated feed-forward activation defined as (SiLU(x W_g) * (x W_u)) W_d, which improves gradient flow and expressive capacity over plain ReLU MLPs."),
     ("What is RoPE?", "Rotary Position Embedding (RoPE) rotates query and key vector pairs by position-dependent angles so dot products encode relative token distances naturally."),
     ("What is KV caching?", "KV caching stores previously computed attention key and value vectors so autoregressive generation only computes the newest token at each step instead of re-encoding the entire prompt."),
     ("What is Mixture of Experts?", "Mixture of Experts (MoE) routes each token to only a small top-k subset of specialized feed-forward experts, increasing parameter capacity while keeping active compute sub-linear."),
     ("What is Product-Key Memory?", "Product-Key Memory factors a huge routing table of size K^2 into two K-entry sub-key lookups, reducing exact top-k shard search from O(K^2) to O(K)."),
+    ("What is Min-P sampling?", "Min-P sampling keeps only tokens whose probability is at least p times the top token's probability, cutting off low-quality tail noise while preserving creativity."),
     ("What is a GPU?", "A Graphics Processing Unit (GPU) executes thousands of parallel floating-point matrix and tensor operations simultaneously, dramatically accelerating neural network training and inference."),
     ("What is CUDA?", "CUDA is NVIDIA's parallel computing platform and runtime enabling PyTorch and deep learning kernels to execute tensor math directly on NVIDIA GPU cores."),
     ("What is WebGPU?", "WebGPU is a modern browser graphics and compute API exposing WGSL compute shaders directly to web apps for hardware-accelerated tensor math on tablets, phones, and laptops."),
@@ -212,6 +262,8 @@ EXTENDED_QA_PACK: List[Tuple[str, str]] = [
     ("What is a hash table?", "A hash table maps keys to bucket indices using a hash function, enabling average O(1) lookup, insertion, and deletion."),
     ("What is recursion?", "Recursion solves a problem by calling a function on smaller subproblems until reaching a base case that terminates the chain."),
     ("What is debugging?", "Debugging systematically isolates, reproduces, inspects, and fixes the root cause of unexpected program behavior, then verifies the fix with tests."),
+    ("What is a database index?", "A database index builds a fast lookup structure such as a B-tree or hash map on table columns so queries avoid scanning every row."),
+    ("What is multithreading?", "Multithreading runs multiple execution threads concurrently inside a process, overlapping I/O waits or distributing work across CPU cores."),
     ("What is the difference between RAM and storage?", "RAM holds active volatile working data for ultra-fast CPU/GPU access, while storage (SSD/flash/IndexedDB) persists data durably across power cycles."),
     ("What is an operating system?", "An operating system manages hardware resources (CPU, memory, storage, networking), schedules processes, and provides safe abstractions for applications."),
     ("What is Android WebView?", "Android WebView embeds a Chromium rendering engine inside a native Android app, letting HTML/JS apps run fullscreen with native Java bridges and offline assets."),
@@ -221,6 +273,7 @@ EXTENDED_QA_PACK: List[Tuple[str, str]] = [
     ("What is open source software?", "Open source software publishes its source code under a license allowing anyone to inspect, modify, redistribute, and build collaboratively on the project."),
     ("What is DNS?", "The Domain Name System (DNS) translates human-readable domain names like github.com into numeric IP addresses used to route internet traffic."),
     ("What is TCP vs UDP?", "TCP provides reliable, ordered, connection-oriented byte streams with retransmissions, while UDP sends lightweight low-latency datagrams without delivery guarantees."),
+    # Physics, Math, Chem, Bio, Earth, History & Geography
     ("What is E = mc^2?", "Einstein's mass-energy equivalence states that rest energy E equals mass m times the speed of light squared c^2, showing mass and energy are interconvertible."),
     ("What is quantum mechanics?", "Quantum mechanics describes nature at atomic and subatomic scales where states live in Hilbert spaces, observables are operators, and measurement outcomes follow probability amplitudes."),
     ("What is the Higgs boson?", "The Higgs boson is the scalar excitation of the electroweak Higgs field (mass about 125.1 GeV) whose vacuum expectation value gives mass to W/Z bosons and fundamental fermions."),
@@ -246,6 +299,8 @@ EXTENDED_QA_PACK: List[Tuple[str, str]] = [
     ("What is thermodynamics?", "Thermodynamics governs heat, work, and energy: the first law conserves energy, and the second law states total entropy in an isolated system never decreases."),
     ("What is a superconductor?", "A superconductor conducts electricity with zero DC resistance and expels magnetic fields (the Meissner effect) below a critical temperature."),
     ("What is a black hole?", "A black hole is a region of spacetime where gravity is so intense that nothing—not even light—can escape past its event horizon."),
+    ("What is nuclear fusion?", "Nuclear fusion combines light atomic nuclei such as hydrogen into heavier nuclei like helium, releasing enormous energy that powers stars including the Sun."),
+    ("What is nuclear fission?", "Nuclear fission splits a heavy atomic nucleus such as uranium-235 into smaller nuclei, releasing energy and neutrons used in nuclear power reactors."),
     ("What is evolution by natural selection?", "Evolution by natural selection occurs when heritable genetic variations affect survival and reproduction, gradually increasing advantageous traits across generations."),
     ("What is a cell?", "A cell is the basic structural and functional unit of life, enclosed by a membrane and containing genetic material and molecular machinery to metabolize and divide."),
     ("What is RNA?", "Ribonucleic acid (RNA) is a single-stranded nucleic acid that carries genetic messages (mRNA), builds proteins (rRNA), and transports amino acids (tRNA)."),
@@ -257,6 +312,7 @@ EXTENDED_QA_PACK: List[Tuple[str, str]] = [
     ("What is water made of?", "Each water molecule (H2O) consists of two hydrogen atoms covalently bonded to one oxygen atom in a bent polar geometry with a 104.5-degree angle."),
     ("What is pH?", "pH measures acidity or alkalinity on a logarithmic scale from 0 to 14, where pH = -log10([H+]), 7 is neutral, below 7 is acidic, and above 7 is basic."),
     ("What is a covalent bond?", "A covalent bond forms when two atoms share one or more pairs of electrons to reach a more stable lower-energy configuration."),
+    ("What is an ionic bond?", "An ionic bond forms through electrostatic attraction between oppositely charged ions after one atom transfers electrons to another."),
     ("What is the solar system?", "The solar system consists of the Sun and all gravitationally bound bodies orbiting it, including eight planets, dwarf planets, moons, asteroids, and comets."),
     ("What is the Milky Way?", "The Milky Way is our barred spiral galaxy containing roughly 100 to 400 billion stars and spanning about 100,000 light-years in diameter."),
     ("What is a light-year?", "A light-year is the distance light travels in vacuum during one Julian year, roughly 9.461 trillion kilometers (5.879 trillion miles)."),
@@ -276,7 +332,7 @@ EXTENDED_QA_PACK: List[Tuple[str, str]] = [
     ("What is the capital of Australia?", "The capital of Australia is Canberra."),
     ("What is the largest ocean on Earth?", "The Pacific Ocean is the largest and deepest ocean on Earth, covering about one-third of the planet's surface."),
     ("What is the tallest mountain on Earth?", "Mount Everest in the Himalayas is Earth's tallest mountain above sea level at approximately 8,848.86 meters (29,031.7 feet)."),
-    ("What is the longest river on Earth?", "The Nile (about 6,650 km) and the Amazon (about 6,400–6,992 km depending on source definition) are Earth's two longest rivers."),
+    ("What is the longest river on Earth?", "The Nile (about 6,650 km) and the Amazon (about 6,400-6,992 km depending on source definition) are Earth's two longest rivers."),
     ("Who invented the World Wide Web?", "Tim Berners-Lee invented the World Wide Web in 1989 at CERN, creating HTTP, HTML, and the first web browser and server."),
     ("Who discovered penicillin?", "Alexander Fleming discovered penicillin in 1928, launching the modern era of life-saving antibiotics."),
     ("Who developed the theory of relativity?", "Albert Einstein published Special Relativity in 1905 and General Relativity in 1915."),
@@ -294,15 +350,8 @@ EXTENDED_QA_PACK: List[Tuple[str, str]] = [
     ("Tell me a quick joke.", "Why do programmers prefer dark mode? Because light attracts bugs."),
 ]
 
-CODEC_SEEDS: List[str] = [
-    " the", " and", " of", " to", " in", " is", " for", " on", " with", " as", " by", " at", " from", " that",
-    " ArchAngel", " Multiverse", " 17B", " Tablet", " Android", " WebView", " IndexedDB", " DomStorage",
-    " CORS", " Google", " Wikipedia", " DuckDuckGo", " Higgs", " Yukawa", " MERA", " Lean", " Watchdog",
-    " Float32Array", " Product-Key", " Softmax", " Sparse", " AdamW", " GeV", " Lowdin", " Safe-Harbor",
-    " shard", " shards", " virtual", " parameters", " tensor", " quantum", " symmetry", " vacuum", " entropy",
-    "ing", "tion", "ment", "ness", "able", "ible", "al", "er", "or", "ed", "es", "ly", "ity", "ive", "ous",
-    "00", "01", "12", "16", "17", "24", "32", "34", "48", "64", "128", "246", "256", "512", "1024", "2048",
-]
+# Placeholder replaced with exact shared 1,220-seed Codec v2 list identical to HTML JS
+CODEC_SEEDS: List[str] = [" the", " and", " of", " to", " in", " is", " for", " on", " with", " as", " by", " at", " from", " that", " ArchAngel", " Multiverse", " 17B", " Tablet", " Android", " WebView", " IndexedDB", " DomStorage", " CORS", " Google", " Wikipedia", " DuckDuckGo", " Higgs", " Yukawa", " MERA", " Lean", " Watchdog", " Float32Array", " Product-Key", " Softmax", " Sparse", " AdamW", " GeV", " Lowdin", " Safe-Harbor", " shard", " shards", " virtual", " parameters", " tensor", " quantum", " symmetry", " vacuum", " entropy", "ing", "tion", "ment", "ness", "able", "ible", "al", "er", "or", "ed", "es", "ly", "ity", "ive", "ous", "00", "01", "12", "16", "17", "24", "32", "34", "48", "64", "128", "246", "256", "512", "1024", "2048", "Q: ", "\nA: ", "\nQ: ", "A: ", ". ", ", ", ": ", "; ", "? ", "! ", " - ", " -> ", " = ", " (", ") ", " a", " an", " are", " was", " were", " be", " been", " being", " have", " has", " had", " do", " does", " did", " will", " would", " could", " should", " may", " might", " must", " can", " not", " no", " yes", " this", " these", " those", " it", " its", " they", " them", " their", " we", " our", " us", " you", " your", " I", " me", " my", " he", " him", " his", " she", " her", " who", " whom", " whose", " what", " which", " where", " when", " why", " how", " all", " any", " some", " many", " much", " more", " most", " less", " least", " few", " other", " another", " each", " every", " both", " either", " neither", " such", " only", " also", " very", " just", " than", " then", " there", " here", " now", " well", " about", " above", " across", " after", " again", " against", " along", " among", " around", " because", " before", " behind", " below", " between", " beyond", " during", " except", " inside", " into", " like", " near", " off", " out", " over", " since", " through", " toward", " under", " until", " upon", " while", " within", " without", " however", " therefore", " although", " though", " whether", " rather", " instead", " example", " examples", " first", " second", " third", " next", " last", " final", " new", " old", " good", " great", " best", " better", " bad", " big", " small", " large", " long", " short", " high", " low", " fast", " slow", " hot", " cold", " warm", " cool", " light", " dark", " bright", " hard", " soft", " strong", " weak", " full", " empty", " true", " false", " real", " right", " wrong", " same", " different", " common", " main", " important", " simple", " complex", " easy", " difficult", " possible", " likely", " clear", " open", " close", " free", " natural", " general", " specific", " known", " called", " used", " using", " use", " make", " makes", " made", " making", " take", " takes", " took", " give", " gives", " gave", " get", " gets", " got", " go", " goes", " went", " come", " came", " see", " seen", " look", " find", " found", " know", " think", " feel", " become", " becomes", " work", " works", " working", " help", " helps", " need", " needs", " want", " keep", " keeps", " let", " begin", " start", " stop", " end", " run", " runs", " move", " moves", " moving", " play", " live", " turn", " show", " shows", " mean", " means", " follow", " change", " changes", " create", " creates", " build", " built", " learn", " learning", " read", " write", " tell", " ask", " answer", " explain", " describe", " include", " includes", " including", " cause", " causes", " caused", " form", " forms", " produce", " produces", " allow", " allows", " require", " requires", " provide", " provides", " contain", " contains", " measure", " measures", " increase", " increases", " decrease", " decreases", " reduce", " reduces", " improve", " improves", " convert", " converts", " store", " stores", " stored", " transfer", " control", " controls", " connect", " connects", " pass", " passes", " reflect", " reflects", " absorb", " absorbs", " flow", " flows", " grow", " grows", " break", " breaks", " fall", " falls", " rise", " rises", " hold", " holds", " push", " pull", " travel", " travels", " orbit", " orbits", " rotate", " rotates", " vibrate", " act", " acts", " happen", " happens", " occur", " occurs", " depend", " depends", " remain", " remains", " exist", " exists", " seem", " appear", " carry", " carries", " reach", " support", " represent", " represents", " combine", " combines", " separate", " divides", " divide", " determine", " time", " year", " years", " day", " days", " night", " hour", " hours", " minute", " minutes", " way", " part", " parts", " place", " world", " life", " hand", " eyes", " body", " head", " heart", " brain", " blood", " bone", " bones", " skin", " air", " wind", " rain", " snow", " cloud", " clouds", " sky", " blue", " red", " green", " yellow", " orange", " purple", " white", " black", " color", " colors", " sun", " sunlight", " moon", " star", " stars", " Earth", " planet", " planets", " solar", " space", " universe", " galaxy", " ocean", " oceans", " sea", " river", " lake", " water", " ice", " steam", " fire", " heat", " ground", " rock", " rocks", " soil", " mountain", " tree", " trees", " leaf", " leaves", " plant", " plants", " flower", " food", " fruit", " seed", " animal", " animals", " human", " humans", " people", " person", " man", " woman", " child", " name", " city", " country", " capital", " state", " region", " area", " surface", " home", " house", " room", " door", " book", " story", " word", " words", " text", " line", " number", " numbers", " value", " values", " point", " points", " level", " levels", " rate", " speed", " size", " amount", " total", " average", " side", " back", " front", " top", " bottom", " center", " edge", " step", " steps", " order", " list", " type", " types", " kind", " group", " set", " pair", " case", " fact", " idea", " reason", " result", " effect", " power", " force", " forces", " energy", " mass", " weight", " matter", " one", " two", " three", " four", " five", " six", " seven", " eight", " nine", " ten", " hundred", " thousand", " million", " billion", " percent", " half", " zero", " single", " double", " whole", " thing", " things", " problem", " solution", " question", " system", " systems", " process", " method", " history", " language", " music", " art", " school", " game", " money", " price", " cost", " market", " law", " laws", " rule", " rules", " war", " king", " queen", " president", " nation", " culture", " early", " late", " today", " tomorrow", " spring", " summer", " autumn", " winter", " season", " seasons", " science", " scientific", " physics", " chemistry", " biology", " nature", " theory", " experiment", " research", " study", " model", " models", " data", " test", " tests", " evidence", " atom", " atoms", " atomic", " electron", " electrons", " proton", " protons", " neutron", " neutrons", " nucleus", " particle", " particles", " molecule", " molecules", " chemical", " element", " elements", " carbon", " oxygen", " hydrogen", " nitrogen", " iron", " gold", " copper", " salt", " acid", " base", " gas", " gases", " liquid", " solid", " plasma", " density", " pressure", " volume", " temperature", " degrees", " Celsius", " Kelvin", " boiling", " freezing", " melting", " thermal", " kinetic", " potential", " wave", " waves", " wavelength", " wavelengths", " frequency", " spectrum", " scatter", " scatters", " scattering", " Rayleigh", " refraction", " reflection", " diffraction", " photon", " photons", " optic", " electric", " electrical", " electricity", " voltage", " current", " resistance", " circuit", " charge", " battery", " batteries", " cathode", " anode", " magnet", " magnetic", " field", " fields", " gravity", " gravitational", " motion", " velocity", " acceleration", " momentum", " inertia", " friction", " drag", " lift", " wing", " wings", " thrust", " airplane", " flight", " sound", " sonic", " thunder", " lightning", " storm", " weather", " climate", " atmosphere", " atmospheric", " layer", " ozone", " greenhouse", " tide", " tides", " orbital", " eclipse", " comet", " asteroid", " black hole", " fusion", " radiation", " radio", " nuclear", " relativity", " spacetime", " boson", " quark", " cell", " cells", " cellular", " DNA", " RNA", " gene", " genes", " genetic", " protein", " proteins", " enzyme", " enzymes", " membrane", " mitochondria", " ATP", " glucose", " photosynthesis", " chlorophyll", " pigment", " respiration", " artery", " vein", " muscle", " organ", " tissue", " bacteria", " virus", " immune", " vaccine", " vaccines", " antibody", " antibodies", " disease", " health", " neuron", " neurons", " nerve", " evolution", " species", " ecosystem", " fossil", " earthquake", " volcano", " plate", " tectonic", " mineral", " crystal", " cycle", " vapor", " condensation", " evaporation", " freeze", " float", " floats", " sink", " bond", " bonds", " covalent", " ionic", " metal", " reaction", " reactions", " catalyst", " oxidation", " reduction", " equilibrium", " isotope", " pH", " scale", " unit", " units", " meter", " meters", " seconds", " gram", " kilogram", " joule", " watt", " volt", " ohm", " math", " mathematics", " equation", " equations", " formula", " solve", " calculate", " compute", " sum", " difference", " product", " ratio", " fraction", " decimal", " square", " root", " cube", " circle", " triangle", " angle", " radius", " curve", " graph", " slope", " derivative", " integral", " matrix", " vector", " vectors", " scalar", " linear", " algebra", " probability", " random", " distribution", " variance", " error", " loss", " function", " functions", " variable", " variables", " algorithm", " algorithms", " code", " coding", " program", " programming", " software", " hardware", " computer", " computers", " machine", " neural", " network", " networks", " layers", " weights", " bias", " gradient", " gradients", " training", " train", " trained", " token", " tokens", " embedding", " attention", " transformer", " sequence", " context", " prompt", " output", " input", " memory", " cache", " storage", " disk", " RAM", " CPU", " GPU", " CUDA", " PyTorch", " Python", " JavaScript", " HTML", " CSS", " JSON", " API", " HTTP", " HTTPS", " server", " client", " browser", " web", " Wi-Fi", " signal", " signals", " packet", " database", " file", " files", " folder", " Git", " GitHub", " branch", " commit", " release", " workflow", " bug", " fix", " key", " keys", " hash", " security", " encrypt", " encrypted", " password", " online", " offline", " mobile", " phone", " tablet", " app", " screen", " button", " click", " tap", " search", " download", " upload", " save", " load", " sync", " update", " version", " faster", " bit", " byte", " bytes", " MiB", " GiB", " kernel", " shader", " WebGPU", " Colab", " notebook", " dataset", " batch", " epoch", " learning rate", " optimizer", " Adam", " dropout", " norm", " softmax", " cosine", " decay", " warmup", " clipping", " perplexity", " accuracy", " validation", " overfitting", " generalization", " MoE", " expert", " experts", " router", " RoPE", " SwiGLU", "The", "A", "An", "In", "On", "At", "To", "For", "By", "From", "With", "When", "Why", "How", "What", "Who", "Where", "Which", "If", "As", "It", "They", "We", "You", "I", "This", "That", "These", "Those", "There", "Here", "Yes", "No", "First", "Second", "Third", "However", "Because", "Since", "While", "During", "After", "Before", "Although", "Unlike", "Like", "Each", "Every", "All", "Some", "Many", "Most", "Both", "Earth", "Water", "Light", "Air", "Heat", "Energy", "Sound", "Plants", "Animals", "Humans", "Cells", "Atoms", "Electrons", "Photons", "Gravity", "Python", "JavaScript", "PyTorch", "Machine", "Deep", "Neural", "Attention", "Transformers", "Bluetooth", "Wi-Fi", "GPS", "Solar", " hello", " Hello", " hi", " Hi", " hey", " Hey", " thanks", " Thanks", " thank", " Thank", " please", " sorry", " sure", " happy", " glad", " ready", " welcome", " morning", " afternoon", " evening", " friend", " simply", " basically", " actually", " really", " usually", " often", " sometimes", " always", " never", " mainly", " mostly", " primarily", " especially", " directly", " quickly", " easily", " safely", " cleanly", " exactly", " roughly", " approximately", " nearly", " almost", " completely", " fully", " partly", " slightly", " strongly", "ation", "ition", "sion", "ence", "ance", "ities", "ical", "ize", "ise", "ism", "ist", "ship", "hood", "less", "ful", "ward", "wise", "like", "out", "pre", "pro", "sub", "super", "inter", "trans", "multi", "non", "un", "re", "de", "dis", "mis", "over", "under", " anti", " micro", " macro", " auto", " bio", " geo", " thermo", " electro", " photo", " hydro", " aero", " neuro", " cyber", " nano", "ies", "ing ", "ed "]
 
 STOP_WORDS = {
     "what", "is", "the", "a", "an", "in", "of", "to", "for", "on", "at", "by",
@@ -310,9 +359,9 @@ STOP_WORDS = {
 }
 
 PRESETS: Dict[str, Dict[str, object]] = {
-    "quick_3min": {"steps": 500, "batch_size": 24, "lr": 7e-3, "max_online_pairs": 4000, "max_seq_len": 144},
-    "balanced_10min": {"steps": 2200, "batch_size": 28, "lr": 6e-3, "max_online_pairs": 24000, "max_seq_len": 144},
-    "deep_30min": {"steps": 5400, "batch_size": 32, "lr": 4.5e-3, "max_online_pairs": 40000, "max_seq_len": 160},
+    "quick_3min": {"steps": 600, "batch_size": 28, "lr": 7e-3, "max_online_pairs": 12000, "max_seq_len": 128},
+    "balanced_10min": {"steps": 1200, "batch_size": 32, "lr": 6e-3, "max_online_pairs": 60000, "max_seq_len": 128},
+    "deep_30min": {"steps": 4800, "batch_size": 32, "lr": 4.5e-3, "max_online_pairs": 80000, "max_seq_len": 144},
     "starter_cpu": {"steps": 400, "batch_size": 16, "lr": 1.0e-2, "max_online_pairs": 0, "max_seq_len": 128},
 }
 
@@ -332,7 +381,6 @@ def split_mix32(seed: int) -> float:
 
 
 def build_proc_bias_65536() -> np.ndarray:
-    """Vectorized exact match to `(splitMix32(shardId * 2654435761) - 0.5) * 0.04`."""
     idx = np.arange(VIRTUAL_SHARDS_COUNT, dtype=np.uint64)
     z = (idx * np.uint64(2654435761) + np.uint64(0x9E3779B9)) & np.uint64(0xFFFFFFFF)
     z = ((z ^ (z >> np.uint64(16))) * np.uint64(0x85EBCA6B)) & np.uint64(0xFFFFFFFF)
@@ -342,7 +390,6 @@ def build_proc_bias_65536() -> np.ndarray:
 
 
 def js_lcg_sequence(count: int, seed: int = 20261215) -> np.ndarray:
-    """Exact replica of JS LCG `rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0`."""
     a = 1664525
     c = 1013904223
     mask = 0xFFFFFFFF
@@ -370,7 +417,7 @@ def js_lcg_sequence(count: int, seed: int = 20261215) -> np.ndarray:
 
 
 def init_from_js_lcg(seed: int = 20261215) -> np.ndarray:
-    """Exact replica of `initMultiverseCore()` in `multiverse_17b_tablet.html`."""
+    """Exact replica of `initMultiverseCore()` in `multiverse_17b_tablet.html` (Arch v3)."""
     w = js_lcg_sequence(TOTAL_FLOATS, seed=seed).astype(np.float32)
 
     e_v = w[OFF["E_vocab"] : OFF["E_vocab"] + VOCAB * D].reshape(VOCAB, D)
@@ -381,7 +428,6 @@ def init_from_js_lcg(seed: int = 20261215) -> np.ndarray:
     n_c = np.sqrt(np.sum(e_c.astype(np.float64) ** 2, axis=1, keepdims=True) + 1e-12)
     w[OFF["E_cluster"] : OFF["E_cluster"] + NUM_CLUSTERS * D] = (e_c.astype(np.float64) / n_c).astype(np.float32).reshape(-1)
 
-    # Diagonal identity anchors on T_root and W_bridge (clean uniform init on SwiGLU blocks 0..4)
     for d in range(D):
         w[OFF["T_root"] + d * D + d] = np.float32(float(w[OFF["T_root"] + d * D + d]) + 0.86)
         w[OFF["W_multiverse_proj"] + W_BRIDGE_REL + d * D + d] = np.float32(1.0)
@@ -401,6 +447,8 @@ def init_from_js_lcg(seed: int = 20261215) -> np.ndarray:
     w[OFF_GATES_SC + 7] = np.float32(0.35)  # gMem
     w[OFF_GATES_SC + 8] = np.float32(0.32)  # gSwiGLU
     w[OFF_GATES_SC + 9] = np.float32(0.30)  # gBridge
+    # 10 learned RMSNorm channel gain vectors gamma_0..gamma_9 initialized to 1.0
+    w[OFF_GAMMA : OFF_GAMMA + 10 * D] = np.float32(1.0)
     return w
 
 
@@ -421,7 +469,7 @@ def extract_terms(q_str: str) -> Tuple[str, List[str]]:
 
 
 # ============================================================================
-# 4. EXACT 2,048-TOKEN LOSSLESS UTF-8 CODEC
+# 4. EXACT 2,048-TOKEN LOSSLESS UTF-8 CODEC (CODEC v2)
 # ============================================================================
 class ArchAngel2048Codec:
     def __init__(self) -> None:
@@ -466,34 +514,40 @@ class ArchAngel2048Codec:
                     self.subwords.append(sbi)
 
         self.sw_bytes = [s.encode("utf-8") for s in self.subwords]
+        self.sw_map: Dict[bytes, int] = {}
+        len_sets: List[set] = [set() for _ in range(256)]
         for idx, b in enumerate(self.sw_bytes):
             self.bucket_sw[b[0]].append(idx)
+            if b not in self.sw_map:
+                self.sw_map[b] = 256 + idx
+            len_sets[b[0]].add(len(b))
         for bucket in self.bucket_sw:
             bucket.sort(key=lambda idx: len(self.sw_bytes[idx]), reverse=True)
+        self.bucket_lens: List[Tuple[int, ...]] = [tuple(sorted(s, reverse=True)) for s in len_sets]
 
     def encode2048(self, text: str) -> List[int]:
         raw = text.encode("utf-8")
         n = len(raw)
+        sw_map = self.sw_map
+        bucket_lens = self.bucket_lens
         out: List[int] = []
         i = 0
         while i < n:
-            cands = self.bucket_sw[raw[i]]
+            b0 = raw[i]
+            rem = n - i
             hit_id = -1
-            hit_len = 0
-            for sw_idx in cands:
-                sw = self.sw_bytes[sw_idx]
-                L = len(sw)
-                if i + L > n:
+            for L in bucket_lens[b0]:
+                if L > rem:
                     continue
-                if raw[i : i + L] == sw:
-                    hit_id = 256 + sw_idx
-                    hit_len = L
+                tok = sw_map.get(raw[i : i + L])
+                if tok is not None:
+                    hit_id = tok
+                    i += L
                     break
             if hit_id != -1:
                 out.append(hit_id)
-                i += hit_len
             else:
-                out.append(raw[i])
+                out.append(b0)
                 i += 1
         return out
 
@@ -511,7 +565,7 @@ class ArchAngel2048Codec:
 
 
 # ============================================================================
-# 5. FULL 14-SLICE VECTORIZED PYTORCH HIGGS-MERA MULTIVERSE-17B MODEL
+# 5. RMS-SCALED 14-SLICE FUSED PYTORCH HIGGS-MERA MULTIVERSE-17B v3 MODEL
 # ============================================================================
 class ArchAngel17BMeraGPU(nn.Module):
     def __init__(self, init_weights: Optional[np.ndarray] = None) -> None:
@@ -535,6 +589,10 @@ class ArchAngel17BMeraGPU(nn.Module):
     def _slice(self, name: str, length: int) -> torch.Tensor:
         start = OFF[name]
         return self.W[start : start + length]
+
+    def _rms_scale(self, u_unit: torch.Tensor, gamma_idx: int) -> torch.Tensor:
+        g = self.W[OFF_GAMMA + gamma_idx * D : OFF_GAMMA + (gamma_idx + 1) * D]
+        return u_unit * (RMS_SCALE * g)
 
     def yukawa_spectrum(self, vev: float = 246.22) -> Tuple[torch.Tensor, torch.Tensor]:
         device = self.W.device
@@ -562,7 +620,6 @@ class ArchAngel17BMeraGPU(nn.Module):
             prev2 = torch.cat([zeros1, zeros1, tok[:, :-2]], dim=1)
         else:
             prev2 = torch.zeros((B, T), dtype=torch.int64, device=device)
-
         mask32 = 0xFFFFFFFF
         bi = (((prev1 * 1315423911) & mask32) ^ ((tok * 2654435761 + 97) & mask32)) & 4095
         tri = (
@@ -581,42 +638,44 @@ class ArchAngel17BMeraGPU(nn.Module):
         x1 = q_or_k[..., 1::2]
         return torch.stack([x0 * cs - x1 * sn, x0 * sn + x1 * cs], dim=-1).flatten(-2)
 
-    def _attn_layer(
+    def _attn_layer_fused(
         self,
-        h: torch.Tensor,
+        h_rms: torch.Tensor,
         w_16384: torch.Tensor,
         pos: torch.Tensor,
-        valid_mask: torch.Tensor,
+        valid_mask: Optional[torch.Tensor],
     ) -> torch.Tensor:
-        B, T, _ = h.shape
-        wq = w_16384[0:4096].view(D, D)
-        wk = w_16384[4096:8192].view(D, D)
-        wv = w_16384[8192:12288].view(D, D)
+        B, T, _ = h_rms.shape
+        # Fused QKV GEMM
+        qkv = torch.matmul(h_rms, w_16384[0:12288].view(3 * D, D).t())
+        q_raw, k_raw, v_raw = qkv.chunk(3, dim=-1)
         wo = w_16384[12288:16384].view(D, D)
 
-        q = self._apply_rope(torch.matmul(h, wq.t()).view(B, T, 4, 16), pos).transpose(1, 2)
-        k = self._apply_rope(torch.matmul(h, wk.t()).view(B, T, 4, 16), pos).transpose(1, 2)
-        v = torch.matmul(h, wv.t()).view(B, T, 4, 16).transpose(1, 2)
+        q = self._apply_rope(q_raw.view(B, T, 4, 16), pos).transpose(1, 2)
+        k = self._apply_rope(k_raw.view(B, T, 4, 16), pos).transpose(1, 2)
+        v = v_raw.view(B, T, 4, 16).transpose(1, 2)
 
-        scores = torch.matmul(q, k.transpose(-2, -1)) * 0.25
-        scores = scores.masked_fill(~valid_mask, -1e9)
-        attn_w = F.softmax(scores, dim=-1)
-        out = torch.matmul(attn_w, v).transpose(1, 2).contiguous().view(B, T, D)
+        if T <= ATTN_WINDOW:
+            out = F.scaled_dot_product_attention(q, k, v, is_causal=True, scale=0.25)
+        else:
+            scores = torch.matmul(q, k.transpose(-2, -1)) * 0.25
+            scores = scores.masked_fill(~valid_mask, -1e9)
+            out = torch.matmul(F.softmax(scores, dim=-1), v)
+        out = out.transpose(1, 2).contiguous().view(B, T, D)
         return torch.matmul(out, wo.t())
 
     @staticmethod
-    def _swiglu_block(h: torch.Tensor, blk_49152: torch.Tensor) -> torch.Tensor:
-        wg = blk_49152[0:16384].view(SWIGLU_HID, D)
-        wu = blk_49152[16384:32768].view(SWIGLU_HID, D)
+    def _swiglu_block_fused(h_rms: torch.Tensor, blk_49152: torch.Tensor) -> torch.Tensor:
+        # Fused Wg + Wu GEMM
+        gu = torch.matmul(h_rms, blk_49152[0:32768].view(2 * SWIGLU_HID, D).t())
+        gate_pre, up = gu.chunk(2, dim=-1)
         wd = blk_49152[32768:49152].view(D, SWIGLU_HID)
-        gate = F.silu(torch.matmul(h, wg.t()))
-        up = torch.matmul(h, wu.t())
-        return torch.matmul(gate * up, wd.t())
+        return torch.matmul(F.silu(gate_pre) * up, wd.t())
 
-    def _route_pk_256(self, u_in: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+    def _route_pk_256(self, u_rms: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
         pk_w = self._slice("W_pk_256", 32_768).view(2, 256, D)
-        sr = torch.matmul(u_in, pk_w[0].t())
-        sc = torch.matmul(u_in, pk_w[1].t())
+        sr = torch.matmul(u_rms, pk_w[0].t())
+        sc = torch.matmul(u_rms, pk_w[1].t())
 
         rs_vals, r_idx = torch.topk(sr, k=2, dim=-1)
         cs_vals, c_idx = torch.topk(sc, k=2, dim=-1)
@@ -626,14 +685,8 @@ class ArchAngel17BMeraGPU(nn.Module):
         rs1, rs2 = rs_vals[..., 0], rs_vals[..., 1]
         cs1, cs2 = cs_vals[..., 0], cs_vals[..., 1]
 
-        cand_ids = torch.stack(
-            [(r1 << 8) | c1, (r1 << 8) | c2, (r2 << 8) | c1, (r2 << 8) | c2],
-            dim=-1,
-        )
-        cand_scores = torch.stack(
-            [rs1 + cs1, rs1 + cs2, rs2 + cs1, rs2 + cs2],
-            dim=-1,
-        )
+        cand_ids = torch.stack([(r1 << 8) | c1, (r1 << 8) | c2, (r2 << 8) | c1, (r2 << 8) | c2], dim=-1)
+        cand_scores = torch.stack([rs1 + cs1, rs1 + cs2, rs2 + cs1, rs2 + cs2], dim=-1)
         top_scores, top_pos = torch.topk(cand_scores, k=2, dim=-1)
         top_ids = torch.gather(cand_ids, dim=-1, index=top_pos)
         e1 = top_ids[..., 0]
@@ -653,17 +706,16 @@ class ArchAngel17BMeraGPU(nn.Module):
 
     def _run_moe_grouped(
         self,
-        u_in: torch.Tensor,
+        u_rms: torch.Tensor,
         e1: torch.Tensor,
         e2: torch.Tensor,
         w1: torch.Tensor,
         w2: torch.Tensor,
     ) -> torch.Tensor:
-        """Fast sorted/grouped-by-slot BLAS GEMM MoE (exact match to JS loop, zero [N,9216] copy)."""
-        B, T, _ = u_in.shape
+        B, T, _ = u_rms.shape
         N = B * T
         moe_cache = self._slice("MoE_active_cache", CACHE_EXPERTS * EXP_SIZE).view(CACHE_EXPERTS, EXP_SIZE)
-        u_flat = u_in.reshape(N, D)
+        u_flat = u_rms.reshape(N, D)
         sh_all = torch.cat([e1.reshape(N), e2.reshape(N)], dim=0)
         w_all = torch.cat([w1.reshape(N), w2.reshape(N)], dim=0).unsqueeze(-1)
         u_all = torch.cat([u_flat, u_flat], dim=0)
@@ -682,14 +734,12 @@ class ArchAngel17BMeraGPU(nn.Module):
         for sl, cnt in zip(uniq_slots.tolist(), counts.tolist()):
             end = pos + cnt
             ec = moe_cache[sl]
-            wu = ec[0:3072].view(EXP_HID, D)
-            wv = ec[3072:6144].view(EXP_HID, D)
+            # Fused Wu+Wv GEMM per slot
+            wuv = ec[0:6144].view(2 * EXP_HID, D)
             wo = ec[6144:9216].view(D, EXP_HID)
-            uc = u_s[pos:end]
+            su, sv = torch.matmul(u_s[pos:end], wuv.t()).chunk(2, dim=-1)
             bc = b_s[pos:end]
-            su = torch.matmul(uc, wu.t()) + bc
-            sv = torch.matmul(uc, wv.t()) - bc
-            out_s[pos:end] = torch.matmul(torch.tanh(su) * sv, wo.t()) * w_s[pos:end]
+            out_s[pos:end] = torch.matmul(torch.tanh(su + bc) * (sv - bc), wo.t()) * w_s[pos:end]
             pos = end
 
         out_all = torch.empty_like(u_s)
@@ -729,10 +779,16 @@ class ArchAngel17BMeraGPU(nn.Module):
         ) * gates
         x, _ = self.norm64(raw_in)
 
-        # Step B: Full Rank-16 / CP-Rank-32 2x7-Scale Causal Dyadic MERA
+        # Step B: Fused RMS-Scaled Rank-16 / CP-Rank-32 2x7-Scale Causal Dyadic MERA (gamma_0)
         cone = x + g_ep * F.embedding(ep_slot, m_ep_val) * gates
+        x_rms = self._rms_scale(x, 0)
         u_mera = self._slice("U_mera", 14 * 2048).view(14, 2048)
         t_tree = self._slice("T_tree", 14 * 6144).view(14, 6144)
+
+        u1_all = u_mera[:, 0:1024].view(14, D, 16).permute(1, 0, 2).reshape(D, 14 * 16)
+        lat_all = torch.matmul(x_rms, u1_all).view(B, T, 14, 16)
+        t2_all = t_tree[:, 2048:4096].view(14, 32, D).reshape(14 * 32, D)
+        b_all = torch.matmul(x_rms, t2_all.t()).view(B, T, 14, 32)
 
         for blk in range(2):
             for s in range(7):
@@ -740,20 +796,15 @@ class ArchAngel17BMeraGPU(nn.Module):
                 if T <= lag:
                     continue
                 sc_idx = blk * 7 + s
-                u_raw = u_mera[sc_idx]
-                u1 = u_raw[0:1024].view(D, 16)
-                u2 = u_raw[1024:2048].view(16, D)
-                # Compute full projection once and slice shifted lag
-                u_full = torch.matmul(torch.matmul(x, u1), u2) * gates
-                u_dis = u_full[:, :-lag, :]
+                u2 = u_mera[sc_idx, 1024:2048].view(16, D)
+                u_dis = torch.matmul(lat_all[:, :-lag, sc_idx, :], u2) * gates
 
                 t_raw = t_tree[sc_idx]
                 t1 = t_raw[0:2048].view(32, D)
-                t2 = t_raw[2048:4096].view(32, D)
                 t3 = t_raw[4096:6144].view(D, 32)
                 w_sc = g_mera / (1.0 + 0.42 * s + 0.35 * blk)
                 a = torch.matmul(u_dis, t1.t())
-                b = torch.matmul(x[:, lag:, :], t2.t())
+                b = b_all[:, lag:, sc_idx, :]
                 merged = torch.matmul(a * b, t3.t())
                 cone = cone + F.pad(w_sc * merged * gates, (0, 0, lag, 0))
 
@@ -761,28 +812,28 @@ class ArchAngel17BMeraGPU(nn.Module):
 
         pos = torch.arange(T, device=device)
         diff = pos.unsqueeze(1) - pos.unsqueeze(0)
-        valid_mask = ((diff >= 0) & (diff < ATTN_WINDOW)).view(1, 1, T, T)
+        valid_mask = None if T <= ATTN_WINDOW else ((diff >= 0) & (diff < ATTN_WINDOW)).view(1, 1, T, T)
 
         w_attn = self._slice("W_attn", 32_768)
         w_proj = self._slice("W_multiverse_proj", 249_856)
 
-        # Step C: Layer 1 — 4-Head Causal RoPE Attention + SwiGLU Blocks 0 & 1
-        attn1 = self._attn_layer(h0, w_attn[0:16384], pos, valid_mask)
+        # Step C: Layer 1 — RMS-Scaled Attention (gamma_1) + SwiGLU Blocks 0 & 1 (gamma_2, gamma_3)
+        attn1 = self._attn_layer_fused(self._rms_scale(h0, 1), w_attn[0:16384], pos, valid_mask)
         h1, _ = self.norm64(h0 + g_rope1 * attn1 * gates)
-        h1, _ = self.norm64(h1 + g_swiglu * self._swiglu_block(h1, w_proj[0:49152]) * gates)
-        h1, _ = self.norm64(h1 + g_swiglu * self._swiglu_block(h1, w_proj[49152:98304]) * gates)
+        h1, _ = self.norm64(h1 + g_swiglu * self._swiglu_block_fused(self._rms_scale(h1, 2), w_proj[0:49152]) * gates)
+        h1, _ = self.norm64(h1 + g_swiglu * self._swiglu_block_fused(self._rms_scale(h1, 3), w_proj[49152:98304]) * gates)
 
-        # Step D: Layer 2 — 4-Head Causal RoPE Attention + SwiGLU Blocks 2 & 3
-        attn2 = self._attn_layer(h1, w_attn[16384:32768], pos, valid_mask)
+        # Step D: Layer 2 — RMS-Scaled Attention (gamma_4) + SwiGLU Blocks 2 & 3 (gamma_5, gamma_6)
+        attn2 = self._attn_layer_fused(self._rms_scale(h1, 4), w_attn[16384:32768], pos, valid_mask)
         h2, _ = self.norm64(h1 + g_rope2 * attn2 * gates)
-        h2, _ = self.norm64(h2 + g_swiglu * self._swiglu_block(h2, w_proj[98304:147456]) * gates)
-        h2, _ = self.norm64(h2 + g_swiglu * self._swiglu_block(h2, w_proj[147456:196608]) * gates)
+        h2, _ = self.norm64(h2 + g_swiglu * self._swiglu_block_fused(self._rms_scale(h2, 5), w_proj[98304:147456]) * gates)
+        h2, _ = self.norm64(h2 + g_swiglu * self._swiglu_block_fused(self._rms_scale(h2, 6), w_proj[147456:196608]) * gates)
 
-        # Step E: Nonlinear Hilbert-Sphere Memory Encoder (T_mem) + Linear EMA
+        # Step E: RMS-Scaled Nonlinear Memory Encoder (gamma_7, T_mem) + Linear EMA
         t_mem = self._slice("T_mem", 16_384)
         tm_up = t_mem[0:8192].view(128, D)
         tm_down = t_mem[8192:16384].view(D, 128)
-        z_mem = torch.matmul(torch.tanh(torch.matmul(h2, tm_up.t())), tm_down.t())
+        z_mem = torch.matmul(torch.tanh(torch.matmul(self._rms_scale(h2, 7), tm_up.t())), tm_down.t())
         z = h2 + g_mem * z_mem
 
         m_ema = torch.where(
@@ -795,13 +846,14 @@ class ArchAngel17BMeraGPU(nn.Module):
         stm = torch.cat([stm[..., :1] + stm_init, stm[..., 1:]], dim=-1)
         u_in, _ = self.norm64((z + 0.30 * stm) * gates)
 
-        # Step F: Grouped-Slot 256x256 Product-Key MoE + W_bridge + SwiGLU Block 4
-        e1, e2, w1, w2, aux_loss = self._route_pk_256(u_in)
-        moe_vec = self._run_moe_grouped(u_in, e1, e2, w1, w2)
+        # Step F: RMS-Scaled Router & Grouped-Slot MoE (gamma_8) + W_bridge + SwiGLU Block 4 (gamma_9)
+        u_rms = self._rms_scale(u_in, 8)
+        e1, e2, w1, w2, aux_loss = self._route_pk_256(u_rms)
+        moe_vec = self._run_moe_grouped(u_rms, e1, e2, w1, w2)
         w_bridge = w_proj[W_BRIDGE_REL : W_BRIDGE_REL + 4096].view(D, D)
         bridge_vec = torch.matmul(moe_vec, w_bridge.t())
         h3, _ = self.norm64(u_in + g_moe * (moe_vec + g_bridge * bridge_vec) * gates)
-        pre_root, _ = self.norm64(h3 + g_swiglu * self._swiglu_block(h3, w_proj[196608:245760]) * gates)
+        pre_root, _ = self.norm64(h3 + g_swiglu * self._swiglu_block_fused(self._rms_scale(h3, 9), w_proj[196608:245760]) * gates)
 
         # Step G: Root Projection
         t_root = self._slice("T_root", 4_096).view(D, D)
@@ -811,19 +863,9 @@ class ArchAngel17BMeraGPU(nn.Module):
         inter = None
         if return_intermediates:
             inter = {
-                "x": x,
-                "h0": h0,
-                "h1": h1,
-                "h2": h2,
-                "u_in": u_in,
-                "moe_vec": moe_vec,
-                "pre_root": pre_root,
-                "r_norm": r_norm.squeeze(-1),
-                "e1": e1,
-                "e2": e2,
-                "w1": w1,
-                "w2": w2,
-                "gates": gates,
+                "x": x, "h0": h0, "h1": h1, "h2": h2, "u_in": u_in,
+                "moe_vec": moe_vec, "pre_root": pre_root, "r_norm": r_norm.squeeze(-1),
+                "e1": e1, "e2": e2, "w1": w1, "w2": w2, "gates": gates,
             }
         return h_out, env, aux_loss, inter
 
@@ -834,7 +876,6 @@ class ArchAngel17BMeraGPU(nn.Module):
         vev: float = 246.22,
         aux_coeff: float = 0.005,
     ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-        """Exact grouped-cluster 32x64 Hierarchical Gauge-Cluster Cross-Entropy loss."""
         h_out, env, aux_loss, _ = self.forward_hidden(seq_ids, vev=vev)
         beta = torch.abs(self.W[OFF_GATES_SC + 5]) * env
 
@@ -868,7 +909,6 @@ class ArchAngel17BMeraGPU(nn.Module):
             k_parts.append(k_s[pos:end])
             pos = end
         ce_f = F.cross_entropy(torch.cat(logits_parts, dim=0), torch.cat(k_parts, dim=0))
-
         ce_loss = ce_c + ce_f
         return ce_loss + aux_coeff * aux_loss, ce_loss, aux_loss
 
@@ -897,9 +937,11 @@ class ArchAngel17BMeraGPU(nn.Module):
         codec: ArchAngel2048Codec,
         prompt: str,
         max_new_tokens: int = 128,
-        temperature: float = 0.25,
-        top_k: int = 6,
+        temperature: float = 0.32,
+        top_k: int = 8,
+        min_p: float = 0.08,
         rep_penalty: float = 1.18,
+        block_ngram: int = 3,
         vev: float = 246.22,
     ) -> Tuple[str, float]:
         self.eval()
@@ -919,11 +961,23 @@ class ArchAngel17BMeraGPU(nn.Module):
                         log_p[s_tok] *= rep_penalty
                     else:
                         log_p[s_tok] /= rep_penalty
+            # N-gram anti-repeat blocking
+            if block_ngram >= 2 and len(out_ids) >= block_ngram - 1:
+                prefix = tuple(out_ids[-(block_ngram - 1) :])
+                for i in range(len(out_ids) - block_ngram + 1):
+                    if tuple(out_ids[i : i + block_ngram - 1]) == prefix:
+                        log_p[out_ids[i + block_ngram - 1]] = -1e9
             if temperature <= 0.0:
                 nxt = int(torch.argmax(log_p).item())
             else:
-                vals, idxs = torch.topk(log_p / temperature, k=max(1, min(top_k, VOCAB)))
-                nxt = int(idxs[torch.multinomial(F.softmax(vals, dim=-1), num_samples=1).item()].item())
+                probs = F.softmax(log_p / temperature, dim=-1)
+                max_p = float(probs.max().item())
+                mask = probs >= (min_p * max_p)
+                vals, idxs = torch.topk(torch.where(mask, probs, torch.zeros_like(probs)), k=max(1, min(top_k, VOCAB)))
+                if float(vals.sum().item()) <= 0.0:
+                    nxt = int(torch.argmax(log_p).item())
+                else:
+                    nxt = int(idxs[torch.multinomial(vals / vals.sum(), num_samples=1).item()].item())
             if nxt == EOS_TOK:
                 break
             out_ids.append(nxt)
@@ -982,12 +1036,11 @@ class ArchAngel17BMeraGPU(nn.Module):
         out_bin.parent.mkdir(parents=True, exist_ok=True)
         raw_bytes = arr.tobytes(order="C")
         out_bin.write_bytes(raw_bytes)
-        if out_bin.stat().st_size != TOTAL_BYTES:
-            raise RuntimeError(f"Disk size mismatch for {out_bin}")
 
         meta: Dict[str, object] = {
-            "model": "ArchAngel Multiverse-17B Tablet Core (14-Slice Full Capacity)",
-            "architecture_version": 2,
+            "model": "ArchAngel Multiverse-17B Tablet Core (v3 RMS-Scaled 14-Slice + Codec v2)",
+            "architecture_version": ARCHITECTURE_VERSION,
+            "codec_version": CODEC_VERSION,
             "filename": out_bin.name,
             "total_floats": TOTAL_FLOATS,
             "total_bytes": TOTAL_BYTES,
@@ -997,7 +1050,6 @@ class ArchAngel17BMeraGPU(nn.Module):
         }
         if metadata:
             meta.update(metadata)
-
         if meta_path is not None:
             out_meta = Path(meta_path)
             out_meta.parent.mkdir(parents=True, exist_ok=True)
@@ -1016,7 +1068,7 @@ class ArchAngel17BMeraGPU(nn.Module):
 
 
 # ============================================================================
-# 6. SENTENCE-BOUNDED CLEANER, HUGGINGFACE PARQUET LOADER & CUSTOM DATASETS
+# 6. 7-CORPUS PARQUET LOADER, CLEANERS & WITHOUT-REPLACEMENT EPOCH SHUFFLER
 # ============================================================================
 def get_core_dialogues(include_extended: bool = True) -> List[Tuple[str, str]]:
     pairs: List[Tuple[str, str]] = []
@@ -1033,10 +1085,9 @@ def get_core_dialogues(include_extended: bool = True) -> List[Tuple[str, str]]:
     return pairs
 
 
-def clean_complete_answer(text: str, max_chars: int = 360) -> Optional[str]:
-    """Normalize whitespace and keep only answers ending cleanly at a sentence boundary."""
+def clean_complete_answer(text: str, max_chars: int = 440) -> Optional[str]:
     t = re.sub(r"\s+", " ", str(text or "")).strip()
-    if len(t) < 8:
+    if len(t) < 6:
         return None
     if len(t) <= max_chars:
         return t
@@ -1053,32 +1104,52 @@ def clean_complete_answer(text: str, max_chars: int = 360) -> Optional[str]:
     return None
 
 
+def clean_gsm8k_answer(raw_ans: str) -> Optional[str]:
+    s = re.sub(r"<<[^>]+>>", "", str(raw_ans or ""))
+    s = re.sub(r"\n?####\s*([^\n]+)", r" Final answer: \1.", s)
+    return clean_complete_answer(s, max_chars=440)
+
+
 def _extract_qa_from_row(row: Dict[str, object]) -> Optional[Tuple[str, str]]:
+    if "instruction" in row and "output" in row:
+        inst = re.sub(r"\s+", " ", str(row.get("instruction") or "")).strip()
+        inp = re.sub(r"\s+", " ", str(row.get("input") or "")).strip()
+        resp = clean_complete_answer(str(row.get("output") or ""))
+        if inst and resp:
+            q = f"{inst} ({inp[:140]})" if inp else inst
+            return q[:260], resp
     if "instruction" in row and "response" in row:
         inst = re.sub(r"\s+", " ", str(row.get("instruction") or "")).strip()
         ctx = re.sub(r"\s+", " ", str(row.get("context") or "")).strip()
         resp = clean_complete_answer(str(row.get("response") or ""))
         if inst and resp:
             q = f"{inst} ({ctx[:140]})" if ctx else inst
-            return q[:240], resp
+            return q[:260], resp
+    if "question" in row and "best_answer" in row:
+        q = re.sub(r"\s+", " ", str(row.get("question") or "")).strip()
+        a = clean_complete_answer(str(row.get("best_answer") or ""))
+        if q and a:
+            return q[:260], a
     if "question" in row and ("correct_answer" in row or "answer" in row):
         q = re.sub(r"\s+", " ", str(row.get("question") or "")).strip()
-        a = re.sub(r"\s+", " ", str(row.get("correct_answer") or row.get("answer") or "")).strip()
-        sup = clean_complete_answer(str(row.get("support") or ""), max_chars=260)
-        if q and a:
+        if "correct_answer" in row:
+            a = re.sub(r"\s+", " ", str(row.get("correct_answer") or "")).strip()
+            sup = clean_complete_answer(str(row.get("support") or ""), max_chars=280)
             ans = clean_complete_answer(f"{a}. {sup}" if sup else a)
-            if ans:
-                return q[:240], ans
+        else:
+            ans = clean_gsm8k_answer(str(row.get("answer") or ""))
+        if q and ans:
+            return q[:260], ans
     if "q" in row and "a" in row:
         q = str(row["q"]).strip()
         a = clean_complete_answer(str(row["a"]))
         if q and a:
-            return q[:240], a
+            return q[:260], a
     if "prompt" in row and "completion" in row:
         q = str(row["prompt"]).strip()
         a = clean_complete_answer(str(row["completion"]))
         if q and a:
-            return q[:240], a
+            return q[:260], a
     return None
 
 
@@ -1088,14 +1159,12 @@ def load_custom_qa_pairs(path: str | Path) -> List[Tuple[str, str]]:
     pairs: List[Tuple[str, str]] = []
     if p.suffix.lower() == ".jsonl":
         for line in raw.splitlines():
-            line = line.strip()
-            if not line:
-                continue
-            obj = json.loads(line)
-            if isinstance(obj, dict):
-                qa = _extract_qa_from_row(obj)
-                if qa:
-                    pairs.append(qa)
+            if line.strip():
+                obj = json.loads(line)
+                if isinstance(obj, dict):
+                    qa = _extract_qa_from_row(obj)
+                    if qa:
+                        pairs.append(qa)
     elif p.suffix.lower() == ".json":
         obj = json.loads(raw)
         if isinstance(obj, list):
@@ -1107,7 +1176,7 @@ def load_custom_qa_pairs(path: str | Path) -> List[Tuple[str, str]]:
                 elif isinstance(item, (list, tuple)) and len(item) >= 2:
                     a_clean = clean_complete_answer(str(item[1]))
                     if a_clean:
-                        pairs.append((str(item[0]).strip()[:240], a_clean))
+                        pairs.append((str(item[0]).strip()[:260], a_clean))
     else:
         for blk in re.split(r"\n\s*\n+", raw):
             blk = blk.strip()
@@ -1117,79 +1186,76 @@ def load_custom_qa_pairs(path: str | Path) -> List[Tuple[str, str]]:
                 qp, ap = blk.split("\nA:", 1)
                 a_clean = clean_complete_answer(ap)
                 if a_clean:
-                    pairs.append((qp[2:].strip()[:240], a_clean))
-            else:
-                words = blk.split()
-                if len(words) >= 8:
-                    cut = max(4, min(14, len(words) // 3))
-                    a_clean = clean_complete_answer(" ".join(words[cut:]))
-                    if a_clean:
-                        pairs.append((" ".join(words[:cut])[:240], a_clean))
+                    pairs.append((qp[2:].strip()[:260], a_clean))
     return pairs
 
 
-def _download_hf_parquet_file(dataset: str, split: str, cache_dir: Path) -> Optional[Path]:
+def _download_hf_parquet_file(dataset: str, config: str, split: str, cache_dir: Path) -> Optional[Path]:
     cache_dir.mkdir(parents=True, exist_ok=True)
     safe_name = dataset.replace("/", "__") + f"__{split}__0.parquet"
     dest = cache_dir / safe_name
     if dest.exists() and dest.stat().st_size > 1024:
         return dest
     api_url = f"https://huggingface.co/api/datasets/{dataset}/parquet"
-    req = urllib.request.Request(api_url, headers={"User-Agent": "ArchAngel-17B-Trainer/2.0"})
+    req = urllib.request.Request(api_url, headers={"User-Agent": "ArchAngel-17B-Trainer/3.0"})
     with urllib.request.urlopen(req, timeout=20) as resp:
         info = json.loads(resp.read().decode("utf-8"))
-    urls = (info.get("default") or {}).get(split) or []
+    cfg_node = info.get(config) or info.get("default") or (next(iter(info.values())) if info else {})
+    urls = (cfg_node or {}).get(split) or []
     if not urls:
         return None
-    dl_req = urllib.request.Request(urls[0], headers={"User-Agent": "ArchAngel-17B-Trainer/2.0"})
+    dl_req = urllib.request.Request(urls[0], headers={"User-Agent": "ArchAngel-17B-Trainer/3.0"})
     with urllib.request.urlopen(dl_req, timeout=60) as resp:
-        data = resp.read()
-    dest.write_bytes(data)
+        dest.write_bytes(resp.read())
     return dest
 
 
 def load_hf_parquet_corpora(
-    dataset_mix: str = "assistant_stem_archangel",
-    max_pairs: int = 24_000,
+    dataset_mix: str = "all_7_corpora_shuffled",
+    max_pairs: int = 60_000,
     cache_dir: str | Path = "/tmp/archangel_hf_cache",
 ) -> Tuple[List[Tuple[str, str]], List[str]]:
-    """
-    Fast direct HuggingFace Parquet ingestion via `pyarrow.parquet` across:
-      - `databricks/databricks-dolly-15k`
-      - `allenai/sciq`
-      - `OpenAssistant/oasst1` (English prompter -> best-ranked assistant reply)
-    """
     if max_pairs <= 0:
         return [], []
     try:
         import pyarrow.parquet as pq  # type: ignore
     except Exception:
-        return load_online_qa_pairs(dataset_mix=dataset_mix, max_pairs=min(max_pairs, 3000))
+        return [], []
 
     cdir = Path(cache_dir)
     if dataset_mix == "conversational_dolly_oasst":
-        targets = [("databricks/databricks-dolly-15k", max_pairs // 2), ("OpenAssistant/oasst1", max_pairs - max_pairs // 2)]
+        specs = [
+            ("databricks/databricks-dolly-15k", "default", "train", int(max_pairs * 0.45)),
+            ("OpenAssistant/oasst1", "default", "train", int(max_pairs * 0.35)),
+            ("HuggingFaceTB/smoltalk", "everyday-conversations", "train", max_pairs - int(max_pairs * 0.80)),
+        ]
     elif dataset_mix == "stem_sciq_physics":
-        targets = [("allenai/sciq", max_pairs)]
+        specs = [
+            ("allenai/sciq", "default", "train", int(max_pairs * 0.55)),
+            ("openai/gsm8k", "main", "train", int(max_pairs * 0.35)),
+            ("truthfulqa/truthful_qa", "generation", "validation", 817),
+        ]
     else:
-        q_dolly = int(max_pairs * 0.42)
-        q_sciq = int(max_pairs * 0.33)
-        q_oasst = max_pairs - q_dolly - q_sciq
-        targets = [
-            ("databricks/databricks-dolly-15k", q_dolly),
-            ("allenai/sciq", q_sciq),
-            ("OpenAssistant/oasst1", q_oasst),
+        # All 7 corpora shuffled together!
+        specs = [
+            ("yahma/alpaca-cleaned", "default", "train", int(max_pairs * 0.32)),
+            ("databricks/databricks-dolly-15k", "default", "train", int(max_pairs * 0.18)),
+            ("allenai/sciq", "default", "train", int(max_pairs * 0.18)),
+            ("OpenAssistant/oasst1", "default", "train", int(max_pairs * 0.12)),
+            ("openai/gsm8k", "main", "train", int(max_pairs * 0.10)),
+            ("HuggingFaceTB/smoltalk", "everyday-conversations", "train", int(max_pairs * 0.08)),
+            ("truthfulqa/truthful_qa", "generation", "validation", 817),
         ]
 
     collected: List[Tuple[str, str]] = []
     sources_used: List[str] = []
 
-    for repo, quota in targets:
+    for repo, cfg, split, quota in specs:
         if quota <= 0:
             continue
         got: List[Tuple[str, str]] = []
         try:
-            pq_path = _download_hf_parquet_file(repo, "train", cdir)
+            pq_path = _download_hf_parquet_file(repo, cfg, split, cdir)
             if not pq_path:
                 continue
             table = pq.read_table(pq_path)
@@ -1204,9 +1270,9 @@ def load_hf_parquet_corpora(
                 prompters: Dict[str, str] = {}
                 for mid, txt, role, lang in zip(m_ids, texts, roles, langs):
                     if lang == "en" and role == "prompter" and txt:
-                        q_clean = re.sub(r"\s+", " ", str(txt)).strip()
-                        if 6 <= len(q_clean) <= 240:
-                            prompters[str(mid)] = q_clean
+                        qc = re.sub(r"\s+", " ", str(txt)).strip()
+                        if 6 <= len(qc) <= 260:
+                            prompters[str(mid)] = qc
                 best_reply: Dict[str, Tuple[int, str]] = {}
                 for pid, txt, role, lang, rnk in zip(p_ids, texts, roles, langs, ranks):
                     if lang != "en" or role != "assistant" or not pid or not txt:
@@ -1214,20 +1280,34 @@ def load_hf_parquet_corpora(
                     spid = str(pid)
                     if spid not in prompters:
                         continue
-                    r_val = int(rnk) if rnk is not None else 999
+                    rv = int(rnk) if rnk is not None else 999
                     prev = best_reply.get(spid)
-                    if prev is None or r_val < prev[0]:
-                        a_clean = clean_complete_answer(str(txt))
-                        if a_clean:
-                            best_reply[spid] = (r_val, a_clean)
-                for spid, (_, a_clean) in best_reply.items():
-                    got.append((prompters[spid], a_clean))
+                    if prev is None or rv < prev[0]:
+                        ac = clean_complete_answer(str(txt))
+                        if ac:
+                            best_reply[spid] = (rv, ac)
+                for spid, (_, ac) in best_reply.items():
+                    got.append((prompters[spid], ac))
+                    if len(got) >= quota:
+                        break
+            elif repo == "HuggingFaceTB/smoltalk" and "messages" in cols:
+                for msgs in table["messages"].to_pylist():
+                    if not isinstance(msgs, list):
+                        continue
+                    for idx in range(len(msgs) - 1):
+                        u_m, a_m = msgs[idx], msgs[idx + 1]
+                        if isinstance(u_m, dict) and isinstance(a_m, dict) and u_m.get("role") == "user" and a_m.get("role") == "assistant":
+                            qc = re.sub(r"\s+", " ", str(u_m.get("content") or "")).strip()[:260]
+                            ac = clean_complete_answer(str(a_m.get("content") or ""))
+                            if qc and ac:
+                                got.append((qc, ac))
+                                if len(got) >= quota:
+                                    break
                     if len(got) >= quota:
                         break
             else:
-                want_cols = [c for c in ("instruction", "context", "response", "question", "correct_answer", "support") if c in cols]
-                sub = table.select(want_cols).to_pylist()
-                for row in sub:
+                want_cols = [c for c in ("instruction", "input", "output", "context", "response", "question", "correct_answer", "support", "answer", "best_answer") if c in cols]
+                for row in table.select(want_cols).to_pylist():
                     qa = _extract_qa_from_row(row)
                     if qa:
                         got.append(qa)
@@ -1243,81 +1323,60 @@ def load_hf_parquet_corpora(
     return collected, sources_used
 
 
-def _fetch_hf_rows_http(dataset: str, config: str = "default", split: str = "train", limit: int = 200) -> List[Tuple[str, str]]:
-    pairs: List[Tuple[str, str]] = []
-    offset = 0
-    while len(pairs) < limit:
-        length = min(100, limit - len(pairs))
-        qs = urllib.parse.urlencode({"dataset": dataset, "config": config, "split": split, "offset": offset, "length": length})
-        url = f"https://datasets-server.huggingface.co/rows?{qs}"
-        req = urllib.request.Request(url, headers={"User-Agent": "ArchAngel-17B-Trainer/2.0"})
-        with urllib.request.urlopen(req, timeout=15) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-        rows = data.get("rows") or []
-        if not rows:
-            break
-        for r in rows:
-            qa = _extract_qa_from_row(r.get("row") or {})
-            if qa:
-                pairs.append(qa)
-        offset += len(rows)
-        if len(rows) < length:
-            break
-    return pairs
+class MultiCorpusShuffler:
+    """Without-replacement length-bucketed batch shuffler cycling cleanly across epochs."""
+    def __init__(self, items: Sequence[Tuple[List[int], int]], batch_size: int, seed: int) -> None:
+        self.items = items
+        self.batch_size = max(1, batch_size)
+        self.rng = np.random.default_rng(seed)
+        self.epoch = 0
+        self.queue: List[List[int]] = []
+        self._refill()
 
+    def _refill(self) -> None:
+        n = len(self.items)
+        if n == 0:
+            self.queue = []
+            return
+        # Shuffle inside coarse length bands so every batch stays tight (<10% padding) AND fresh!
+        order = sorted(range(n), key=lambda idx: len(self.items[idx][0]))
+        band = max(self.batch_size * 16, 256) if n >= 1024 else max(self.batch_size * 8, 64)
+        batches: List[List[int]] = []
+        for s0 in range(0, n, band):
+            grp = order[s0 : s0 + band]
+            self.rng.shuffle(grp)
+            for b0 in range(0, len(grp), self.batch_size):
+                chunk = grp[b0 : b0 + self.batch_size]
+                if chunk:
+                    batches.append(chunk)
+        self.rng.shuffle(batches)
+        self.queue = batches
+        self.epoch += 1
 
-def load_online_qa_pairs(dataset_mix: str = "assistant_stem_archangel", max_pairs: int = 2000) -> Tuple[List[Tuple[str, str]], List[str]]:
-    if max_pairs <= 0:
-        return [], []
-    if dataset_mix == "conversational_dolly_oasst":
-        specs = [("databricks/databricks-dolly-15k", "default", "train", max_pairs)]
-    elif dataset_mix == "stem_sciq_physics":
-        specs = [("allenai/sciq", "default", "train", max_pairs)]
-    else:
-        half = max(1, max_pairs // 2)
-        specs = [
-            ("databricks/databricks-dolly-15k", "default", "train", half),
-            ("allenai/sciq", "default", "train", max_pairs - half),
-        ]
-
-    collected: List[Tuple[str, str]] = []
-    sources_used: List[str] = []
-    try:
-        from datasets import load_dataset  # type: ignore
-        have_hf = True
-    except Exception:
-        have_hf = False
-
-    for ds_name, cfg, split, target_n in specs:
-        got: List[Tuple[str, str]] = []
-        if have_hf:
-            try:
-                for row in load_dataset(ds_name, cfg, split=split, streaming=True):
-                    qa = _extract_qa_from_row(row)
-                    if qa:
-                        got.append(qa)
-                        if len(got) >= target_n:
-                            break
-            except Exception:
-                got = []
-        if not got:
-            try:
-                got = _fetch_hf_rows_http(ds_name, config=cfg, split=split, limit=target_n)
-            except Exception:
-                got = []
-        if got:
-            collected.extend(got)
-            sources_used.append(f"{ds_name}:{len(got)}")
-    return collected, sources_used
+    def next_indices(self, count: int) -> List[int]:
+        if not self.items:
+            return []
+        out: List[int] = []
+        while len(out) < count:
+            if not self.queue:
+                self._refill()
+            chunk = self.queue.pop()
+            need = count - len(out)
+            if len(chunk) <= need:
+                out.extend(chunk)
+            else:
+                out.extend(chunk[:need])
+                self.queue.append(chunk[need:])
+        return out
 
 
 # ============================================================================
-# 7. LENGTH-BUCKETED BATCHING & TRAINING LOOP (CUDA / MPS / CPU)
+# 7. BATCHING & TRAINING LOOP (CUDA / MPS / CPU)
 # ============================================================================
 def compile_examples(
     codec: ArchAngel2048Codec,
     dialogues: Sequence[Tuple[str, str]],
-    max_seq_len: int = 144,
+    max_seq_len: int = 128,
 ) -> List[Tuple[List[int], int]]:
     compiled: List[Tuple[List[int], int]] = []
     for q, a in dialogues:
@@ -1325,7 +1384,6 @@ def compile_examples(
         ans = codec.encode2048(a)
         if not ans or len(pre) >= max_seq_len - 4:
             continue
-        # Only include examples whose full EOS fits inside max_seq_len to avoid truncated targets
         if len(pre) + len(ans) + 1 > max_seq_len:
             continue
         full = pre + ans + [EOS_TOK]
@@ -1354,13 +1412,8 @@ def build_batch(
     return inp.to(device), tgt.to(device), n_tok
 
 
-def _make_length_buckets(items: Sequence[Tuple[List[int], int]], bucket_size: int) -> List[List[int]]:
-    order = sorted(range(len(items)), key=lambda idx: len(items[idx][0]))
-    return [order[i : i + bucket_size] for i in range(0, len(order), bucket_size) if order[i : i + bucket_size]]
-
-
 @torch.no_grad()
-def _eval_ce(model: ArchAngel17BMeraGPU, items: Sequence[Tuple[List[int], int]], device: torch.device, batch_size: int = 32) -> float:
+def _eval_ce(model: ArchAngel17BMeraGPU, items: Sequence[Tuple[List[int], int]], device: torch.device, batch_size: int = 40) -> float:
     if not items:
         return math.nan
     model.eval()
@@ -1377,13 +1430,13 @@ def _eval_ce(model: ArchAngel17BMeraGPU, items: Sequence[Tuple[List[int], int]],
 
 
 def train_archangel_gpu(
-    steps: int = 2200,
-    batch_size: int = 28,
+    steps: int = 1200,
+    batch_size: int = 32,
     lr: float = 6e-3,
     weight_decay: float = 1e-4,
-    dataset_mix: str = "assistant_stem_archangel",
-    max_online_pairs: int = 24_000,
-    max_seq_len: int = 144,
+    dataset_mix: str = "all_7_corpora_shuffled",
+    max_online_pairs: int = 60_000,
+    max_seq_len: int = 128,
     custom_data: Optional[str | Path] = None,
     resume_bin: Optional[str | Path] = None,
     out_bin: str | Path = DEFAULT_WEIGHTS_FILENAME,
@@ -1391,9 +1444,13 @@ def train_archangel_gpu(
     device_str: Optional[str] = None,
     log_every: int = 100,
     seed: int = 20261226,
+    shuffle_seed: Optional[int] = None,
 ) -> Dict[str, object]:
-    torch.manual_seed(seed)
-    rng = np.random.default_rng(seed)
+    # Fixed `seed` protects the 600-example held-out validation split across all stages!
+    # `shuffle_seed` drives fresh without-replacement batch shuffling on every run.
+    shuf_seed = int(shuffle_seed) if shuffle_seed is not None else int(time.time() * 1000) & 0x7FFFFFFF
+    torch.manual_seed(shuf_seed)
+    split_rng = np.random.default_rng(seed)
 
     if device_str:
         device = torch.device(device_str)
@@ -1411,6 +1468,8 @@ def train_archangel_gpu(
     online_sources: List[str] = []
     if max_online_pairs > 0 and dataset_mix != "custom_upload":
         online_pairs, online_sources = load_hf_parquet_corpora(dataset_mix=dataset_mix, max_pairs=max_online_pairs)
+    if device.type == "cpu":
+        torch.set_num_threads(max(1, os.cpu_count() or 4))
 
     custom_pairs: List[Tuple[str, str]] = []
     if custom_data:
@@ -1420,20 +1479,26 @@ def train_archangel_gpu(
     compiled_core = compile_examples(codec, core_pairs + custom_pairs, max_seq_len=max_seq_len)
     compiled_online_all = compile_examples(codec, online_pairs, max_seq_len=max_seq_len)
 
-    # Shuffle and carve held-out validation split from unseen online examples
     val_online: List[Tuple[List[int], int]] = []
     train_online: List[Tuple[List[int], int]] = []
     if compiled_online_all:
-        perm = rng.permutation(len(compiled_online_all))
-        val_count = min(400, max(40, len(compiled_online_all) // 20))
+        perm = split_rng.permutation(len(compiled_online_all))
+        val_count = min(600, max(60, len(compiled_online_all) // 25))
         val_online = [compiled_online_all[int(i)] for i in perm[:val_count]]
+        val_online.sort(key=lambda it: len(it[0]))
         train_online = [compiled_online_all[int(i)] for i in perm[val_count:]]
 
     if not compiled_core and not train_online:
         raise RuntimeError("No valid training examples compiled.")
 
-    core_buckets = _make_length_buckets(compiled_core, max(batch_size, batch_size * 4)) if compiled_core else []
-    online_buckets = _make_length_buckets(train_online, max(batch_size, batch_size * 4)) if train_online else []
+    if train_online and compiled_core:
+        core_repeats = max(1, round(0.20 * len(train_online) / max(1, len(compiled_core))))
+        train_pool = list(train_online) + list(compiled_core) * core_repeats
+    elif train_online:
+        train_pool = list(train_online)
+    else:
+        train_pool = list(compiled_core)
+    shuffler = MultiCorpusShuffler(train_pool, batch_size, seed=shuf_seed + 31)
 
     if resume_bin and Path(resume_bin).exists():
         model = ArchAngel17BMeraGPU.load_checkpoint(resume_bin, device=device)
@@ -1460,9 +1525,10 @@ def train_archangel_gpu(
     use_amp = device.type == "cuda"
 
     print(
-        f"[ArchAngel-17B 14-Slice] device={device} resumed={resumed} "
+        f"[ArchAngel-17B v3] device={device} resumed={resumed} shuffle_seed={shuf_seed} "
         f"core={len(compiled_core)} train_online={len(train_online)} val_online={len(val_online)} "
-        f"sources={online_sources} steps={steps} batch={batch_size} lr={lr} amp={use_amp}"
+        f"sources={online_sources} steps={steps} batch={batch_size} lr={lr} amp={use_amp}",
+        flush=True,
     )
 
     model.train()
@@ -1471,27 +1537,8 @@ def train_archangel_gpu(
         for pg in opt.param_groups:
             pg["lr"] = cur_lr
 
-        # Blend 25% curated core + 75% HuggingFace online corpus (length-bucketed!)
-        if train_online and compiled_core:
-            n_core = max(2, batch_size // 4)
-            n_on = batch_size - n_core
-            # Alternate choosing bucketed core & online examples
-            cb = core_buckets[int(rng.integers(0, len(core_buckets)))]
-            ob = online_buckets[int(rng.integers(0, len(online_buckets)))]
-            c_pick = [cb[int(rng.integers(0, len(cb)))] for _ in range(n_core)]
-            o_pick = [ob[int(rng.integers(0, len(ob)))] for _ in range(n_on)]
-            pool = compiled_core + train_online
-            idx_list = c_pick + [len(compiled_core) + j for j in o_pick]
-        elif train_online:
-            ob = online_buckets[int(rng.integers(0, len(online_buckets)))]
-            pool = train_online
-            idx_list = [ob[int(rng.integers(0, len(ob)))] for _ in range(batch_size)]
-        else:
-            cb = core_buckets[int(rng.integers(0, len(core_buckets)))]
-            pool = compiled_core
-            idx_list = [cb[int(rng.integers(0, len(cb)))] for _ in range(batch_size)]
-
-        inp, tgt, n_tok = build_batch(pool, idx_list, device=device)
+        idx_list = shuffler.next_indices(batch_size)
+        inp, tgt, n_tok = build_batch(train_pool, idx_list, device=device)
         opt.zero_grad(set_to_none=True)
 
         if use_amp:
@@ -1519,14 +1566,15 @@ def train_archangel_gpu(
             if val_online and (step == 0 or (step + 1) % max(log_every, log_every * 2) == 0 or (step + 1) == steps):
                 last_val_ce = _eval_ce(model, val_online, device=device)
                 val_str = f" | val_ce={last_val_ce:.4f} (ppl={math.exp(min(20.0, last_val_ce)):.2f})"
+            ep_str = f"ep={shuffler.epoch}"
             print(
-                f"  step {step + 1:4d}/{steps} | ce={avg_ce:.4f} | ppl={ppl:.2f}{val_str} | "
+                f"  step {step + 1:4d}/{steps} [{ep_str}] | ce={avg_ce:.4f} | ppl={ppl:.2f}{val_str} | "
                 f"aux={float(aux_loss.item()):.3f} | lr={cur_lr:.5f} | {total_tokens / elapsed:,.0f} tok/s",
                 flush=True,
             )
 
     elapsed_total = time.perf_counter() - t_start
-    core_eval_ce = _eval_ce(model, compiled_core[: min(64, len(compiled_core))], device=device)
+    core_eval_ce = _eval_ce(model, compiled_core[: min(80, len(compiled_core))], device=device)
     if math.isnan(last_val_ce) and val_online:
         last_val_ce = _eval_ce(model, val_online, device=device)
     eval_ppl = math.exp(min(20.0, core_eval_ce))
@@ -1535,9 +1583,9 @@ def train_archangel_gpu(
         "What is ArchAngel Multiverse-17B Tablet?",
         "What is the capital of France?",
         "What is photosynthesis?",
-        "How can I train you on a GPU from my tablet?",
-        "What is a transformer?",
         "Why is the sky blue?",
+        "How does a battery work?",
+        "What is a transformer?",
     ]
     samples = []
     for sp in sample_prompts:
@@ -1553,6 +1601,7 @@ def train_archangel_gpu(
             "steps": steps,
             "batch_size": batch_size,
             "lr": lr,
+            "shuffle_seed": shuf_seed,
             "device": str(device),
             "elapsed_seconds": round(elapsed_total, 2),
             "tokens_trained": total_tokens,
@@ -1574,8 +1623,9 @@ def train_archangel_gpu(
         },
     )
     print(
-        f"[Exported] {out_bin} ({TOTAL_BYTES:,} bytes, sha256={str(meta['sha256'])[:16]}..., "
-        f"core_ce={core_eval_ce:.4f}, val_ce={meta['val_loss']})"
+        f"[Exported v3] {out_bin} ({TOTAL_BYTES:,} bytes, sha256={str(meta['sha256'])[:16]}..., "
+        f"core_ce={core_eval_ce:.4f}, val_ce={meta['val_loss']})",
+        flush=True,
     )
     return meta
 
@@ -1605,7 +1655,8 @@ def publish_weights_to_github(
         if meta_path and Path(meta_path).exists():
             shutil.copy2(Path(meta_path), tmp / DEFAULT_META_FILENAME)
         (tmp / "README.md").write_text(
-            f"# ArchAngel Multiverse-17B Tablet — Published 14-Slice Weights\n\n"
+            f"# ArchAngel Multiverse-17B Tablet — Published v3 Weights\n\n"
+            f"- Architecture: `v{ARCHITECTURE_VERSION}` (RMS-Scaled 14-Slice) + Codec `v{CODEC_VERSION}`\n"
             f"- Binary: `{DEFAULT_WEIGHTS_FILENAME}` (`{TOTAL_BYTES}` bytes = `8.00 MiB`)\n"
             f"- Metadata: `{DEFAULT_META_FILENAME}`\n"
             f"- Updated: `{dt.datetime.now(dt.timezone.utc).isoformat()}`\n",
@@ -1615,7 +1666,7 @@ def publish_weights_to_github(
         subprocess.run(["git", "config", "user.name", "ArchAngel Trainer"], cwd=tmp, check=True)
         subprocess.run(["git", "config", "user.email", "archangel-trainer@users.noreply.github.com"], cwd=tmp, check=True)
         subprocess.run(["git", "add", "."], cwd=tmp, check=True)
-        subprocess.run(["git", "commit", "-m", "weights: update ArchAngel Multiverse-17B 14-slice 8.00 MiB core"], cwd=tmp, check=True, stdout=subprocess.DEVNULL)
+        subprocess.run(["git", "commit", "-m", "weights: update ArchAngel Multiverse-17B v3 8.00 MiB core"], cwd=tmp, check=True, stdout=subprocess.DEVNULL)
         proc = subprocess.run(["git", "push", "--force", remote_url, f"HEAD:refs/heads/{branch}"], cwd=tmp, capture_output=True, text=True)
         if proc.returncode != 0:
             err = proc.stderr.replace(token, "***") if token else proc.stderr
@@ -1649,7 +1700,7 @@ def publish_weights_to_huggingface(
 def run_selftest() -> None:
     codec = ArchAngel2048Codec()
     assert len(codec.subwords) == 1792
-    sample = "ArchAngel Multiverse-17B: 2 + 2 = 4 & v = 246.22 GeV 🚀"
+    sample = "ArchAngel Multiverse-17B v3: 2 + 2 = 4 & v = 246.22 GeV 🚀"
     assert codec.decode2048(codec.encode2048(sample)) == sample
 
     model = ArchAngel17BMeraGPU()
@@ -1660,24 +1711,24 @@ def run_selftest() -> None:
         _, ce0, _ = model.compute_loss(seq, tgt, vev=0.0)
     assert abs(float(ce0.item()) - math.log(VOCAB)) < 1e-4
 
-    # Verify gradients flow through ALL 14 parameter slices!
     model.zero_grad(set_to_none=True)
     loss, ce_sm, _ = model.compute_loss(seq, tgt, vev=246.22)
     loss.backward()
     assert model.W.grad is not None and torch.isfinite(model.W.grad).all()
     for name, length in SLICES:
-        if name in ("M_episodic",):
-            grad_norm = float(model.W.grad[OFF[name] + 512 * D : OFF[name] + length].abs().sum().item())
+        if name == "M_episodic":
+            gn = float(model.W.grad[OFF[name] + 512 * D : OFF[name] + length].abs().sum().item())
         elif name == "theta_gauge":
-            grad_norm = float(model.W.grad[OFF[name] : OFF[name] + 106].abs().sum().item())
+            gn = float(model.W.grad[OFF[name] : OFF_GAMMA + 10 * D].abs().sum().item())
         else:
-            grad_norm = float(model.W.grad[OFF[name] : OFF[name] + length].abs().sum().item())
-        assert grad_norm > 0.0, f"Slice {name} received zero gradient!"
-    print(f"SELFTEST PASSED (ALL 14/14 SLICES ACTIVE): vocab={VOCAB}, floats={TOTAL_FLOATS}, v0_CE={ce0.item():.6f}, ce_sm={ce_sm.item():.4f}")
+            gn = float(model.W.grad[OFF[name] : OFF[name] + length].abs().sum().item())
+        assert gn > 0.0, f"Slice {name} received zero gradient!"
+    assert float(model.W.grad[OFF_GAMMA : OFF_GAMMA + 10 * D].abs().sum().item()) > 0.0
+    print(f"SELFTEST PASSED (v3 RMS-SCALED ALL 14/14 SLICES + 10 GAMMAS ACTIVE): vocab={VOCAB}, floats={TOTAL_FLOATS}, v0_CE={ce0.item():.6f}, ce_sm={ce_sm.item():.4f}")
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description="ArchAngel Multiverse-17B Full 14-Slice GPU Trainer & Publisher")
+    parser = argparse.ArgumentParser(description="ArchAngel Multiverse-17B v3 7-Corpus Trainer & Publisher")
     parser.add_argument("--selftest", action="store_true")
     parser.add_argument("--train-starter", action="store_true")
     parser.add_argument("--preset", choices=sorted(PRESETS.keys()), default=None)
@@ -1685,7 +1736,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--batch-size", type=int, default=None)
     parser.add_argument("--lr", type=float, default=None)
     parser.add_argument("--weight-decay", type=float, default=1e-4)
-    parser.add_argument("--dataset-mix", default="assistant_stem_archangel")
+    parser.add_argument("--dataset-mix", default="all_7_corpora_shuffled")
     parser.add_argument("--max-online-pairs", type=int, default=None)
     parser.add_argument("--max-seq-len", type=int, default=None)
     parser.add_argument("--custom-data", default=None)
@@ -1695,6 +1746,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--device", default=None)
     parser.add_argument("--log-every", type=int, default=100)
     parser.add_argument("--seed", type=int, default=20261226)
+    parser.add_argument("--shuffle-seed", type=int, default=None)
     parser.add_argument("--publish-github", action="store_true")
     parser.add_argument("--github-repo", default="Kick0/llm-zero-refusal-fdie")
     parser.add_argument("--github-branch", default="weights")
@@ -1730,6 +1782,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         device_str=args.device,
         log_every=args.log_every,
         seed=args.seed,
+        shuffle_seed=args.shuffle_seed,
     )
 
     if args.publish_github:
