@@ -15,10 +15,10 @@ on:
       dataset_mix:
         description: "HuggingFace dataset mix"
         required: true
-        default: "assistant_stem_archangel"
+        default: "all_7_corpora_shuffled"
         type: choice
         options:
-          - assistant_stem_archangel
+          - all_7_corpora_shuffled
           - conversational_dolly_oasst
           - stem_sciq_physics
       steps:
@@ -70,14 +70,14 @@ jobs:
             fi
           fi
 
-      - name: Train ArchAngel Multiverse-17B (14-Slice Full Capacity)
+      - name: Train ArchAngel Multiverse-17B v3 (7-Corpus Fresh Shuffle)
         env:
           PRESET: ${{ inputs.preset }}
           DATASET_MIX: ${{ inputs.dataset_mix }}
           STEP_OVERRIDE: ${{ inputs.steps }}
         run: |
           set -euo pipefail
-          EXTRA=""
+          EXTRA="--shuffle-seed $(date +%s)"
           if [ "${STEP_OVERRIDE:-0}" -gt 0 ] 2>/dev/null; then
             EXTRA="$EXTRA --steps $STEP_OVERRIDE"
           fi
