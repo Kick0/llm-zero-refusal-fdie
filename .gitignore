@@ -6,3 +6,5 @@ __pycache__/
 *.safetensors
 fdie_subspaces.pt
 ollama_folded_model/
+*.bin
+checkpoints/
