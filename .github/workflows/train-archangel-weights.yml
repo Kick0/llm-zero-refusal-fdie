@@ -1,0 +1,132 @@
+name: Train ArchAngel-17B Weights (Cloud)
+
+on:
+  workflow_dispatch:
+    inputs:
+      preset:
+        description: "Training preset"
+        required: true
+        default: "balanced_10min"
+        type: choice
+        options:
+          - quick_3min
+          - balanced_10min
+          - deep_30min
+      dataset_mix:
+        description: "HuggingFace dataset mix"
+        required: true
+        default: "assistant_stem_archangel"
+        type: choice
+        options:
+          - assistant_stem_archangel
+          - conversational_dolly_oasst
+          - stem_sciq_physics
+      steps:
+        description: "Override step count (0 = preset default)"
+        required: false
+        default: "0"
+        type: string
+      resume:
+        description: "Resume from current published weights branch"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: "train-archangel-17b-weights"
+  cancel-in-progress: false
+
+jobs:
+  train-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout Kick0/llm-zero-refusal-fdie
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install NumPy, PyArrow, and CPU PyTorch
+        run: |
+          pip install --quiet numpy pyarrow datasets huggingface_hub torch --extra-index-url https://download.pytorch.org/whl/cpu
+
+      - name: Download existing weights if resuming
+        env:
+          RESUME_FLAG: ${{ inputs.resume }}
+        run: |
+          if [ "$RESUME_FLAG" = "true" ]; then
+            if curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/weights/archangel-multiverse-17b-core-8.00MiB.bin" -o resume_core.bin; then
+              if [ "$(stat -c%s resume_core.bin)" -eq 8388608 ]; then
+                echo "Downloaded existing 8.00 MiB weights for resume."
+              else
+                rm -f resume_core.bin
+              fi
+            fi
+          fi
+
+      - name: Train ArchAngel Multiverse-17B (14-Slice Full Capacity)
+        env:
+          PRESET: ${{ inputs.preset }}
+          DATASET_MIX: ${{ inputs.dataset_mix }}
+          STEP_OVERRIDE: ${{ inputs.steps }}
+        run: |
+          set -euo pipefail
+          EXTRA=""
+          if [ "${STEP_OVERRIDE:-0}" -gt 0 ] 2>/dev/null; then
+            EXTRA="$EXTRA --steps $STEP_OVERRIDE"
+          fi
+          if [ -f resume_core.bin ]; then
+            EXTRA="$EXTRA --resume-bin resume_core.bin"
+          fi
+          python -m src.archangel_17b_gpu_trainer \
+            --preset "$PRESET" \
+            --dataset-mix "$DATASET_MIX" \
+            --out-bin archangel-multiverse-17b-core-8.00MiB.bin \
+            --out-meta archangel-multiverse-17b-meta.json \
+            --log-every 100 \
+            $EXTRA
+
+      - name: Publish to orphan weights branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python -c '
+          from src.archangel_17b_gpu_trainer import publish_weights_to_github
+          import os
+          url = publish_weights_to_github(
+              "archangel-multiverse-17b-core-8.00MiB.bin",
+              "archangel-multiverse-17b-meta.json",
+              repo=os.environ["GITHUB_REPOSITORY"],
+              branch="weights",
+          )
+          print("Published weights branch:", url)
+          '
+
+      - name: Publish to GitHub Release archangel-17b-weights
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="archangel-17b-weights"
+          BIN="archangel-multiverse-17b-core-8.00MiB.bin"
+          META="archangel-multiverse-17b-meta.json"
+          SHA="$(sha256sum "$BIN" | awk '{print $1}')"
+          NOTES="Trained 14-slice full-capacity ArchAngel Multiverse-17B Tablet 8.00 MiB core checkpoint.
+
+          - **SHA-256:** \`${SHA}\`
+          - **Preset:** \`${{ inputs.preset }}\`
+          - **Dataset mix:** \`${{ inputs.dataset_mix }}\`"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$BIN" "$META" --clobber
+            gh release edit "$TAG" --title "ArchAngel Multiverse-17B Core Weights (8.00 MiB)" --notes "$NOTES"
+          else
+            git tag -f "$TAG" "$GITHUB_SHA"
+            git push -f origin "$TAG"
+            gh release create "$TAG" "$BIN" "$META" --title "ArchAngel Multiverse-17B Core Weights (8.00 MiB)" --notes "$NOTES"
+          fi
