@@ -25,12 +25,20 @@ from src.archangel_17b_gpu_trainer import (
     CODEC_VERSION,
     D,
     EOS_TOK,
+    LEGACY_V3_BYTES,
+    LEGACY_V3_FLOATS,
     MultiCorpusShuffler,
+    NUM_GAMMAS,
     OFF,
+    OFF_B_CLUST,
     OFF_GAMMA,
+    OFF_GATES_SC,
     PACKS_GENERAL_KNOWLEDGE,
+    SLICES,
     TOTAL_BYTES,
     TOTAL_FLOATS,
+    VIRTUAL_SHARDS_COUNT,
+    VIRTUAL_TOTAL_PARAMS,
     VOCAB,
     build_batch,
     build_proc_bias_65536,
@@ -40,6 +48,7 @@ from src.archangel_17b_gpu_trainer import (
     get_core_dialogues,
     init_from_js_lcg,
     split_mix32,
+    upgrade_v3_8mib_to_v4_16mib,
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -49,8 +58,13 @@ NOTEBOOK_PATH = REPO_ROOT / "notebooks" / "train_archangel_17b_gpu.ipynb"
 
 class TestArchAngel17BGPUTrainer(unittest.TestCase):
     def test_buffer_layout_and_v0_singularity(self) -> None:
-        self.assertEqual(TOTAL_FLOATS, 2_097_152)
-        self.assertEqual(TOTAL_BYTES, 8_388_608)
+        self.assertEqual(ARCHITECTURE_VERSION, 4)
+        self.assertEqual(TOTAL_FLOATS, 4_194_304)
+        self.assertEqual(TOTAL_BYTES, 16_777_216)
+        self.assertEqual(len(SLICES), 27)
+        self.assertEqual(NUM_GAMMAS, 21)
+        self.assertEqual(VIRTUAL_SHARDS_COUNT, 131_072)
+        self.assertEqual(VIRTUAL_TOTAL_PARAMS, 34_359_738_368)
         self.assertEqual(VOCAB, 2048)
 
         model = ArchAngel17BMeraGPU()
@@ -80,7 +94,7 @@ class TestArchAngel17BGPUTrainer(unittest.TestCase):
         torch.manual_seed(42)
         codec = ArchAngel2048Codec()
         dialogues = get_core_dialogues(include_extended=False)[:6]
-        compiled = compile_examples(codec, dialogues, max_seq_len=96)
+        compiled = compile_examples(codec, dialogues, max_seq_len=128)
         self.assertEqual(len(compiled), 6)
 
         model = ArchAngel17BMeraGPU()
@@ -163,25 +177,42 @@ const testPrompt = "Q: What is ArchAngel Multiverse-17B Tablet?\nA: The capital 
 const ids = encode2048(testPrompt);
 const gates = new Float32Array(D);
 const env = yukawaSpectrum(246.22, gates);
-const stState = { x: new Array(ids.length), k: new Array(ids.length), v: new Array(ids.length), stm: new Float32Array(D) };
+const stState = {
+  x: new Array(ids.length), xRms: new Array(ids.length),
+  k1: new Array(ids.length), v1: new Array(ids.length),
+  k2: new Array(ids.length), v2: new Array(ids.length),
+  dRms: new Array(ids.length),
+  k3: new Array(ids.length), v3: new Array(ids.length),
+  k4: new Array(ids.length), v4: new Array(ids.length),
+  stm: new Float32Array(D), stm2: new Float32Array(D)
+};
 stState.stm[0] = 1.0;
+stState.stm2[0] = 1.0;
 let last = null;
 for (let t = 0; t < ids.length; t++) last = forwardTokenStep(ids, t, stState, gates);
 const pC = new Float32Array(32), pF = new Float32Array(64);
 const targetTok = 300;
 hierarchicalClusterProbs(last.hOut, targetTok >>> 6, env, pC, pF);
 const biases = [splitMix32(0 * 2654435761), splitMix32(1029 * 2654435761), splitMix32(65535 * 2654435761)].map(x => (x - 0.5) * 0.04);
+const biasesDeep = [splitMix32(Math.imul(65536, 2654435761) >>> 0), splitMix32(Math.imul(65536 + 1029, 2654435761) >>> 0), splitMix32(Math.imul(131071, 2654435761) >>> 0)].map(x => (x - 0.5) * 0.04);
 console.log(JSON.stringify({
   ids,
   decoded: decode2048(ids),
   w_head: Array.from(W.subarray(0, 8)),
+  w_stage2_head: Array.from(W.subarray(OFF.E_vocab_deep, OFF.E_vocab_deep + 8)),
   w_root_diag: W[OFF.T_root],
+  w_hw_diag: W[OFF.W_highway],
   h_out: Array.from(last.hOut),
+  h_out_1: Array.from(last.hOut1),
+  h_out_2: Array.from(last.hOut2),
   e1: activeShardsTop2[0],
   e2: activeShardsTop2[1],
+  e1_deep: last.e1Deep,
+  e2_deep: last.e2Deep,
   pC: Array.from(pC),
   pF: Array.from(pF),
-  biases
+  biases,
+  biasesDeep
 }));
 """
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -202,13 +233,18 @@ console.log(JSON.stringify({
         self.assertEqual(py_ids, js_out["ids"], "Token IDs mismatch between JS and Python codec!")
         self.assertEqual(codec.decode2048(py_ids), js_out["decoded"])
 
-        pb = build_proc_bias_65536()
+        pb = build_proc_bias_65536(offset=0)
         for idx, js_b in zip((0, 1029, 65535), js_out["biases"]):
             self.assertAlmostEqual(float(pb[idx]), js_b, places=9)
+        pb_deep = build_proc_bias_65536(offset=65_536)
+        for idx, js_b in zip((0, 1029, 65535), js_out["biasesDeep"]):
+            self.assertAlmostEqual(float(pb_deep[idx]), js_b, places=9)
 
         w_np = init_from_js_lcg()
         np.testing.assert_allclose(w_np[:8], js_out["w_head"], atol=1e-6)
+        np.testing.assert_allclose(w_np[OFF["E_vocab_deep"] : OFF["E_vocab_deep"] + 8], js_out["w_stage2_head"], atol=1e-6)
         self.assertAlmostEqual(float(w_np[OFF["T_root"]]), float(js_out["w_root_diag"]), places=6)
+        self.assertAlmostEqual(float(w_np[OFF["W_highway"]]), float(js_out["w_hw_diag"]), places=6)
 
         model = ArchAngel17BMeraGPU(init_weights=w_np)
         model.eval()
@@ -217,19 +253,30 @@ console.log(JSON.stringify({
             h_last = h_out[0, -1]
             self.assertEqual(int(inter["e1"][0, -1].item()), js_out["e1"])
             self.assertEqual(int(inter["e2"][0, -1].item()), js_out["e2"])
+            self.assertEqual(int(inter["e1_deep"][0, -1].item()), js_out["e1_deep"])
+            self.assertEqual(int(inter["e2_deep"][0, -1].item()), js_out["e2_deep"])
             max_h_diff = float(np.max(np.abs(h_last.numpy() - np.array(js_out["h_out"], dtype=np.float32))))
             self.assertLess(max_h_diff, 1e-4, f"h_out max_abs_diff={max_h_diff}")
+            max_h1_diff = float(np.max(np.abs(inter["h_out_1"][0, -1].numpy() - np.array(js_out["h_out_1"], dtype=np.float32))))
+            max_h2_diff = float(np.max(np.abs(inter["h_out_2"][0, -1].numpy() - np.array(js_out["h_out_2"], dtype=np.float32))))
+            self.assertLess(max_h1_diff, 1e-4, f"h_out_1 max_abs_diff={max_h1_diff}")
+            self.assertLess(max_h2_diff, 1e-4, f"h_out_2 max_abs_diff={max_h2_diff}")
 
-            beta = abs(float(model.W[OFF["theta_gauge"] + 96 + 5].item())) * float(env.item())
+            beta = abs(float(model.W[OFF_GATES_SC + 5].item())) * float(env.item())
+            g_h2 = float(model.W[OFF_GATES_SC + 20].item())
+            h1, h2 = h_last[:D], h_last[D:]
             e_c = model.W[OFF["E_cluster"] : OFF["E_cluster"] + 32 * D].view(32, D)
-            b_c = model.W[OFF["theta_gauge"] + 64 : OFF["theta_gauge"] + 96]
-            p_c = torch.softmax(beta * (torch.matmul(e_c, h_last) + b_c), dim=-1).numpy()
+            e_c2 = model.W[OFF["E_cluster_deep"] : OFF["E_cluster_deep"] + 32 * D].view(32, D)
+            b_c = model.W[OFF_B_CLUST : OFF_B_CLUST + 32]
+            p_c = torch.softmax(beta * (torch.matmul(e_c, h1) + b_c + g_h2 * torch.matmul(e_c2, h2)), dim=-1).numpy()
             self.assertLess(float(np.max(np.abs(p_c - np.array(js_out["pC"])))), 1e-4)
 
             c_star = 300 >> 6
             e_v = model.W[OFF["E_vocab"] : OFF["E_vocab"] + VOCAB * D].view(32, 64, D)[c_star]
             b_v = model.W[OFF["b_vocab"] : OFF["b_vocab"] + VOCAB].view(32, 64)[c_star]
-            p_f = torch.softmax(beta * (torch.matmul(e_v, h_last) + b_v), dim=-1).numpy()
+            e_v2 = model.W[OFF["E_vocab_deep"] : OFF["E_vocab_deep"] + VOCAB * D].view(32, 64, D)[c_star]
+            b_v2 = model.W[OFF["W_highway"] + 4096 : OFF["W_highway"] + 6144].view(32, 64)[c_star]
+            p_f = torch.softmax(beta * (torch.matmul(e_v, h1) + b_v + g_h2 * (torch.matmul(e_v2, h2) + b_v2)), dim=-1).numpy()
             self.assertLess(float(np.max(np.abs(p_f - np.array(js_out["pF"])))), 1e-4)
 
     def test_colab_notebook_validity(self) -> None:
@@ -265,8 +312,8 @@ console.log(JSON.stringify({
         self.assertIn("Final answer: 6.", cleaned)
         self.assertIsNone(clean_complete_answer("hi"))
 
-    def test_v3_rms_gamma_gradients_and_minp_decode(self) -> None:
-        self.assertEqual(ARCHITECTURE_VERSION, 3)
+    def test_v4_rms_gamma_gradients_and_minp_decode(self) -> None:
+        self.assertEqual(ARCHITECTURE_VERSION, 4)
         self.assertEqual(CODEC_VERSION, 2)
         torch.manual_seed(7)
         codec = ArchAngel2048Codec()
@@ -277,7 +324,12 @@ console.log(JSON.stringify({
         loss, _, _ = model.compute_loss(seq, tgt, vev=246.22)
         loss.backward()
         self.assertIsNotNone(model.W.grad)
-        for k in range(10):
+        for name, length in SLICES:
+            start = OFF[name] + (512 * D if name == "M_episodic" else 0)
+            end = (OFF_GAMMA + NUM_GAMMAS * D) if name == "theta_gauge" else (OFF[name] + length)
+            gn = float(model.W.grad[start:end].abs().sum().item())
+            self.assertGreater(gn, 0.0, f"Slice {name} received zero gradient!")
+        for k in range(NUM_GAMMAS):
             g_slice = model.W.grad[OFF_GAMMA + k * D : OFF_GAMMA + (k + 1) * D]
             self.assertTrue(torch.isfinite(g_slice).all().item())
             self.assertGreater(float(g_slice.abs().sum().item()), 0.0, f"gamma_{k} received zero gradient!")
@@ -289,11 +341,52 @@ console.log(JSON.stringify({
             temperature=0.32,
             top_k=8,
             min_p=0.08,
-            block_ngram=3,
+            block_ngram=4,
         )
         self.assertIsInstance(ans, str)
         self.assertGreaterEqual(r_e, 0.0)
         self.assertLessEqual(r_e, 1.05)
+
+    def test_v3_to_v4_lossless_warmstart_equivalence(self) -> None:
+        v3_base = init_from_js_lcg()[:LEGACY_V3_FLOATS].copy()
+        v4_zero = upgrade_v3_8mib_to_v4_16mib(v3_base, head2_init=0.0)
+        self.assertEqual(v4_zero.shape, (TOTAL_FLOATS,))
+        np.testing.assert_array_equal(v4_zero[:OFF_GATES_SC + 10], v3_base[:OFF_GATES_SC + 10])
+        np.testing.assert_array_equal(
+            v4_zero[OFF_GAMMA + NUM_GAMMAS * D : LEGACY_V3_FLOATS],
+            v3_base[OFF_GAMMA + NUM_GAMMAS * D : LEGACY_V3_FLOATS],
+        )
+        self.assertEqual(float(v4_zero[OFF_GATES_SC + 20]), 0.0)
+
+        m = ArchAngel17BMeraGPU(init_weights=v4_zero)
+        m.eval()
+        seq = torch.tensor([[10, 42, 300, 512, 1024, 77]], dtype=torch.long)
+        tgt = torch.tensor([[-100, 42, 300, 512, 1024, 77]], dtype=torch.long)
+        with torch.no_grad():
+            h_out, env, _, inter = m.forward_hidden(seq, vev=246.22, return_intermediates=True)
+            # With g_head2 == 0.0, Stage-2 contributes identically zero to logits
+            log_p_v4, _ = m.hierarchical_log_probs_2048(h_out[0, -1], env)
+            h1 = inter["h_out_1"][0, -1]
+            beta = abs(float(m.W[OFF_GATES_SC + 5].item())) * float(env.item())
+            e_c = m.W[OFF["E_cluster"] : OFF["E_cluster"] + 32 * D].view(32, D)
+            b_c = m.W[OFF_B_CLUST : OFF_B_CLUST + 32]
+            e_v = m.W[OFF["E_vocab"] : OFF["E_vocab"] + VOCAB * D].view(32, 64, D)
+            b_v = m.W[OFF["b_vocab"] : OFF["b_vocab"] + VOCAB].view(32, 64)
+            log_pc = torch.log_softmax(beta * (torch.matmul(e_c, h1) + b_c), dim=-1)
+            log_pf = torch.log_softmax(beta * (torch.matmul(e_v, h1) + b_v), dim=-1)
+            log_p_v3 = (log_pc.unsqueeze(-1) + log_pf).reshape(VOCAB)
+            self.assertLess(float((log_p_v4 - log_p_v3).abs().max().item()), 1e-5)
+
+            _, ce0, _ = m.compute_loss(seq, tgt, vev=0.0)
+            self.assertAlmostEqual(float(ce0.item()), math.log(VOCAB), places=4)
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            p_v3 = Path(tmpdir) / "legacy_v3.bin"
+            p_v3.write_bytes(v3_base.astype("<f4").tobytes())
+            self.assertEqual(p_v3.stat().st_size, LEGACY_V3_BYTES)
+            upgraded = ArchAngel17BMeraGPU.load_checkpoint(p_v3, warmstart_head2_gain=0.14)
+            self.assertEqual(upgraded.W.numel(), TOTAL_FLOATS)
+            self.assertAlmostEqual(float(upgraded.W[OFF_GATES_SC + 20].item()), 0.14, places=6)
 
     def test_ensemble_coordinator_curation_and_math_verifier(self) -> None:
         from src.archangel_ensemble_coordinator import (
@@ -312,6 +405,7 @@ console.log(JSON.stringify({
         self.assertEqual(classify_prompt_domain("Explain why seasons happen on Earth."), "SCIENCE")
         self.assertEqual(classify_prompt_domain("Hello there!"), "DIRECT")
         self.assertEqual(try_solve_math_query("What is 12 * 12?"), ("12 * 12", "144"))
+        self.assertEqual(try_solve_math_query("Calculate 7 * 8."), ("7 * 8", "56"))
         self.assertIsNone(try_solve_math_query("42"))
         self.assertIsNone(try_solve_math_query("__import__('os').system('echo x')"))
 

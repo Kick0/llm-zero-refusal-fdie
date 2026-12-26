@@ -61,16 +61,16 @@ jobs:
           RESUME_FLAG: ${{ inputs.resume }}
         run: |
           if [ "$RESUME_FLAG" = "true" ]; then
-            if curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/weights/archangel-multiverse-17b-core-8.00MiB.bin" -o resume_core.bin; then
-              if [ "$(stat -c%s resume_core.bin)" -eq 8388608 ]; then
-                echo "Downloaded existing 8.00 MiB weights for resume."
+            if curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/weights/archangel-multiverse-core-16.00MiB.bin" -o resume_core.bin; then
+              if [ "$(stat -c%s resume_core.bin)" -eq 16777216 ]; then
+                echo "Downloaded existing 16.00 MiB v4 weights for resume."
               else
                 rm -f resume_core.bin
               fi
             fi
           fi
 
-      - name: Train ArchAngel Multiverse-17B v3 (Ensemble Coordinator + 7-Corpus Shuffle)
+      - name: Train ArchAngel Multiverse-17B v4 (16.00 MiB 27-Slice + Ensemble Coordinator + 7-Corpus Shuffle)
         env:
           PRESET: ${{ inputs.preset }}
           DATASET_MIX: ${{ inputs.dataset_mix }}
@@ -87,8 +87,8 @@ jobs:
           python -m src.archangel_17b_gpu_trainer \
             --preset "$PRESET" \
             --dataset-mix "$DATASET_MIX" \
-            --out-bin archangel-multiverse-17b-core-8.00MiB.bin \
-            --out-meta archangel-multiverse-17b-meta.json \
+            --out-bin archangel-multiverse-core-16.00MiB.bin \
+            --out-meta archangel-multiverse-meta.json \
             --log-every 100 \
             $EXTRA
 
@@ -100,8 +100,8 @@ jobs:
           from src.archangel_17b_gpu_trainer import publish_weights_to_github
           import os
           url = publish_weights_to_github(
-              "archangel-multiverse-17b-core-8.00MiB.bin",
-              "archangel-multiverse-17b-meta.json",
+              "archangel-multiverse-core-16.00MiB.bin",
+              "archangel-multiverse-meta.json",
               repo=os.environ["GITHUB_REPOSITORY"],
               branch="weights",
           )
@@ -114,19 +114,19 @@ jobs:
         run: |
           set -euo pipefail
           TAG="archangel-17b-weights"
-          BIN="archangel-multiverse-17b-core-8.00MiB.bin"
-          META="archangel-multiverse-17b-meta.json"
+          BIN="archangel-multiverse-core-16.00MiB.bin"
+          META="archangel-multiverse-meta.json"
           SHA="$(sha256sum "$BIN" | awk '{print $1}')"
-          NOTES="Trained 14-slice full-capacity ArchAngel Multiverse-17B Tablet 8.00 MiB core checkpoint.
+          NOTES="Trained dual-stage 27-slice ArchAngel Multiverse-17B Tablet v4 16.00 MiB core checkpoint (34.36B virtual shards).
 
           - **SHA-256:** \`${SHA}\`
           - **Preset:** \`${{ inputs.preset }}\`
           - **Dataset mix:** \`${{ inputs.dataset_mix }}\`"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$BIN" "$META" --clobber
-            gh release edit "$TAG" --title "ArchAngel Multiverse-17B Core Weights (8.00 MiB)" --notes "$NOTES"
+            gh release edit "$TAG" --title "ArchAngel Multiverse-17B v4 Core Weights (16.00 MiB / 34.36B Virtual)" --notes "$NOTES"
           else
             git tag -f "$TAG" "$GITHUB_SHA"
             git push -f origin "$TAG"
-            gh release create "$TAG" "$BIN" "$META" --title "ArchAngel Multiverse-17B Core Weights (8.00 MiB)" --notes "$NOTES"
+            gh release create "$TAG" "$BIN" "$META" --title "ArchAngel Multiverse-17B v4 Core Weights (16.00 MiB / 34.36B Virtual)" --notes "$NOTES"
           fi

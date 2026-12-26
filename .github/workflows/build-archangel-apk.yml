@@ -57,12 +57,12 @@ jobs:
 
           cp site/higgs-mera/multiverse_17b_tablet.html "$WORK_DIR/app/src/main/assets/multiverse_17b_tablet.html"
 
-          # Bundle latest pre-trained 14-slice 8.00 MiB checkpoint directly into APK assets for 100% offline first boot
-          if curl -fsSL "https://raw.githubusercontent.com/Kick0/llm-zero-refusal-fdie/weights/archangel-multiverse-17b-core-8.00MiB.bin" -o "$WORK_DIR/app/src/main/assets/archangel-multiverse-17b-core-8.00MiB.bin"; then
-            test "$(stat -c%s "$WORK_DIR/app/src/main/assets/archangel-multiverse-17b-core-8.00MiB.bin")" -eq 8388608
-            curl -fsSL "https://raw.githubusercontent.com/Kick0/llm-zero-refusal-fdie/weights/archangel-multiverse-17b-meta.json" -o "$WORK_DIR/app/src/main/assets/archangel-multiverse-17b-meta.json" || true
+          # Bundle latest pre-trained dual-stage 27-slice 16.00 MiB checkpoint directly into APK assets for 100% offline first boot
+          if curl -fsSL "https://raw.githubusercontent.com/Kick0/llm-zero-refusal-fdie/weights/archangel-multiverse-core-16.00MiB.bin" -o "$WORK_DIR/app/src/main/assets/archangel-multiverse-core-16.00MiB.bin"; then
+            test "$(stat -c%s "$WORK_DIR/app/src/main/assets/archangel-multiverse-core-16.00MiB.bin")" -eq 16777216
+            curl -fsSL "https://raw.githubusercontent.com/Kick0/llm-zero-refusal-fdie/weights/archangel-multiverse-meta.json" -o "$WORK_DIR/app/src/main/assets/archangel-multiverse-meta.json" || true
           else
-            rm -f "$WORK_DIR/app/src/main/assets/archangel-multiverse-17b-core-8.00MiB.bin"
+            rm -f "$WORK_DIR/app/src/main/assets/archangel-multiverse-core-16.00MiB.bin"
           fi
 
           cat <<'EOF' > "$WORK_DIR/settings.gradle"
@@ -113,8 +113,8 @@ jobs:
                   applicationId "io.kick0.archangel17b"
                   minSdk 21
                   targetSdk 34
-                  versionCode 174
-                  versionName "17.4.0-ensemble-coordinator"
+                  versionCode 175
+                  versionName "17.5.0-v4-16MiB-34B"
               }
 
               signingConfigs {
@@ -280,7 +280,7 @@ jobs:
                           if (assetName == null || assetName.contains("..") || assetName.contains("/")) {
                               return "__ERR__:INVALID_ASSET_NAME";
                           }
-                          final int MAX_BYTES = 16 * 1024 * 1024;
+                          final int MAX_BYTES = 32 * 1024 * 1024;
                           ByteArrayOutputStream baos = new ByteArrayOutputStream();
                           try (InputStream is = host.getAssets().open(assetName)) {
                               byte[] buf = new byte[16384];
@@ -361,7 +361,7 @@ jobs:
                           if (is == null) {
                               return "__ERR__:EMPTY_STREAM";
                           }
-                          final int MAX_BYTES = 16 * 1024 * 1024;
+                          final int MAX_BYTES = 32 * 1024 * 1024;
                           ByteArrayOutputStream baos = new ByteArrayOutputStream();
                           byte[] buf = new byte[16384];
                           int n;
