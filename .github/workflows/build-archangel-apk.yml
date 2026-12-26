@@ -101,8 +101,8 @@ jobs:
                   applicationId "io.kick0.archangel17b"
                   minSdk 21
                   targetSdk 34
-                  versionCode 170
-                  versionName "17.0.0-tablet"
+                  versionCode 171
+                  versionName "17.1.0-cloud-gpu"
               }
 
               signingConfigs {
@@ -205,6 +205,7 @@ jobs:
           import android.view.WindowManager;
           import android.webkit.CookieManager;
           import android.webkit.JavascriptInterface;
+          import android.webkit.ValueCallback;
           import android.webkit.WebChromeClient;
           import android.webkit.WebResourceRequest;
           import android.webkit.WebSettings;
@@ -212,14 +213,18 @@ jobs:
           import android.webkit.WebViewClient;
 
           import java.io.BufferedReader;
+          import java.io.ByteArrayOutputStream;
           import java.io.InputStream;
           import java.io.InputStreamReader;
           import java.net.HttpURLConnection;
           import java.net.URL;
           import java.nio.charset.StandardCharsets;
+          import android.util.Base64;
 
           public class MainActivity extends Activity {
+              private static final int FILE_CHOOSER_REQ = 1701;
               private WebView webView;
+              private ValueCallback<Uri[]> filePathCallback;
 
               static final class ArchAngelWebViewClient extends WebViewClient {
                   private final Activity host;
@@ -289,6 +294,51 @@ jobs:
                           }
                       }
                   }
+
+                  @JavascriptInterface
+                  public String httpGetBase64(String urlStr) {
+                      HttpURLConnection conn = null;
+                      try {
+                          URL url = java.net.URI.create(urlStr).toURL();
+                          conn = (HttpURLConnection) url.openConnection();
+                          conn.setInstanceFollowRedirects(true);
+                          conn.setConnectTimeout(15000);
+                          conn.setReadTimeout(45000);
+                          conn.setRequestMethod("GET");
+                          conn.setRequestProperty(
+                              "User-Agent",
+                              "Mozilla/5.0 (Linux; Android 14; ArchAngel-17B-Tablet) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+                          );
+                          int code = conn.getResponseCode();
+                          if (code < 200 || code >= 300) {
+                              return "__ERR__:HTTP_" + code;
+                          }
+                          InputStream is = conn.getInputStream();
+                          if (is == null) {
+                              return "__ERR__:EMPTY_STREAM";
+                          }
+                          final int MAX_BYTES = 16 * 1024 * 1024;
+                          ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                          byte[] buf = new byte[16384];
+                          int n;
+                          int total = 0;
+                          while ((n = is.read(buf)) != -1) {
+                              total += n;
+                              if (total > MAX_BYTES) {
+                                  return "__ERR__:PAYLOAD_TOO_LARGE";
+                              }
+                              baos.write(buf, 0, n);
+                          }
+                          is.close();
+                          return Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP);
+                      } catch (Exception e) {
+                          return "__ERR__:" + e.getClass().getSimpleName() + ":" + e.getMessage();
+                      } finally {
+                          if (conn != null) {
+                              conn.disconnect();
+                          }
+                      }
+                  }
               }
 
               @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
@@ -321,7 +371,25 @@ jobs:
                   cm.setAcceptThirdPartyCookies(webView, true);
 
                   webView.addJavascriptInterface(new ArchAngelBridge(), "ArchAngelBridge");
-                  webView.setWebChromeClient(new WebChromeClient());
+                  webView.setWebChromeClient(new WebChromeClient() {
+                      @Override
+                      public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                          if (filePathCallback != null) {
+                              filePathCallback.onReceiveValue(null);
+                          }
+                          filePathCallback = callback;
+                          try {
+                              Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                              intent.addCategory(Intent.CATEGORY_OPENABLE);
+                              intent.setType("*/*");
+                              startActivityForResult(Intent.createChooser(intent, "Select ArchAngel .bin checkpoint"), FILE_CHOOSER_REQ);
+                              return true;
+                          } catch (Exception e) {
+                              filePathCallback = null;
+                              return false;
+                          }
+                      }
+                  });
                   webView.setWebViewClient(new ArchAngelWebViewClient(this));
 
                   setContentView(webView);
@@ -330,6 +398,27 @@ jobs:
                   } else {
                       webView.loadUrl("file:///android_asset/multiverse_17b_tablet.html");
                   }
+              }
+
+              @SuppressWarnings("deprecation")
+              @Override
+              protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+                  if (requestCode == FILE_CHOOSER_REQ) {
+                      if (filePathCallback != null) {
+                          Uri[] results = null;
+                          if (resultCode == Activity.RESULT_OK && data != null) {
+                              if (data.getData() != null) {
+                                  results = new Uri[]{ data.getData() };
+                              } else if (data.getClipData() != null && data.getClipData().getItemCount() > 0) {
+                                  results = new Uri[]{ data.getClipData().getItemAt(0).getUri() };
+                              }
+                          }
+                          filePathCallback.onReceiveValue(results);
+                          filePathCallback = null;
+                      }
+                      return;
+                  }
+                  super.onActivityResult(requestCode, resultCode, data);
               }
 
               @SuppressWarnings("deprecation")
