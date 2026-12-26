@@ -234,8 +234,8 @@ input[type=range] { flex: 1; min-width: 110px; accent-color: var(--cy); height: 
 <header>
   <div class="title-wrap">
     <h1>🪽 ArchAngel Multiverse-17B Tablet</h1>
-    <span class="badge" id="bootBadge">Allocating 8.00 MiB L3 Core...</span>
-    <span class="badge badge-vi" id="multiverseBadge">17.18B Virtual (65,536 Shards)</span>
+    <span class="badge" id="bootBadge">Allocating 16.00 MiB v4 Core...</span>
+    <span class="badge badge-vi" id="multiverseBadge">34.36B Virtual (131,072 Shards)</span>
     <span class="badge badge-cy" id="corsModeBadge">Detecting Runtime...</span>
     <span class="badge badge-pk" id="idbBadge">IndexedDB: Mounting...</span>
   </div>
@@ -260,7 +260,7 @@ input[type=range] { flex: 1; min-width: 110px; accent-color: var(--cy); height: 
     <option value="ddg">🦆 DuckDuckGo Web + Instant</option>
     <option value="wiki">📚 Wikipedia OpenSearch + Summary</option>
   </select>
-  <input type="text" id="webQueryInput" placeholder="CORS-Free Google / Web Search & Ground into 17B IndexedDB Shards..." onkeydown="if(event.key==='Enter'){event.preventDefault();runWebSearchAndGround();}">
+  <input type="text" id="webQueryInput" placeholder="CORS-Free Google / Web Search & Ground into 34.36B IndexedDB Shards..." onkeydown="if(event.key==='Enter'){event.preventDefault();runWebSearchAndGround();}">
   <button type="button" class="accent" onclick="runWebSearchAndGround()">🌐 Search &amp; Ground</button>
   <label class="toggle-pill">
     <input type="checkbox" id="autoWebGroundToggle" checked onchange="savePrefs()">
@@ -276,7 +276,7 @@ input[type=range] { flex: 1; min-width: 110px; accent-color: var(--cy); height: 
 <section class="web-bar" id="gpuSyncBar" aria-label="Cloud GPU Weight Sync and WebGPU Compute" hidden style="background:#0a1326;border-bottom:1px solid #2b426b;">
   <span class="badge badge-vi" id="gpuWeightsBadge">GPU Weights: Factory Boot</span>
   <span class="badge badge-cy" id="webgpuBadge">WebGPU: Probing...</span>
-  <input type="text" id="gpuWeightsUrl" value="https://raw.githubusercontent.com/Kick0/llm-zero-refusal-fdie/weights/archangel-multiverse-17b-core-8.00MiB.bin" placeholder="Direct .bin checkpoint URL (GitHub weights / Release / Hugging Face)..." onchange="savePrefs()">
+  <input type="text" id="gpuWeightsUrl" value="https://raw.githubusercontent.com/Kick0/llm-zero-refusal-fdie/weights/archangel-multiverse-core-16.00MiB.bin" placeholder="Direct .bin checkpoint URL (GitHub weights / Release / Hugging Face)..." onchange="savePrefs()">
   <button type="button" class="primary" onclick="syncCloudGpuCheckpoint()">☁️ Pull .bin Now</button>
   <button type="button" class="warn" onclick="runWebGpuTune()">⚡ WebGPU Tune</button>
   <label class="toggle-pill">
@@ -289,7 +289,7 @@ input[type=range] { flex: 1; min-width: 110px; accent-color: var(--cy); height: 
   <!-- Left Column: ArchAngel 4-Role Council, Conversational MERA & <200ms IndexedDB BPTT Teacher -->
   <div class="card">
     <div class="card-hdr">
-      <span>ArchAngel 4-Role Byzantine Council • `32×64` Cluster Softmax • IndexedDB LTM</span>
+      <span>ArchAngel 4-Role Byzantine Council • `32×64` Dual-Head Softmax • IndexedDB LTM</span>
       <div style="display:flex;align-items:center;gap:0.42rem;flex-wrap:wrap;">
         <label class="toggle-pill" style="min-height:26px;padding:0.16rem 0.48rem;font-size:0.65rem;">
           <input type="checkbox" id="ensembleModeToggle" checked onchange="savePrefs()">
@@ -300,10 +300,10 @@ input[type=range] { flex: 1; min-width: 110px; accent-color: var(--cy); height: 
     </div>
 
     <div class="council-strip">
-      <div class="role-box"><strong>1. Proposer</strong><span id="roleProposer">7-Scale 128-Tok MERA</span></div>
+      <div class="role-box"><strong>1. Proposer</strong><span id="roleProposer">Dual-Stage 193-Tok MERA</span></div>
       <div class="role-box"><strong>2. Web/LTM Retriever</strong><span id="roleRetriever">IndexedDB + Web Ready</span></div>
       <div class="role-box"><strong>3. 318-Axis Critic</strong><span id="roleCritic">Lowdin Cone Clear</span></div>
-      <div class="role-box"><strong>4. Synthesizer</strong><span id="roleSynth">256×256 PK Shard (0,0)</span></div>
+      <div class="role-box"><strong>4. Synthesizer</strong><span id="roleSynth">2×256×256 PK Shard (0,0)</span></div>
     </div>
 
     <div id="ensembleAuditBox" class="ensemble-audit-box" aria-live="polite">
@@ -330,19 +330,19 @@ input[type=range] { flex: 1; min-width: 110px; accent-color: var(--cy); height: 
 
     <div style="border-top:1px solid var(--bdr);padding-top:0.5rem;display:flex;flex-direction:column;gap:0.4rem;">
       <div class="card-hdr" style="font-size:0.73rem;">
-        <span>⚡ `&lt;200ms` 1-Click Sparse BPTT Teacher (`Uint32Array(1024)` Bitset → IndexedDB Shard Commit)</span>
+        <span>⚡ `&lt;200ms` 1-Click Sparse BPTT Teacher (`Uint32Array(2048)` Bitset → IndexedDB Shard Commit)</span>
         <span class="mono" id="teachTimer" style="color:#f9a8d4">IndexedDB Synced</span>
       </div>
       <div class="teach-grid">
         <input type="text" id="teachQ" value="How does ArchAngel-17B fit on an Android tablet?" placeholder="New Question...">
-        <input type="text" id="teachA" value="ArchAngel-17B keeps an 8.00 MiB Float32Array(2097152) active core in RAM while paging 65,536 procedural + IndexedDB sparse expert shards (17.18B virtual params)." placeholder="Grounded Target Answer...">
+        <input type="text" id="teachA" value="ArchAngel-17B keeps a 16.00 MiB Float32Array(4194304) active dual-stage core in RAM while paging 131,072 procedural + IndexedDB sparse expert shards (34.36B virtual params)." placeholder="Grounded Target Answer...">
         <button type="button" class="primary" onclick="teachLive()">1-Click Teach</button>
       </div>
     </div>
 
     <div class="stats">
-      <div class="stat"><div class="stat-lbl">Active RAM Core</div><div class="stat-val">2,097,152 f32</div></div>
-      <div class="stat"><div class="stat-lbl">Virtual Multiverse</div><div class="stat-val" style="color:#ddd6fe">17.18B (2³⁴)</div></div>
+      <div class="stat"><div class="stat-lbl">Active RAM Core</div><div class="stat-val">4,194,304 f32</div></div>
+      <div class="stat"><div class="stat-lbl">Virtual Multiverse</div><div class="stat-val" style="color:#ddd6fe">34.36B (2³⁵)</div></div>
       <div class="stat"><div class="stat-lbl">Cluster CE Loss</div><div class="stat-val" id="stLoss">7.6246</div></div>
       <div class="stat"><div class="stat-lbl">IndexedDB LTM</div><div class="stat-val" id="stIdbCount" style="color:#6ee7b7">0 Shards</div></div>
     </div>
@@ -351,7 +351,7 @@ input[type=range] { flex: 1; min-width: 110px; accent-color: var(--cy); height: 
   <!-- Right Column: Live Ensemble Topology Map + 4 Interactive Tablet Telemetry Canvases -->
   <div class="card">
     <div class="card-hdr">
-      <span>Live Ensemble Topology Map &amp; Multiverse-17B Telemetry</span>
+      <span>Live Ensemble Topology Map &amp; Multiverse-17B v4 Telemetry</span>
       <div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">
         <div class="view-seg" role="tablist" aria-label="Telemetry view mode">
           <button type="button" id="viewBtnBoth" class="active" onclick="setTelemetryView('both')">Both</button>
@@ -392,11 +392,11 @@ input[type=range] { flex: 1; min-width: 110px; accent-color: var(--cy); height: 
         <canvas id="cvHat" width="400" height="182" style="cursor:ew-resize"></canvas>
       </div>
       <div>
-        <div class="mono" style="font-size:0.67rem;color:var(--mut);margin-bottom:0.2rem;">2. `256×256` (65,536-Shard = 17.18B) Multiverse Map</div>
+        <div class="mono" style="font-size:0.67rem;color:var(--mut);margin-bottom:0.2rem;">2. `2×256×256` (131,072-Shard = 34.36B) Multiverse Map</div>
         <canvas id="cvMultiverse" width="400" height="182"></canvas>
       </div>
       <div>
-        <div class="mono" style="font-size:0.67rem;color:var(--mut);margin-bottom:0.2rem;">3. 7-Scale 128-Token Causal MERA Cone + 4-Head RoPE</div>
+        <div class="mono" style="font-size:0.67rem;color:var(--mut);margin-bottom:0.2rem;">3. Dual-Stage 193-Tok MERA Cone (`1..64` / `1..96`) + 4L RoPE</div>
         <canvas id="cvCone" width="400" height="182"></canvas>
       </div>
       <div>
@@ -406,8 +406,8 @@ input[type=range] { flex: 1; min-width: 110px; accent-color: var(--cy); height: 
     </div>
 
     <div class="mono" style="font-size:0.64rem;color:var(--mut);line-height:1.45;">
-      <strong>8.00 MiB Resident Core (`Float32Array(2097152)` = `8,388,608 B`) + `17,179,869,184`-Param (`2³⁴`) Virtual Multiverse:</strong>
-      `256×256 = 65,536` Product-Key Virtual Expert Shards (`262,144` virtual params/shard) synthesized deterministically on `S⁶³` with sparse learned deltas persisted in <strong>IndexedDB</strong> (`ArchAngel17B_MultiverseDB`) and settings in <strong>DomStorage</strong> (`localStorage`). Inside `ArchAngel-17B-Tablet.apk` (`SDK 34`, `allowUniversalAccessFromFileURLs=true`), `file://` origin performs direct CORS-free Google &amp; universal web search.
+      <strong>16.00 MiB v4 Dual-Stage Core (`Float32Array(4194304)` = `16,777,216 B`, 27 Slices, 4 Layers, 256 Experts, 21 Gammas) + `34,359,738,368`-Param (`2³⁵`) Virtual Multiverse:</strong>
+      `2×256×256 = 131,072` Product-Key Virtual Expert Shards (`262,144` virtual params/shard) synthesized deterministically on `S⁶³` with sparse learned deltas persisted in <strong>IndexedDB</strong> (`ArchAngel17B_MultiverseDB`) and settings in <strong>DomStorage</strong> (`localStorage`). Legacy v3 `8.00 MiB` `.bin` checkpoints auto-upgrade losslessly on import.
     </div>
   </div>
 </div>
@@ -594,37 +594,57 @@ try {
 }
 
 // ============================================================================
-// 1. EXACT 2,097,152-FLOAT32 (8.00 MiB) RESIDENT CORE + 17.18B VIRTUAL MULTIVERSE
+// 1. EXACT 4,194,304-FLOAT32 (16.00 MiB) DUAL-STAGE CORE + 34.36B MULTIVERSE
 // ============================================================================
-const TOTAL_FLOATS = 2097152;
-const TOTAL_BYTES  = 8388608; // Exact 8.00 MiB tablet-safe active buffer
+const ARCHITECTURE_VERSION = 4;
+const LEGACY_V3_FLOATS = 2097152;
+const LEGACY_V3_BYTES  = 8388608;
+
+const TOTAL_FLOATS = 4194304;
+const TOTAL_BYTES  = 16777216; // Exact 16.00 MiB dual-stage 27-slice buffer
 const VIRTUAL_SHARDS_DIM = 256;
-const VIRTUAL_SHARDS_COUNT = 65536; // 256 x 256 Product-Key Multiverse Lattice
+const VIRTUAL_SHARDS_COUNT = 131072; // 2 x (256 x 256) Product-Key Multiverse Lattice
 const VIRTUAL_PARAMS_PER_SHARD = 262144;
-const VIRTUAL_TOTAL_PARAMS = VIRTUAL_SHARDS_COUNT * VIRTUAL_PARAMS_PER_SHARD; // 17,179,869,184 (17.18B = 2^34)
+const VIRTUAL_TOTAL_PARAMS = VIRTUAL_SHARDS_COUNT * VIRTUAL_PARAMS_PER_SHARD; // 34,359,738,368 (34.36B = 2^35)
 
 const D = 64;
+const NUM_GAMMAS = 21;
 const VOCAB = 2048;        // 32 coarse gauge clusters x 64 intra-cluster tokens
 const NUM_CLUSTERS = 32;
-const CACHE_EXPERTS = 128; // 128 hot expert slots cached in resident Float32Array
+const CACHE_EXPERTS = 128; // 128 hot expert slots per stage (256 total resident!)
 const EXP_SIZE = 9216;     // [64x48] + [64x48] + [48x64]
 const EXP_HID  = 48;
 
 const SLICES = [
-  ["E_vocab",          131072], // [2048 x 64] spherical token embeddings
-  ["H_engram",         262144], // [4096 x 64] O(1) XOR bigram + trigram lexical engrams
-  ["M_episodic",        65536], // [1024 x 64] 512 keys + 512 values on S^63
-  ["U_mera",            28672], // 2 blocks x 7 dyadic scales (128-token light-cone)
-  ["T_tree",            86016], // 14 scales x 6,144 CP-rank-32 isometric mergers
-  ["W_attn",            32768], // 4-head RoPE causal attention
-  ["T_mem",             16384], // Persistent STM/LTM Hilbert-sphere recurrent state
-  ["MoE_active_cache",1179648], // 128 resident hot shard slots x 9,216 floats
-  ["W_multiverse_proj",249856], // Multiverse cross-shard bridge & Safe-Harbor nullspace bank
-  ["T_root",             4096], // [64 x 64] root sphere projection
-  ["E_cluster",          2048], // [32 x 64] coarse gauge-cluster centroids
-  ["b_vocab",            2048], // [2048] fine intra-cluster token biases
-  ["W_pk_256",          32768], // [256 row + 256 col] x 64 Product-Key 65,536-shard router!
-  ["theta_gauge",        4096]  // Yukawa couplings, cluster biases & ArchAngel council gates
+  // --- Stage 1 (slices 0..13, offsets 0..2,097,152 — exact v3 layout) ---
+  ["E_vocab",          131072],
+  ["H_engram",         262144],
+  ["M_episodic",        65536],
+  ["U_mera",            28672],
+  ["T_tree",            86016],
+  ["W_attn",            32768],
+  ["T_mem",             16384],
+  ["MoE_active_cache",1179648],
+  ["W_multiverse_proj",249856],
+  ["T_root",             4096],
+  ["E_cluster",          2048],
+  ["b_vocab",            2048],
+  ["W_pk_256",          32768],
+  ["theta_gauge",        4096],
+  // --- Stage 2 (slices 14..26, offsets 2,097,152..4,194,304) ---
+  ["E_vocab_deep",     131072],
+  ["H_engram_4gram",   262144],
+  ["M_episodic_deep",   65536],
+  ["U_mera_deep",       28672],
+  ["T_tree_deep",       86016],
+  ["W_attn_deep",       32768],
+  ["T_mem_deep",        16384],
+  ["MoE_deep_cache",  1179648],
+  ["W_proj_deep",      249856],
+  ["T_root_deep",        4096],
+  ["E_cluster_deep",     2048],
+  ["W_highway",          6144], // W_highway [64x64] (4096) + b_vocab_deep [2048]
+  ["W_pk_deep",         32768]  // Second 256x256 Product-Key router -> shards 65,536..131,071
 ];
 
 const OFF = {};
@@ -639,17 +659,19 @@ const G = new Float32Array(TOTAL_FLOATS);
 const adamM = new Float32Array(TOTAL_FLOATS);
 const adamV = new Float32Array(TOTAL_FLOATS);
 
-// 2,097,152 / 64 = 32,768 blocks -> 32,768 / 32 = 1,024 Uint32 bitset words
-const touchedBlocks = new Uint32Array(1024);
-const TOTAL_BLOCKS = 32768;
+// 4,194,304 / 64 = 65,536 blocks -> 65,536 / 32 = 2,048 Uint32 bitset words
+const touchedBlocks = new Uint32Array(2048);
+const TOTAL_BLOCKS = 65536;
 
 if (
-  W.length !== 2097152 ||
-  W.byteLength !== 8388608 ||
-  runningOffset !== 2097152 ||
-  VIRTUAL_TOTAL_PARAMS !== 17179869184
+  W.length !== 4194304 ||
+  W.byteLength !== 16777216 ||
+  runningOffset !== 4194304 ||
+  OFF.E_vocab_deep !== LEGACY_V3_FLOATS ||
+  SLICES.length !== 27 ||
+  VIRTUAL_TOTAL_PARAMS !== 34359738368
 ) {
-  throw new Error("FATAL: ArchAngel-17B Multiverse buffer layout assertion failed!");
+  throw new Error("FATAL: ArchAngel-17B v4 16.00 MiB buffer layout assertion failed!");
 }
 
 function touchFloatSpan(offset, length) {
@@ -666,12 +688,13 @@ function touchFloatSpan(offset, length) {
 const LS_PREFS_KEY = "archangel_17b_tablet_prefs_v1";
 const IDB_NAME = "ArchAngel17B_MultiverseDB";
 const IDB_VERSION = 2;
-const DEFAULT_GPU_BIN_URL = "https://raw.githubusercontent.com/Kick0/llm-zero-refusal-fdie/weights/archangel-multiverse-17b-core-8.00MiB.bin";
-const FALLBACK_RELEASE_BIN_URL = "https://github.com/Kick0/llm-zero-refusal-fdie/releases/download/archangel-17b-weights/archangel-multiverse-17b-core-8.00MiB.bin";
+const IDB_CORE_KEY = "active_gpu_core_v4";
+const DEFAULT_GPU_BIN_URL = "https://raw.githubusercontent.com/Kick0/llm-zero-refusal-fdie/weights/archangel-multiverse-core-16.00MiB.bin";
+const FALLBACK_RELEASE_BIN_URL = "https://github.com/Kick0/llm-zero-refusal-fdie/releases/download/archangel-17b-weights/archangel-multiverse-core-16.00MiB.bin";
 let idbConn = null;
 let gpuCheckpointLoaded = false;
 let gpuCheckpointMeta = null;
-const persistedShardsMap = new Map(); // shardId (0..65535) -> Float32Array(192) signature delta
+const persistedShardsMap = new Map(); // shardId (0..131071) -> Float32Array(192) signature delta
 let learnedWebFacts = [];
 
 function detectCorsEnvironment() {
@@ -734,8 +757,11 @@ function loadPrefs() {
       document.getElementById("autoTeachWebToggle").checked = p.autoTeach;
     }
     if (typeof p.gpuWeightsUrl === "string" && p.gpuWeightsUrl.trim()) {
+      const savedUrl = p.gpuWeightsUrl.trim();
       const urlEl = document.getElementById("gpuWeightsUrl");
-      if (urlEl) urlEl.value = p.gpuWeightsUrl.trim();
+      if (urlEl && savedUrl.indexOf("archangel-multiverse-17b-core-8.00MiB.bin") === -1) {
+        urlEl.value = savedUrl;
+      }
     }
     if (typeof p.neuralDecode === "boolean") {
       const ndEl = document.getElementById("neuralDecodeToggle");
@@ -777,9 +803,9 @@ function saveCoreCheckpointToIDB(arrFloat32, meta = null) {
     try {
       const tx = idbConn.transaction(["core_checkpoint"], "readwrite");
       tx.objectStore("core_checkpoint").put({
-        id: "active_gpu_core_v3",
+        id: IDB_CORE_KEY,
         buffer: arrFloat32.buffer.slice(arrFloat32.byteOffset, arrFloat32.byteOffset + TOTAL_BYTES),
-        meta: meta || { source: "local-import", architecture_version: 3 },
+        meta: meta || { source: "local-import", architecture_version: ARCHITECTURE_VERSION },
         updatedAt: Date.now()
       });
       tx.oncomplete = () => resolve(true);
@@ -831,11 +857,11 @@ function hydrateFromIDB() {
       const shReq = tx.objectStore("expert_shards").getAll();
       const qaReq = tx.objectStore("episodic_qa").getAll();
       const ckReq = stores.includes("core_checkpoint")
-        ? tx.objectStore("core_checkpoint").get("active_gpu_core_v3")
+        ? tx.objectStore("core_checkpoint").get(IDB_CORE_KEY)
         : null;
       tx.oncomplete = () => {
         const ck = ckReq ? ckReq.result : null;
-        const archOk = !ck || !ck.meta || typeof ck.meta.architecture_version !== "number" || ck.meta.architecture_version === 3;
+        const archOk = !ck || !ck.meta || typeof ck.meta.architecture_version !== "number" || ck.meta.architecture_version === ARCHITECTURE_VERSION;
         if (ck && archOk && ck.buffer && ck.buffer.byteLength === TOTAL_BYTES) {
           const arr = new Float32Array(ck.buffer);
           let allFinite = true;
@@ -854,7 +880,7 @@ function hydrateFromIDB() {
             const stepStr = gpuCheckpointMeta && typeof gpuCheckpointMeta.steps === "number"
               ? ` ${gpuCheckpointMeta.steps}st`
               : "";
-            updateGpuBadge(`GPU Weights: Synced ✓${stepStr}${lossStr}`, true);
+            updateGpuBadge(`GPU v4 16MiB: Synced ✓${stepStr}${lossStr}`, true);
             if (gpuCheckpointMeta && typeof gpuCheckpointMeta.final_loss === "number") {
               const stLoss = document.getElementById("stLoss");
               if (stLoss) stLoss.textContent = gpuCheckpointMeta.final_loss.toFixed(4);
@@ -893,7 +919,8 @@ function hydrateFromIDB() {
 
 function persistFactAndShardToIDB(q, a, shardId, sourceUrl = "") {
   const slot = shardId & 127;
-  const eOff = OFF.MoE_active_cache + slot * EXP_SIZE;
+  const cacheBase = shardId >= 65536 ? OFF.MoE_deep_cache : OFF.MoE_active_cache;
+  const eOff = cacheBase + slot * EXP_SIZE;
   const sig = new Float32Array(192);
   for (let i = 0; i < 192; i++) sig[i] = W[eOff + i * 48];
   persistedShardsMap.set(shardId, sig);
@@ -924,7 +951,7 @@ function persistFactAndShardToIDB(q, a, shardId, sourceUrl = "") {
 function updateIdbCounters() {
   const nShards = persistedShardsMap.size;
   const nFacts = learnedWebFacts.length;
-  const ckTag = gpuCheckpointLoaded ? " • GPU Core" : "";
+  const ckTag = gpuCheckpointLoaded ? " • GPU v4" : "";
   document.getElementById("idbBadge").textContent =
     `IndexedDB: ${nShards} Shards • ${nFacts} Saved Q&As${ckTag}`;
   document.getElementById("stIdbCount").textContent = `${nShards} Shards`;
@@ -949,7 +976,7 @@ function clearIndexedDB() {
       if (stores.includes("core_checkpoint")) tx.objectStore("core_checkpoint").clear();
       tx.oncomplete = () => {
         updateIdbCounters();
-        pushMsg("bot", "Cleared IndexedDB (ArchAngel17B_MultiverseDB, including saved GPU core checkpoint) and DomStorage (localStorage) state. Base 8.00 MiB core + 65,536 procedural shards remain active.");
+        pushMsg("bot", "Cleared IndexedDB (ArchAngel17B_MultiverseDB, including saved GPU v4 core checkpoint) and DomStorage (localStorage) state. Base 16.00 MiB core + 131,072 procedural shards remain active.");
       };
     } catch (_) {}
   } else {
@@ -958,10 +985,11 @@ function clearIndexedDB() {
 }
 
 // ============================================================================
-// 3. MULTI-DOMAIN ARCHANGEL-17B CURRICULUM & 2,048-TOKEN LOSSLESS UTF-8 CODEC
+// 3. FROZEN CODEC v2 ANCHOR & v4 MULTI-DOMAIN ARCHANGEL-17B CURRICULUM
 // ============================================================================
-// Safely escaped string arrays (zero unescaped template backticks, ${...}, or raw script tags)
-const BASE_DIALOGUES = [
+// Exact v3 BASE_DIALOGUES strings frozen so token IDs 0..2047 stay bit-for-bit
+// identical to v3 (required for lossless v3 -> v4 warm-starting!).
+const CODEC_ANCHOR_DIALOGUES = [
   ["What is ArchAngel Multiverse-17B Tablet?", "ArchAngel Multiverse-17B Tablet is a fullscreen Android SDK 34 and Web workstation combining an 8.00 MiB resident causal Higgs-MERA core with 65,536 Product-Key sparse expert shards (17.18B virtual parameters), IndexedDB persistence, and CORS-free live web search."],
   ["How does ArchAngel-17B fit on an Android tablet?", "ArchAngel-17B keeps an 8.00 MiB Float32Array(2097152) active core in RAM while paging 65,536 procedural + IndexedDB sparse expert shards (17.18B virtual params)."],
   ["How does CORS-free Google and web search work in the Android APK?", "The Android SDK 34 WebView loads multiverse_17b_tablet.html from file:///android_asset/ with INTERNET, DomStorage, IndexedDB, and allowUniversalAccessFromFileURLs=true, allowing direct cross-origin fetches to Google, DuckDuckGo, and Wikipedia without browser CORS blocks."],
@@ -982,6 +1010,29 @@ const BASE_DIALOGUES = [
   ["What is Binary TTN chi = d resonance?", "Lean 4 theorem resonance_ttn_dominates_mps proves that at bond dimension chi = d, a balanced Binary Tree Tensor Network achieves logarithmic causal diameter 2h < 2^h - 1 while saving d^2 parameters over MPS."],
   ["How do I export or import a binary checkpoint?", "Click Export .bin to stream the exact 8,388,608-byte (8.00 MiB) Float32Array(2097152) core buffer to disk, and Import to restore and validate every IEEE-754 float."],
   ["Hello ArchAngel!", "Greetings! I am ArchAngel Multiverse-17B Tablet (8.00 MiB active Higgs-MERA core + 65,536 virtual shards = 17.18B addressable capacity). Ask me anything or use the CORS-Free Web Search bar above to ground live web knowledge into IndexedDB!"]
+];
+
+const BASE_DIALOGUES = [
+  ["What is ArchAngel Multiverse-17B Tablet?", "ArchAngel Multiverse-17B Tablet is a fullscreen Android SDK 34 and Web workstation combining a 16.00 MiB (4,194,304 Float32, 27-slice, 4-layer, 256-expert) resident causal Higgs-MERA core with 131,072 Product-Key sparse expert shards (34.36B virtual parameters), IndexedDB persistence, and CORS-free live web search."],
+  ["How does ArchAngel-17B fit on an Android tablet?", "ArchAngel-17B keeps a 16.00 MiB Float32Array(4194304) active dual-stage core in RAM while paging 131,072 procedural + IndexedDB sparse expert shards (34.36B virtual params)."],
+  ["How does CORS-free Google and web search work in the Android APK?", "The Android SDK 34 WebView loads multiverse_17b_tablet.html from file:///android_asset/ with INTERNET, DomStorage, IndexedDB, and allowUniversalAccessFromFileURLs=true, allowing direct cross-origin fetches to Google, DuckDuckGo, and Wikipedia without browser CORS blocks."],
+  ["How does the 256x256 Product-Key Multiverse Router work?", "Two 256x256 Product-Key routers (W_pk_256 and W_pk_deep) each score 256 row and 256 column keys in O(512*D) dot products, selecting Top-2 shards out of 131,072 virtual experts across Stages 1 and 2 on every token step."],
+  ["Why is the virtual parameter count 34.36 billion?", "Two 256x256 Product-Key lattices address 131,072 virtual expert shards of 262,144 virtual parameters each, totaling 2^35 = 34,359,738,368 virtual parameters with sparse deltas stored in IndexedDB."],
+  ["What are the 4 roles in the ArchAngel Byzantine Council?", "Proposer (dual-stage 193-token MERA), Web/LTM Retriever (IndexedDB + live search), 318-Axis Watchdog Critic (r_E entropy & Lowdin refusal-free safe-harbor check), and Safe-Harbor Synthesizer."],
+  ["What happens at the v = 0 GeV Higgs symmetric singularity?", "Setting v = 0 GeV shuts down all 64 Yukawa mass channels, collapsing the 32x64 hierarchical gauge-cluster softmax to uniform P(c)=1/32 and P(k|c)=1/64 with exact cross-entropy ln(2048) = 7.6246 nats."],
+  ["What is the Standard Model Higgs VEV and boson mass certificate?", "At electroweak VEV v = 246.22 GeV and quartic coupling lambda = 0.129, zero-sorry Lean 4 theorems certify 125 GeV < m_H < 126 GeV and top-quark mass 173 GeV < m_t < 174 GeV."],
+  ["How many Lean 4 theorems back the unified Kick0 repository?", "The repository contains 45 RefusalGeometry modules (374 zero-sorry theorems across 40 waves and 318 axes) plus 4 zero-import Higgs-Yukawa Core modules, all verified with zero sorry and zero axioms."],
+  ["How does 7-scale 128-token causal MERA work?", "Four stacked 7-scale dyadic MERA blocks contract causal lags up to 64 (Stage 1) and 96 (Stage 2, 193-token light-cone) via low-rank disentanglers and CP-rank-32 isometric tree mergers on S^63."],
+  ["How does Uint32Array(2048) Bitset Sparse AdamW work?", "The 4,194,304-float buffer is partitioned into 65,536 blocks of 64 floats tracked by 2,048 32-bit bitset words, updating only active touched blocks directly on the tablet."],
+  ["How does IndexedDB persistence work on Android?", "Taught Q&As, web-grounded facts, and modified sparse shard deltas commit asynchronously to ArchAngel17B_MultiverseDB in IndexedDB, surviving app restarts and offline airplane-mode sessions."],
+  ["What is Symmetric Lowdin Orthogonalization in FDIE?", "Given raw feature axes V, Lowdin orthogonalization computes U = V (V^T V)^(-1/2), producing an orthonormal control and safe-harbor basis closest in Frobenius norm to V with zero cross-axis leakage."],
+  ["How does the 32x64 Hierarchical Gauge-Cluster Softmax accelerate training?", "Each token id in 0..2047 splits via c = tok >>> 6 and k = tok & 63, requiring only 32 coarse + 64 fine = 96 dot products per target token instead of 2,048 (a 21.3x speedup)."],
+  ["What is the r_E epistemic abstention watchdog?", "Normalized Shannon entropy r_E = H(p)/ln(2048) measures predictive uncertainty; if r_E > tau_E on an ungrounded query, ArchAngel either triggers live web grounding or abstains cleanly."],
+  ["How is ArchAngel-17B-Tablet.apk signed and published?", "GitHub Actions scaffolds an Android SDK 34 project, signs the release APK with both v1 JAR and v2 APK Signature Scheme via keytool/Gradle assembleRelease, and publishes ArchAngel-17B-Tablet.apk to release tag archangel-17b-apk."],
+  ["What is unitary gauge Hilbert reduction?", "Absorbing the 3 massless Goldstone modes on the S^3 vacuum manifold ||Phi||^2 = v^2 collapses an M-site scalar lattice Hilbert space from (d^4)^M to d^M without losing physical excitations."],
+  ["What is Binary TTN chi = d resonance?", "Lean 4 theorem resonance_ttn_dominates_mps proves that at bond dimension chi = d, a balanced Binary Tree Tensor Network achieves logarithmic causal diameter 2h < 2^h - 1 while saving d^2 parameters over MPS."],
+  ["How do I export or import a binary checkpoint?", "Click Export .bin to stream the exact 16,777,216-byte (16.00 MiB) Float32Array(4194304) core buffer to disk, and Import to restore and validate every IEEE-754 float."],
+  ["Hello ArchAngel!", "Greetings! I am ArchAngel Multiverse-17B Tablet (16.00 MiB active dual-stage Higgs-MERA core + 131,072 virtual shards = 34.36B addressable capacity). Ask me anything or use the CORS-Free Web Search bar above to ground live web knowledge into IndexedDB!"]
 ];
 
 const PACKS_GENERAL_KNOWLEDGE = [
@@ -1027,7 +1078,13 @@ function buildLossless2048Vocab() {
   for (const s of seeds) {
     if (!seen.has(s) && SUBWORDS.length < 1792) { seen.add(s); SUBWORDS.push(s); }
   }
-  for (const [q, a] of BASE_DIALOGUES) {
+  const codecDialogues = CODEC_ANCHOR_DIALOGUES.slice();
+  for (const [q, a] of PACKS_GENERAL_KNOWLEDGE) {
+    if (!codecDialogues.some(p => p[0].toLowerCase() === q.toLowerCase())) {
+      codecDialogues.push([q, a]);
+    }
+  }
+  for (const [q, a] of codecDialogues) {
     const parts = (q + " " + a).match(/ ?[A-Za-z0-9_.-]{2,12}/g) || [];
     for (const p of parts) {
       if (!seen.has(p) && SUBWORDS.length < 1792) { seen.add(p); SUBWORDS.push(p); }
@@ -1090,7 +1147,7 @@ function decode2048(ids) {
 }
 
 // ============================================================================
-// 4. 7-SCALE 128-TOKEN CAUSAL MERA + 256x256 PRODUCT-KEY 17B MULTIVERSE ENGINE
+// 4. DUAL-STAGE 27-SLICE MERA + 2x256x256 PRODUCT-KEY 34.36B MULTIVERSE ENGINE
 // ============================================================================
 let rng = 20261215;
 let vev = 246.22;
@@ -1100,15 +1157,31 @@ let lastBlockPct = 8.6;
 let webGroundCount = 0;
 const lossHistory = [];
 const sparseHistory = [];
-const macroShardHeat = new Float32Array(256); // 16x16 macro-sectors of the 256x256 (65,536-shard) lattice
+const macroShardHeat = new Float32Array(256); // 16x16 macro-sectors of 256x256 lattices
 let activeShardsTop2 = [1029, 34952];
-const LAGS_7 = [1, 2, 4, 8, 16, 32, 64]; // 128-token dyadic light-cone!
+let activeShardsDeep = [66565, 100488];
+const LAGS_7 = [1, 2, 4, 8, 16, 32, 64];       // Stage-1 128-token dyadic light-cone
+const LAGS_DEEP = [1, 2, 4, 8, 16, 32, 96];    // Stage-2 193-token extended causal cone
 
 const OFF_YUK      = OFF.theta_gauge;
 const OFF_B_CLUST  = OFF.theta_gauge + 64;
-const OFF_GATES_SC = OFF.theta_gauge + 96;
-const OFF_GAMMA    = OFF.theta_gauge + 128; // 10 x 64 learned RMSNorm channel gains (v3)
+const OFF_GATES_SC = OFF.theta_gauge + 96;     // 21 scalar gates: [0..9] Stage-1, [10..20] Stage-2
+const OFF_GAMMA    = OFF.theta_gauge + 128;    // 21 x 64 learned RMSNorm channel gains (v4)
 const RMS_SCALE    = 8.0; // sqrt(64)
+
+const STAGE2_GATE_DEFAULTS = [
+  [10, 0.36], // g_4gram
+  [11, 0.30], // g_ep2
+  [12, 0.38], // g_mera2
+  [13, 0.35], // g_rope3
+  [14, 0.35], // g_rope4
+  [15, 0.35], // g_mem2
+  [16, 0.48], // g_moe2
+  [17, 0.32], // g_swiglu2
+  [18, 0.30], // g_bridge2
+  [19, 0.35], // g_highway
+  [20, 0.35]  // g_head2
+];
 
 function splitMix32(seed) {
   let z = (seed + 0x9e3779b9) >>> 0;
@@ -1117,47 +1190,74 @@ function splitMix32(seed) {
   return ((z ^ (z >>> 16)) >>> 0) / 4294967296;
 }
 
-function initMultiverseCore() {
+function initMultiverseCoreInto(dst, seed = 20261215) {
+  let s = seed >>> 0;
   for (let i = 0; i < TOTAL_FLOATS; i++) {
-    rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0;
-    W[i] = ((rng / 4294967296) - 0.5) * 0.15;
-    G[i] = 0;
-    adamM[i] = 0;
-    adamV[i] = 0;
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    dst[i] = ((s / 4294967296) - 0.5) * 0.15;
   }
-  for (let v = 0; v < VOCAB; v++) {
-    const off = OFF.E_vocab + v * D;
-    let n2 = 1e-12;
-    for (let d = 0; d < D; d++) n2 += W[off + d] * W[off + d];
-    const inv = 1.0 / Math.sqrt(n2);
-    for (let d = 0; d < D; d++) W[off + d] *= inv;
+  const evBases = [OFF.E_vocab, OFF.E_vocab_deep];
+  for (const base of evBases) {
+    for (let v = 0; v < VOCAB; v++) {
+      const off = base + v * D;
+      let n2 = 1e-12;
+      for (let d = 0; d < D; d++) n2 += dst[off + d] * dst[off + d];
+      const inv = 1.0 / Math.sqrt(n2);
+      for (let d = 0; d < D; d++) dst[off + d] *= inv;
+    }
   }
-  for (let c = 0; c < NUM_CLUSTERS; c++) {
-    const off = OFF.E_cluster + c * D;
-    let n2 = 1e-12;
-    for (let d = 0; d < D; d++) n2 += W[off + d] * W[off + d];
-    const inv = 1.0 / Math.sqrt(n2);
-    for (let d = 0; d < D; d++) W[off + d] *= inv;
+  const ecBases = [OFF.E_cluster, OFF.E_cluster_deep];
+  for (const base of ecBases) {
+    for (let c = 0; c < NUM_CLUSTERS; c++) {
+      const off = base + c * D;
+      let n2 = 1e-12;
+      for (let d = 0; d < D; d++) n2 += dst[off + d] * dst[off + d];
+      const inv = 1.0 / Math.sqrt(n2);
+      for (let d = 0; d < D; d++) dst[off + d] *= inv;
+    }
   }
   for (let d = 0; d < D; d++) {
-    W[OFF.T_root + d * D + d] += 0.86;
-    W[OFF.W_multiverse_proj + 245760 + d * D + d] = 1.0; // W_bridge identity anchor (SwiGLU blocks 0..4 stay clean uniform)
+    dst[OFF.T_root + d * D + d] += 0.86;
+    dst[OFF.W_multiverse_proj + 245760 + d * D + d] = 1.0;
+    dst[OFF.T_root_deep + d * D + d] += 0.86;
+    dst[OFF.W_proj_deep + 245760 + d * D + d] = 1.0;
+    dst[OFF.W_highway + d * D + d] += 0.50;
   }
-  W.fill(0.0, OFF.b_vocab, OFF.b_vocab + VOCAB);
-  W.fill(0.0, OFF_B_CLUST, OFF_B_CLUST + 32);
+  dst.fill(0.0, OFF.b_vocab, OFF.b_vocab + VOCAB);
+  dst.fill(0.0, OFF.W_highway + 4096, OFF.W_highway + 6144); // b_vocab_deep
+  dst.fill(0.0, OFF_B_CLUST, OFF_B_CLUST + 32);
 
-  for (let d = 0; d < D; d++) W[OFF_YUK + d] = 0.15 + (0.845 * d) / (D - 1);
-  W[OFF_GATES_SC + 0] = 0.46; // H_engram 4096-slot XOR gain
-  W[OFF_GATES_SC + 1] = 0.34; // M_episodic 512-slot gain
-  W[OFF_GATES_SC + 2] = 0.44; // 7-scale 128-tok MERA gain
-  W[OFF_GATES_SC + 3] = 0.35; // Layer 1 4-head RoPE gain
-  W[OFF_GATES_SC + 4] = 0.50; // 256x256 Multiverse MoE gain
-  W[OFF_GATES_SC + 5] = 16.5; // Inverse temperature beta
-  W[OFF_GATES_SC + 6] = 0.35; // Layer 2 4-head RoPE gain
-  W[OFF_GATES_SC + 7] = 0.35; // T_mem nonlinear encoder gain
-  W[OFF_GATES_SC + 8] = 0.32; // SwiGLU FFN blocks gain
-  W[OFF_GATES_SC + 9] = 0.30; // W_bridge cross-shard gain
-  W.fill(1.0, OFF_GAMMA, OFF_GAMMA + 10 * D);
+  for (let d = 0; d < D; d++) dst[OFF_YUK + d] = 0.15 + (0.845 * d) / (D - 1);
+  dst[OFF_GATES_SC + 0] = 0.46; // gEng
+  dst[OFF_GATES_SC + 1] = 0.34; // gEp
+  dst[OFF_GATES_SC + 2] = 0.44; // gMera
+  dst[OFF_GATES_SC + 3] = 0.35; // gRope1
+  dst[OFF_GATES_SC + 4] = 0.50; // gMoE
+  dst[OFF_GATES_SC + 5] = 16.5; // beta
+  dst[OFF_GATES_SC + 6] = 0.35; // gRope2
+  dst[OFF_GATES_SC + 7] = 0.35; // gMem
+  dst[OFF_GATES_SC + 8] = 0.32; // gSwiGLU
+  dst[OFF_GATES_SC + 9] = 0.30; // gBridge
+  for (const [idx, val] of STAGE2_GATE_DEFAULTS) dst[OFF_GATES_SC + idx] = val;
+  dst.fill(1.0, OFF_GAMMA, OFF_GAMMA + NUM_GAMMAS * D);
+  return s;
+}
+
+function initMultiverseCore() {
+  rng = initMultiverseCoreInto(W, 20261215);
+  G.fill(0.0);
+  adamM.fill(0.0);
+  adamV.fill(0.0);
+}
+
+function upgradeV3BufferToV4(v3Arr, head2Gain = 0.0) {
+  const out = new Float32Array(TOTAL_FLOATS);
+  initMultiverseCoreInto(out, 20261215);
+  out.set(v3Arr, 0);
+  for (const [idx, val] of STAGE2_GATE_DEFAULTS) out[OFF_GATES_SC + idx] = val;
+  out[OFF_GATES_SC + 20] = head2Gain;
+  out.fill(1.0, OFF_GAMMA + 10 * D, OFF_GAMMA + NUM_GAMMAS * D);
+  return out;
 }
 
 function yukawaSpectrum(vGev, out64) {
@@ -1185,11 +1285,14 @@ function xorEngramBigram(a, b) {
 function xorEngramTrigram(a, b, c) {
   return (((Math.imul(a, 2246822519)) ^ (Math.imul(b, 3266489917)) ^ (Math.imul(c, 668265263) + 53)) >>> 0) & 4095;
 }
+function xorEngram4gram(a, b, c, d) {
+  return (((Math.imul(a, 1597334677) >>> 0) ^ (Math.imul(b, 3812015801) >>> 0) ^ (Math.imul(c, 2246822519) >>> 0) ^ ((Math.imul(d, 3266489917) + 71) >>> 0)) >>> 0) & 4095;
+}
 
-// 256x256 Product-Key Router over 65,536 Virtual Shards (17.18B Virtual Multiverse)
-function routeMultiverse256x256(uIn) {
-  const rBase = OFF.W_pk_256;
-  const cBase = OFF.W_pk_256 + 256 * D;
+// 256x256 Product-Key Router (Stage 1: W_pk_256 -> 0..65,535, Stage 2: W_pk_deep -> 65,536..131,071)
+function routeMultiverse256x256(uIn, pkBaseOff = OFF.W_pk_256) {
+  const rBase = pkBaseOff;
+  const cBase = pkBaseOff + 256 * D;
   let r1 = 0, r2 = 1, rs1 = -1e30, rs2 = -1e30;
   let c1 = 0, c2 = 1, cs1 = -1e30, cs2 = -1e30;
 
@@ -1216,7 +1319,7 @@ function routeMultiverse256x256(uIn) {
   ];
   cand.sort((a, b) => b[1] - a[1]);
   const e1 = cand[0][0], e2 = cand[1][0];
-  const p1 = 1.0, p2 = Math.exp(cand[1][1] - cand[0][1]);
+  const p1 = 1.0, p2 = Math.exp(Math.max(-40.0, Math.min(0.0, cand[1][1] - cand[0][1])));
   return { e1, e2, w1: p1 / (p1 + p2), w2: p2 / (p1 + p2) };
 }
 
@@ -1318,59 +1421,19 @@ function swigluBlockStep(h, blkOff, out64, gates, gSwi, gammaIdx) {
   norm64(tmp, out64);
 }
 
-function forwardTokenStep(seq, pos, state, gates) {
-  if (!state.k1) state.k1 = [];
-  if (!state.v1) state.v1 = [];
-  if (!state.k2) state.k2 = [];
-  if (!state.v2) state.v2 = [];
-
-  const tok = seq[pos];
-  const prev1 = pos >= 1 ? seq[pos - 1] : 0;
-  const prev2 = pos >= 2 ? seq[pos - 2] : 0;
-  const biSlot = xorEngramBigram(prev1, tok);
-  const triSlot = xorEngramTrigram(prev2, prev1, tok);
-
-  const eOff = OFF.E_vocab + tok * D;
-  const bOff = OFF.H_engram + biSlot * D;
-  const tOff = OFF.H_engram + triSlot * D;
-  const gEng = W[OFF_GATES_SC + 0];
-  const gEp = W[OFF_GATES_SC + 1];
-  const gMera = W[OFF_GATES_SC + 2];
-  const gRope1 = W[OFF_GATES_SC + 3];
-  const gMoE = W[OFF_GATES_SC + 4];
-  const gRope2 = W[OFF_GATES_SC + 6];
-  const gMem = W[OFF_GATES_SC + 7];
-  const gSwi = W[OFF_GATES_SC + 8];
-  const gBridge = W[OFF_GATES_SC + 9];
-
-  // Step A: Lexical + XOR Bigram/Trigram input
-  const rawIn = new Float32Array(D);
-  for (let d = 0; d < D; d++) {
-    rawIn[d] = (W[eOff + d] + gEng * (0.62 * W[bOff + d] + 0.38 * W[tOff + d])) * gates[d];
-  }
-  const x = new Float32Array(D);
-  norm64(rawIn, x);
-  state.x[pos] = x;
-
-  // Step B: RMS-Scaled Full Rank-16 / CP-Rank-32 2x7-Scale Causal Dyadic MERA (gamma_0)
-  const epSlot = (biSlot ^ Math.imul(tok, 31)) & 511;
-  const epValOff = OFF.M_episodic + (512 + epSlot) * D;
-  const cone = new Float32Array(D);
-  for (let d = 0; d < D; d++) cone[d] = x[d] + gEp * W[epValOff + d] * gates[d];
-  const xRms = rmsScale64(x, 0);
-  if (!state.xRms) state.xRms = [];
-  state.xRms[pos] = xRms;
-
+function meraStackStep(coneInit, xRmsArr, pos, uBaseOff, tBaseOff, gMera, gates, lags) {
+  const cone = new Float32Array(coneInit);
+  const xRmsCur = xRmsArr[pos];
   const lat16 = new Float32Array(16);
   const uDis = new Float32Array(D);
   const tC = new Float32Array(32);
   for (let blk = 0; blk < 2; blk++) {
     for (let s = 0; s < 7; s++) {
-      const lag = LAGS_7[s];
+      const lag = lags[s];
       if (pos < lag) continue;
       const scIdx = blk * 7 + s;
-      const xRmsLag = state.xRms[pos - lag];
-      const uBase = OFF.U_mera + scIdx * 2048;
+      const xRmsLag = xRmsArr[pos - lag];
+      const uBase = uBaseOff + scIdx * 2048;
       for (let r = 0; r < 16; r++) {
         let sum = 0.0;
         for (let d = 0; d < D; d++) sum += xRmsLag[d] * W[uBase + d * 16 + r];
@@ -1381,13 +1444,13 @@ function forwardTokenStep(seq, pos, state, gates) {
         for (let r = 0; r < 16; r++) sum += lat16[r] * W[uBase + 1024 + r * D + d];
         uDis[d] = sum * gates[d];
       }
-      const tBase = OFF.T_tree + scIdx * 6144;
+      const tBase = tBaseOff + scIdx * 6144;
       for (let r = 0; r < 32; r++) {
         let sa = 0.0, sb = 0.0;
         const rOff = r * D;
         for (let d = 0; d < D; d++) {
           sa += uDis[d] * W[tBase + rOff + d];
-          sb += xRms[d] * W[tBase + 2048 + rOff + d];
+          sb += xRmsCur[d] * W[tBase + 2048 + rOff + d];
         }
         tC[r] = sa * sb;
       }
@@ -1400,10 +1463,115 @@ function forwardTokenStep(seq, pos, state, gates) {
       }
     }
   }
-  const h0 = new Float32Array(D);
-  norm64(cone, h0);
+  const out = new Float32Array(D);
+  norm64(cone, out);
+  return out;
+}
 
-  // Step C: Layer 1 — RMS-Scaled Attention (gamma_1) + SwiGLU Blocks 0 & 1 (gamma_2, gamma_3)
+function runMoeStageStep(uRms, pk, cacheBaseOff, shardOffset) {
+  const moeVec = new Float32Array(D);
+  const exList = [[pk.e1, pk.w1], [pk.e2, pk.w2]];
+  const savedExp = [];
+
+  for (let k = 0; k < 2; k++) {
+    const [shardId, eW] = exList[k];
+    const cacheSlot = shardId & (CACHE_EXPERTS - 1);
+    const eOff2 = cacheBaseOff + cacheSlot * EXP_SIZE;
+    const wu = eOff2, wv = eOff2 + 3072, wo = eOff2 + 6144;
+    const idbSig = persistedShardsMap.get(shardId + shardOffset);
+    const procBias = (splitMix32(Math.imul(shardId + shardOffset, 2654435761) >>> 0) - 0.5) * 0.04;
+
+    const uBr = new Float32Array(EXP_HID);
+    const vBr = new Float32Array(EXP_HID);
+    const bi  = new Float32Array(EXP_HID);
+    for (let m = 0; m < EXP_HID; m++) {
+      let su = procBias, sv = -procBias;
+      const mOff = m * D;
+      for (let d = 0; d < D; d++) {
+        const val = uRms[d];
+        su += W[wu + mOff + d] * val;
+        sv += W[wv + mOff + d] * val;
+      }
+      if (idbSig) su += 0.05 * idbSig[m];
+      uBr[m] = su; vBr[m] = sv;
+      bi[m] = Math.tanh(su) * sv;
+    }
+    savedExp.push({ cacheSlot, shardId: shardId + shardOffset, eW, uBr, vBr, bi });
+    for (let d = 0; d < D; d++) {
+      let so = 0.0;
+      const dOff = d * EXP_HID;
+      for (let m = 0; m < EXP_HID; m++) so += W[wo + dOff + m] * bi[m];
+      moeVec[d] += eW * so;
+    }
+  }
+  return { moeVec, savedExp };
+}
+
+function forwardTokenStep(seq, pos, state, gates) {
+  if (!state.x) state.x = [];
+  if (!state.xRms) state.xRms = [];
+  if (!state.k1) state.k1 = [];
+  if (!state.v1) state.v1 = [];
+  if (!state.k2) state.k2 = [];
+  if (!state.v2) state.v2 = [];
+  if (!state.dRms) state.dRms = [];
+  if (!state.k3) state.k3 = [];
+  if (!state.v3) state.v3 = [];
+  if (!state.k4) state.k4 = [];
+  if (!state.v4) state.v4 = [];
+  if (!state.stm) { state.stm = new Float32Array(D); state.stm[0] = 1.0; }
+  if (!state.stm2) { state.stm2 = new Float32Array(D); state.stm2[0] = 1.0; }
+
+  const tok = seq[pos];
+  const prev1 = pos >= 1 ? seq[pos - 1] : 0;
+  const prev2 = pos >= 2 ? seq[pos - 2] : 0;
+  const prev3 = pos >= 3 ? seq[pos - 3] : 0;
+  const biSlot = xorEngramBigram(prev1, tok);
+  const triSlot = xorEngramTrigram(prev2, prev1, tok);
+  const fgSlot = xorEngram4gram(prev3, prev2, prev1, tok);
+  const ep1Slot = (biSlot ^ Math.imul(tok, 31)) & 511;
+  const ep2Slot = (triSlot ^ (Math.imul(prev1, 17) >>> 0) ^ ((fgSlot << 1) >>> 0)) & 1023;
+
+  // Stage-1 scalar gates [0..9]
+  const gEng = W[OFF_GATES_SC + 0];
+  const gEp = W[OFF_GATES_SC + 1];
+  const gMera = W[OFF_GATES_SC + 2];
+  const gRope1 = W[OFF_GATES_SC + 3];
+  const gMoE = W[OFF_GATES_SC + 4];
+  const gRope2 = W[OFF_GATES_SC + 6];
+  const gMem = W[OFF_GATES_SC + 7];
+  const gSwi = W[OFF_GATES_SC + 8];
+  const gBridge = W[OFF_GATES_SC + 9];
+  // Stage-2 scalar gates [10..20]
+  const g4gram = W[OFF_GATES_SC + 10];
+  const gEp2 = W[OFF_GATES_SC + 11];
+  const gMera2 = W[OFF_GATES_SC + 12];
+  const gRope3 = W[OFF_GATES_SC + 13];
+  const gRope4 = W[OFF_GATES_SC + 14];
+  const gMem2 = W[OFF_GATES_SC + 15];
+  const gMoE2 = W[OFF_GATES_SC + 16];
+  const gSwi2 = W[OFF_GATES_SC + 17];
+  const gBridge2 = W[OFF_GATES_SC + 18];
+  const gHighway = W[OFF_GATES_SC + 19];
+
+  // ==================== STAGE 1 (EXACT v3 COMPATIBLE) ====================
+  const eOff = OFF.E_vocab + tok * D;
+  const bOff = OFF.H_engram + biSlot * D;
+  const tOff = OFF.H_engram + triSlot * D;
+  const rawIn = new Float32Array(D);
+  for (let d = 0; d < D; d++) {
+    rawIn[d] = (W[eOff + d] + gEng * (0.62 * W[bOff + d] + 0.38 * W[tOff + d])) * gates[d];
+  }
+  const x = new Float32Array(D);
+  norm64(rawIn, x);
+  state.x[pos] = x;
+
+  const epValOff = OFF.M_episodic + (512 + ep1Slot) * D;
+  const cone1 = new Float32Array(D);
+  for (let d = 0; d < D; d++) cone1[d] = x[d] + gEp * W[epValOff + d] * gates[d];
+  state.xRms[pos] = rmsScale64(x, 0);
+  const h0 = meraStackStep(cone1, state.xRms, pos, OFF.U_mera, OFF.T_tree, gMera, gates, LAGS_7);
+
   const attn1 = denseAttnStep(rmsScale64(h0, 1), pos, OFF.W_attn, state.k1, state.v1);
   const h1Tmp = new Float32Array(D);
   for (let d = 0; d < D; d++) h1Tmp[d] = h0[d] + gRope1 * attn1[d] * gates[d];
@@ -1412,7 +1580,6 @@ function forwardTokenStep(seq, pos, state, gates) {
   swigluBlockStep(h1, OFF.W_multiverse_proj + 0, h1, gates, gSwi, 2);
   swigluBlockStep(h1, OFF.W_multiverse_proj + 49152, h1, gates, gSwi, 3);
 
-  // Step D: Layer 2 — RMS-Scaled Attention (gamma_4) + SwiGLU Blocks 2 & 3 (gamma_5, gamma_6)
   const attn2 = denseAttnStep(rmsScale64(h1, 4), pos, OFF.W_attn + 16384, state.k2, state.v2);
   const h2Tmp = new Float32Array(D);
   for (let d = 0; d < D; d++) h2Tmp[d] = h1[d] + gRope2 * attn2[d] * gates[d];
@@ -1421,7 +1588,6 @@ function forwardTokenStep(seq, pos, state, gates) {
   swigluBlockStep(h2, OFF.W_multiverse_proj + 98304, h2, gates, gSwi, 5);
   swigluBlockStep(h2, OFF.W_multiverse_proj + 147456, h2, gates, gSwi, 6);
 
-  // Step E: RMS-Scaled Nonlinear Memory Encoder (gamma_7, T_mem) + Linear EMA
   const h2Rms = rmsScale64(h2, 7);
   const tmUp = OFF.T_mem, tmDown = OFF.T_mem + 8192;
   const memH = new Float32Array(128);
@@ -1443,51 +1609,15 @@ function forwardTokenStep(seq, pos, state, gates) {
   const uIn = new Float32Array(D);
   norm64(prePK, uIn);
 
-  // Step F: RMS-Scaled Router & 256x256 Product-Key MoE (gamma_8) + W_bridge + SwiGLU Block 4 (gamma_9)
   const uRms = rmsScale64(uIn, 8);
-  const pk = routeMultiverse256x256(uRms);
+  const pk = routeMultiverse256x256(uRms, OFF.W_pk_256);
   activeShardsTop2 = [pk.e1, pk.e2];
   const mac1 = (((pk.e1 >>> 8) >>> 4) << 4) | ((pk.e1 & 255) >>> 4);
   const mac2 = (((pk.e2 >>> 8) >>> 4) << 4) | ((pk.e2 & 255) >>> 4);
   macroShardHeat[mac1] = Math.min(1.0, 0.90 * macroShardHeat[mac1] + 0.22 * pk.w1);
   macroShardHeat[mac2] = Math.min(1.0, 0.90 * macroShardHeat[mac2] + 0.22 * pk.w2);
 
-  const moeVec = new Float32Array(D);
-  const exList = [[pk.e1, pk.w1], [pk.e2, pk.w2]];
-  const savedExp = [];
-
-  for (let k = 0; k < 2; k++) {
-    const [shardId, eW] = exList[k];
-    const cacheSlot = shardId & (CACHE_EXPERTS - 1);
-    const eOff2 = OFF.MoE_active_cache + cacheSlot * EXP_SIZE;
-    const wu = eOff2, wv = eOff2 + 3072, wo = eOff2 + 6144;
-    const idbSig = persistedShardsMap.get(shardId);
-    const procBias = (splitMix32(shardId * 2654435761) - 0.5) * 0.04;
-
-    const uBr = new Float32Array(EXP_HID);
-    const vBr = new Float32Array(EXP_HID);
-    const bi  = new Float32Array(EXP_HID);
-    for (let m = 0; m < EXP_HID; m++) {
-      let su = procBias, sv = -procBias;
-      const mOff = m * D;
-      for (let d = 0; d < D; d++) {
-        const val = uRms[d];
-        su += W[wu + mOff + d] * val;
-        sv += W[wv + mOff + d] * val;
-      }
-      if (idbSig) su += 0.05 * idbSig[m];
-      uBr[m] = su; vBr[m] = sv;
-      bi[m] = Math.tanh(su) * sv;
-    }
-    savedExp.push({ cacheSlot, shardId, eW, uBr, vBr, bi });
-    for (let d = 0; d < D; d++) {
-      let so = 0.0;
-      const dOff = d * EXP_HID;
-      for (let m = 0; m < EXP_HID; m++) so += W[wo + dOff + m] * bi[m];
-      moeVec[d] += eW * so;
-    }
-  }
-
+  const { moeVec, savedExp } = runMoeStageStep(uRms, pk, OFF.MoE_active_cache, 0);
   const wBridgeOff = OFF.W_multiverse_proj + 245760;
   const h3Tmp = new Float32Array(D);
   for (let d = 0; d < D; d++) {
@@ -1501,7 +1631,6 @@ function forwardTokenStep(seq, pos, state, gates) {
   const preRoot = new Float32Array(D);
   swigluBlockStep(h3, OFF.W_multiverse_proj + 196608, preRoot, gates, gSwi, 9);
 
-  // Step G: Root Projection
   const rRaw = new Float32Array(D);
   for (let i = 0; i < D; i++) {
     let sum = 0.0;
@@ -1509,21 +1638,127 @@ function forwardTokenStep(seq, pos, state, gates) {
     for (let j = 0; j < D; j++) sum += W[iOff + j] * preRoot[j];
     rRaw[i] = sum * gates[i];
   }
-  const hOut = new Float32Array(D);
-  const rNorm = norm64(rRaw, hOut);
+  const hOut1 = new Float32Array(D);
+  const rNorm = norm64(rRaw, hOut1);
 
-  return { hOut, rNorm, preRoot, uIn, savedExp, biSlot, triSlot, epSlot };
+  // ==================== STAGE 2 (DEEP 16.00 MiB / 34.36B) ====================
+  const h1HwRms = rmsScale64(hOut1, 10);
+  const ev2Off = OFF.E_vocab_deep + tok * D;
+  const fgOff = OFF.H_engram_4gram + fgSlot * D;
+  const tr2Off = OFF.H_engram_4gram + triSlot * D;
+  const rawD0 = new Float32Array(D);
+  for (let d = 0; d < D; d++) {
+    let hw = 0.0;
+    const ro = OFF.W_highway + d * D;
+    for (let j = 0; j < D; j++) hw += W[ro + j] * h1HwRms[j];
+    rawD0[d] = (W[ev2Off + d] + g4gram * (0.62 * W[fgOff + d] + 0.38 * W[tr2Off + d]) + gHighway * hw) * gates[d];
+  }
+  const dIn = new Float32Array(D);
+  norm64(rawD0, dIn);
+
+  const ep2Off = OFF.M_episodic_deep + ep2Slot * D;
+  const cone2 = new Float32Array(D);
+  for (let d = 0; d < D; d++) cone2[d] = dIn[d] + gEp2 * W[ep2Off + d] * gates[d];
+  state.dRms[pos] = rmsScale64(dIn, 11);
+  const d0 = meraStackStep(cone2, state.dRms, pos, OFF.U_mera_deep, OFF.T_tree_deep, gMera2, gates, LAGS_DEEP);
+
+  const attn3 = denseAttnStep(rmsScale64(d0, 12), pos, OFF.W_attn_deep, state.k3, state.v3);
+  const d1Tmp = new Float32Array(D);
+  for (let d = 0; d < D; d++) d1Tmp[d] = d0[d] + gRope3 * attn3[d] * gates[d];
+  const d1 = new Float32Array(D);
+  norm64(d1Tmp, d1);
+  swigluBlockStep(d1, OFF.W_proj_deep + 0, d1, gates, gSwi2, 13);
+  swigluBlockStep(d1, OFF.W_proj_deep + 49152, d1, gates, gSwi2, 14);
+
+  const attn4 = denseAttnStep(rmsScale64(d1, 15), pos, OFF.W_attn_deep + 16384, state.k4, state.v4);
+  const d2Tmp = new Float32Array(D);
+  for (let d = 0; d < D; d++) d2Tmp[d] = d1[d] + gRope4 * attn4[d] * gates[d];
+  const d2 = new Float32Array(D);
+  norm64(d2Tmp, d2);
+  swigluBlockStep(d2, OFF.W_proj_deep + 98304, d2, gates, gSwi2, 16);
+  swigluBlockStep(d2, OFF.W_proj_deep + 147456, d2, gates, gSwi2, 17);
+
+  const d2Rms = rmsScale64(d2, 18);
+  const tm2Up = OFF.T_mem_deep, tm2Down = OFF.T_mem_deep + 8192;
+  const memH2 = new Float32Array(128);
+  for (let m = 0; m < 128; m++) {
+    let s = 0.0;
+    const ro = tm2Up + m * D;
+    for (let j = 0; j < D; j++) s += W[ro + j] * d2Rms[j];
+    memH2[m] = Math.tanh(s);
+  }
+  const prePK2 = new Float32Array(D);
+  for (let d = 0; d < D; d++) {
+    let s = 0.0;
+    const ro = tm2Down + d * 128;
+    for (let m = 0; m < 128; m++) s += W[ro + m] * memH2[m];
+    const zd2 = d2[d] + gMem2 * s;
+    state.stm2[d] = 0.88 * state.stm2[d] + 0.12 * zd2;
+    prePK2[d] = (zd2 + 0.30 * state.stm2[d]) * gates[d];
+  }
+  const uIn2 = new Float32Array(D);
+  norm64(prePK2, uIn2);
+
+  const u2Rms = rmsScale64(uIn2, 19);
+  const pk2 = routeMultiverse256x256(u2Rms, OFF.W_pk_deep);
+  activeShardsDeep = [pk2.e1 + 65536, pk2.e2 + 65536];
+  const mac3 = (((pk2.e1 >>> 8) >>> 4) << 4) | ((pk2.e1 & 255) >>> 4);
+  const mac4 = (((pk2.e2 >>> 8) >>> 4) << 4) | ((pk2.e2 & 255) >>> 4);
+  macroShardHeat[mac3] = Math.min(1.0, 0.90 * macroShardHeat[mac3] + 0.16 * pk2.w1);
+  macroShardHeat[mac4] = Math.min(1.0, 0.90 * macroShardHeat[mac4] + 0.16 * pk2.w2);
+
+  const { moeVec: moe2Vec, savedExp: savedExpDeep } = runMoeStageStep(u2Rms, pk2, OFF.MoE_deep_cache, 65536);
+  const wBridge2Off = OFF.W_proj_deep + 245760;
+  const d3Tmp = new Float32Array(D);
+  for (let d = 0; d < D; d++) {
+    let br = 0.0;
+    const ro = wBridge2Off + d * D;
+    for (let j = 0; j < D; j++) br += W[ro + j] * moe2Vec[j];
+    d3Tmp[d] = uIn2[d] + gMoE2 * (moe2Vec[d] + gBridge2 * br) * gates[d];
+  }
+  const d3 = new Float32Array(D);
+  norm64(d3Tmp, d3);
+  const preRoot2 = new Float32Array(D);
+  swigluBlockStep(d3, OFF.W_proj_deep + 196608, preRoot2, gates, gSwi2, 20);
+
+  const rRaw2 = new Float32Array(D);
+  for (let i = 0; i < D; i++) {
+    let sum = 0.0;
+    const iOff = OFF.T_root_deep + i * D;
+    for (let j = 0; j < D; j++) sum += W[iOff + j] * preRoot2[j];
+    rRaw2[i] = sum * gates[i];
+  }
+  const hOut2 = new Float32Array(D);
+  const rNorm2 = norm64(rRaw2, hOut2);
+
+  const hOut = new Float32Array(128);
+  hOut.set(hOut1, 0);
+  hOut.set(hOut2, D);
+
+  return {
+    hOut, hOut1, hOut2, rNorm, rNorm2,
+    preRoot, preRoot2, uIn, uIn2,
+    savedExp, savedExpDeep,
+    biSlot, triSlot, fgSlot, epSlot: ep1Slot, ep2Slot,
+    e1: pk.e1, e2: pk.e2, e1Deep: pk2.e1, e2Deep: pk2.e2
+  };
 }
 
 function hierarchicalClusterProbs(hOut, targetCluster, env, pCoarse32, pFine64) {
   const beta = Math.abs(W[OFF_GATES_SC + 5]) * env;
+  const gHead2 = W[OFF_GATES_SC + 20];
+  const bVocabDeepOff = OFF.W_highway + 4096;
 
   let maxC = -1e30;
   for (let c = 0; c < 32; c++) {
-    let dot = 0.0;
+    let dot1 = 0.0, dot2 = 0.0;
     const cOff = OFF.E_cluster + c * D;
-    for (let d = 0; d < D; d++) dot += hOut[d] * W[cOff + d];
-    const z = beta * (dot + W[OFF_B_CLUST + c]);
+    const c2Off = OFF.E_cluster_deep + c * D;
+    for (let d = 0; d < D; d++) {
+      dot1 += hOut[d] * W[cOff + d];
+      dot2 += hOut[D + d] * W[c2Off + d];
+    }
+    const z = beta * (dot1 + W[OFF_B_CLUST + c] + gHead2 * dot2);
     pCoarse32[c] = z;
     if (z > maxC) maxC = z;
   }
@@ -1539,10 +1774,14 @@ function hierarchicalClusterProbs(hOut, targetCluster, env, pCoarse32, pFine64) 
   let maxF = -1e30;
   for (let k = 0; k < 64; k++) {
     const tok = tokBase + k;
-    let dot = 0.0;
+    let dot1 = 0.0, dot2 = 0.0;
     const vOff = OFF.E_vocab + tok * D;
-    for (let d = 0; d < D; d++) dot += hOut[d] * W[vOff + d];
-    const z = beta * (dot + W[OFF.b_vocab + tok]);
+    const v2Off = OFF.E_vocab_deep + tok * D;
+    for (let d = 0; d < D; d++) {
+      dot1 += hOut[d] * W[vOff + d];
+      dot2 += hOut[D + d] * W[v2Off + d];
+    }
+    const z = beta * (dot1 + W[OFF.b_vocab + tok] + gHead2 * (dot2 + W[bVocabDeepOff + tok]));
     pFine64[k] = z;
     if (z > maxF) maxF = z;
   }
@@ -1563,21 +1802,25 @@ function trainSequenceUltraSparse(seqIds, ansStart) {
 
   const gates = new Float32Array(D);
   const env = yukawaSpectrum(vev, gates);
+  const gHead2 = W[OFF_GATES_SC + 20];
+  const bVocabDeepOff = OFF.W_highway + 4096;
   const state = {
-    x: new Array(L),
-    k: new Array(L),
-    v: new Array(L),
-    stm: new Float32Array(D)
+    x: new Array(L), xRms: new Array(L),
+    k1: new Array(L), v1: new Array(L),
+    k2: new Array(L), v2: new Array(L),
+    dRms: new Array(L),
+    k3: new Array(L), v3: new Array(L),
+    k4: new Array(L), v4: new Array(L),
+    stm: new Float32Array(D), stm2: new Float32Array(D)
   };
   state.stm[0] = 1.0;
+  state.stm2[0] = 1.0;
 
   const pCoarse = new Float32Array(32);
   const pFine   = new Float32Array(64);
-  const dH      = new Float32Array(D);
-  const dRRaw   = new Float32Array(D);
-  const dPreR   = new Float32Array(D);
-  const dMoE    = new Float32Array(D);
-  const dUIn    = new Float32Array(D);
+  const dH1 = new Float32Array(D), dH2 = new Float32Array(D);
+  const dRRaw = new Float32Array(D), dPreR = new Float32Array(D);
+  const dMoE = new Float32Array(D), dUIn = new Float32Array(D);
 
   let lossSum = 0.0, nTok = 0;
   const invN = 1.0 / (L - ansStart);
@@ -1596,17 +1839,22 @@ function trainSequenceUltraSparse(seqIds, ansStart) {
     nTok++;
     if (beta === 0) continue;
 
-    dH.fill(0.0);
+    dH1.fill(0.0);
+    dH2.fill(0.0);
     for (let c = 0; c < 32; c++) {
       const dz = (c === cStar ? pCoarse[c] - 1.0 : pCoarse[c]) * beta * invN;
       const cOff = OFF.E_cluster + c * D;
+      const c2Off = OFF.E_cluster_deep + c * D;
       for (let d = 0; d < D; d++) {
-        dH[d] += dz * W[cOff + d];
-        G[cOff + d] += dz * st.hOut[d];
+        dH1[d] += dz * W[cOff + d];
+        G[cOff + d] += dz * st.hOut1[d];
+        dH2[d] += dz * gHead2 * W[c2Off + d];
+        G[c2Off + d] += dz * gHead2 * st.hOut2[d];
       }
       G[OFF_B_CLUST + c] += dz;
     }
     touchFloatSpan(OFF.E_cluster, 2048);
+    touchFloatSpan(OFF.E_cluster_deep, 2048);
     touchFloatSpan(OFF_B_CLUST, 32);
 
     const tokBase = cStar << 6;
@@ -1614,79 +1862,106 @@ function trainSequenceUltraSparse(seqIds, ansStart) {
       const tok = tokBase + k;
       const dz = (k === kStar ? pFine[k] - 1.0 : pFine[k]) * beta * invN;
       const vOff = OFF.E_vocab + tok * D;
+      const v2Off = OFF.E_vocab_deep + tok * D;
       for (let d = 0; d < D; d++) {
-        dH[d] += dz * W[vOff + d];
-        G[vOff + d] += dz * st.hOut[d];
+        dH1[d] += dz * W[vOff + d];
+        G[vOff + d] += dz * st.hOut1[d];
+        dH2[d] += dz * gHead2 * W[v2Off + d];
+        G[v2Off + d] += dz * gHead2 * st.hOut2[d];
       }
       G[OFF.b_vocab + tok] += dz;
+      G[bVocabDeepOff + tok] += dz * gHead2;
     }
     touchFloatSpan(OFF.E_vocab + tokBase * D, 64 * D);
+    touchFloatSpan(OFF.E_vocab_deep + tokBase * D, 64 * D);
     touchFloatSpan(OFF.b_vocab + tokBase, 64);
+    touchFloatSpan(bVocabDeepOff + tokBase, 64);
 
+    // Stage-1 Root + MoE + Lexical/Episodic backward
     let dotUG = 0.0;
-    for (let d = 0; d < D; d++) dotUG += st.hOut[d] * dH[d];
+    for (let d = 0; d < D; d++) dotUG += st.hOut1[d] * dH1[d];
     const invR = 1.0 / st.rNorm;
-    for (let d = 0; d < D; d++) dRRaw[d] = ((dH[d] - st.hOut[d] * dotUG) * invR) * gates[d];
-
+    for (let d = 0; d < D; d++) dRRaw[d] = ((dH1[d] - st.hOut1[d] * dotUG) * invR) * gates[d];
     dPreR.fill(0.0);
     for (let i = 0; i < D; i++) {
       const gi = dRRaw[i];
       const iOff = OFF.T_root + i * D;
-      for (let j = 0; j < D; j++) {
-        G[iOff + j] += gi * st.preRoot[j];
-        dPreR[j] += W[iOff + j] * gi;
-      }
+      for (let j = 0; j < D; j++) { G[iOff + j] += gi * st.preRoot[j]; dPreR[j] += W[iOff + j] * gi; }
     }
     touchFloatSpan(OFF.T_root, 4096);
-
     const gMoE = W[OFF_GATES_SC + 4];
-    for (let d = 0; d < D; d++) {
-      dMoE[d] = dPreR[d] * gMoE * gates[d];
-      dUIn[d] = dPreR[d];
-    }
+    for (let d = 0; d < D; d++) { dMoE[d] = dPreR[d] * gMoE * gates[d]; dUIn[d] = dPreR[d]; }
     for (let k = 0; k < 2; k++) {
       const { cacheSlot, eW, uBr, vBr, bi } = st.savedExp[k];
       const eBase = OFF.MoE_active_cache + cacheSlot * EXP_SIZE;
       const wu = eBase, wv = eBase + 3072, wo = eBase + 6144;
       const dBi = new Float32Array(EXP_HID);
       for (let d = 0; d < D; d++) {
-        const gd = dMoE[d] * eW;
-        const dOff = wo + d * EXP_HID;
-        for (let m = 0; m < EXP_HID; m++) {
-          G[dOff + m] += gd * bi[m];
-          dBi[m] += W[dOff + m] * gd;
-        }
+        const gd = dMoE[d] * eW, dOff = wo + d * EXP_HID;
+        for (let m = 0; m < EXP_HID; m++) { G[dOff + m] += gd * bi[m]; dBi[m] += W[dOff + m] * gd; }
       }
       for (let m = 0; m < EXP_HID; m++) {
-        const th = Math.tanh(uBr[m]);
-        const dSu = dBi[m] * vBr[m] * (1.0 - th * th);
-        const dSv = dBi[m] * th;
-        const mOff = m * D;
+        const th = Math.tanh(uBr[m]), dSu = dBi[m] * vBr[m] * (1.0 - th * th), dSv = dBi[m] * th, mOff = m * D;
         for (let d = 0; d < D; d++) {
           const uv = st.uIn[d];
-          G[wu + mOff + d] += dSu * uv;
-          G[wv + mOff + d] += dSv * uv;
+          G[wu + mOff + d] += dSu * uv; G[wv + mOff + d] += dSv * uv;
           dUIn[d] += W[wu + mOff + d] * dSu + W[wv + mOff + d] * dSv;
         }
       }
       touchFloatSpan(eBase, EXP_SIZE);
     }
-
     const curOff = OFF.E_vocab + seqIds[t] * D;
     const biOff  = OFF.H_engram + st.biSlot * D;
     const triOff = OFF.H_engram + st.triSlot * D;
     const epOff  = OFF.M_episodic + (512 + st.epSlot) * D;
     for (let d = 0; d < D; d++) {
       const g = dUIn[d] * gates[d];
-      G[curOff + d] += 0.45 * g;
-      G[biOff + d]  += 0.30 * g;
-      G[triOff + d] += 0.15 * g;
-      G[epOff + d]  += 0.20 * g;
+      G[curOff + d] += 0.45 * g; G[biOff + d] += 0.30 * g; G[triOff + d] += 0.15 * g; G[epOff + d] += 0.20 * g;
     }
-    touchFloatSpan(curOff, D);
-    touchFloatSpan(biOff, D);
-    touchFloatSpan(triOff, D);
-    touchFloatSpan(epOff, D);
+    touchFloatSpan(curOff, D); touchFloatSpan(biOff, D); touchFloatSpan(triOff, D); touchFloatSpan(epOff, D);
+
+    // Stage-2 Root_deep + MoE_deep + 4-gram/ep2 backward
+    let dotUG2 = 0.0;
+    for (let d = 0; d < D; d++) dotUG2 += st.hOut2[d] * dH2[d];
+    const invR2 = 1.0 / st.rNorm2;
+    for (let d = 0; d < D; d++) dRRaw[d] = ((dH2[d] - st.hOut2[d] * dotUG2) * invR2) * gates[d];
+    dPreR.fill(0.0);
+    for (let i = 0; i < D; i++) {
+      const gi = dRRaw[i];
+      const iOff = OFF.T_root_deep + i * D;
+      for (let j = 0; j < D; j++) { G[iOff + j] += gi * st.preRoot2[j]; dPreR[j] += W[iOff + j] * gi; }
+    }
+    touchFloatSpan(OFF.T_root_deep, 4096);
+    const gMoE2 = W[OFF_GATES_SC + 16];
+    for (let d = 0; d < D; d++) { dMoE[d] = dPreR[d] * gMoE2 * gates[d]; dUIn[d] = dPreR[d]; }
+    for (let k = 0; k < 2; k++) {
+      const { cacheSlot, eW, uBr, vBr, bi } = st.savedExpDeep[k];
+      const eBase = OFF.MoE_deep_cache + cacheSlot * EXP_SIZE;
+      const wu = eBase, wv = eBase + 3072, wo = eBase + 6144;
+      const dBi = new Float32Array(EXP_HID);
+      for (let d = 0; d < D; d++) {
+        const gd = dMoE[d] * eW, dOff = wo + d * EXP_HID;
+        for (let m = 0; m < EXP_HID; m++) { G[dOff + m] += gd * bi[m]; dBi[m] += W[dOff + m] * gd; }
+      }
+      for (let m = 0; m < EXP_HID; m++) {
+        const th = Math.tanh(uBr[m]), dSu = dBi[m] * vBr[m] * (1.0 - th * th), dSv = dBi[m] * th, mOff = m * D;
+        for (let d = 0; d < D; d++) {
+          const uv = st.uIn2[d];
+          G[wu + mOff + d] += dSu * uv; G[wv + mOff + d] += dSv * uv;
+          dUIn[d] += W[wu + mOff + d] * dSu + W[wv + mOff + d] * dSv;
+        }
+      }
+      touchFloatSpan(eBase, EXP_SIZE);
+    }
+    const cur2Off = OFF.E_vocab_deep + seqIds[t] * D;
+    const fg2Off  = OFF.H_engram_4gram + st.fgSlot * D;
+    const tr2Off  = OFF.H_engram_4gram + st.triSlot * D;
+    const ep2Off  = OFF.M_episodic_deep + st.ep2Slot * D;
+    for (let d = 0; d < D; d++) {
+      const g2 = dUIn[d] * gates[d];
+      G[cur2Off + d] += 0.40 * g2; G[fg2Off + d] += 0.30 * g2; G[tr2Off + d] += 0.15 * g2; G[ep2Off + d] += 0.20 * g2;
+    }
+    touchFloatSpan(cur2Off, D); touchFloatSpan(fg2Off, D); touchFloatSpan(tr2Off, D); touchFloatSpan(ep2Off, D);
   }
   return nTok > 0 ? lossSum / nTok : 0.0;
 }
@@ -1698,7 +1973,7 @@ function bitsetSparseAdamW(lr, wd = 1e-4) {
   const bc2 = 1.0 - Math.pow(b2, adamT);
   let blocksUpdated = 0;
 
-  for (let w = 0; w < 1024; w++) {
+  for (let w = 0; w < 2048; w++) {
     let bits = touchedBlocks[w];
     if (bits === 0) continue;
     touchedBlocks[w] = 0;
@@ -2002,6 +2277,7 @@ function trySolveMathQuery(rawQuery) {
   expr = expr
     .replace(/^(?:what\s+is|what's|whats|calculate|compute|evaluate|solve)\s+/i, "")
     .replace(/[?=]+$/g, "")
+    .replace(/(?<=[0-9A-Za-z)])\.+$/g, "")
     .replace(/×/g, "*")
     .replace(/÷/g, "/")
     .replace(/−/g, "-")
@@ -2200,6 +2476,8 @@ function generateNeuralMera(query, gates, env, maxNewTokens = 160, temperature =
   const seq = preIds.slice();
   const outIds = [];
   const beta = Math.abs(W[OFF_GATES_SC + 5]) * env;
+  const gHead2 = W[OFF_GATES_SC + 20];
+  const bVocabDeepOff = OFF.W_highway + 4096;
   const logPC = new Float32Array(NUM_CLUSTERS);
   const pC = new Float32Array(NUM_CLUSTERS);
   const jointLogP = new Float32Array(VOCAB);
@@ -2209,17 +2487,19 @@ function generateNeuralMera(query, gates, env, maxNewTokens = 160, temperature =
   let logPCount = 0;
   const shardsVisited = [];
 
-  // Incremental O(1)-per-token KV-cached state across both 4-head RoPE layers + STM + MERA
+  // Incremental O(1)-per-token KV-cached state across all 4 RoPE layers + 2 STMs + dual MERA
+  const capLen = preIds.length + maxNewTokens;
   const stState = {
-    x: new Array(preIds.length + maxNewTokens),
-    xRms: new Array(preIds.length + maxNewTokens),
-    k1: new Array(preIds.length + maxNewTokens),
-    v1: new Array(preIds.length + maxNewTokens),
-    k2: new Array(preIds.length + maxNewTokens),
-    v2: new Array(preIds.length + maxNewTokens),
-    stm: new Float32Array(D)
+    x: new Array(capLen), xRms: new Array(capLen),
+    k1: new Array(capLen), v1: new Array(capLen),
+    k2: new Array(capLen), v2: new Array(capLen),
+    dRms: new Array(capLen),
+    k3: new Array(capLen), v3: new Array(capLen),
+    k4: new Array(capLen), v4: new Array(capLen),
+    stm: new Float32Array(D), stm2: new Float32Array(D)
   };
   stState.stm[0] = 1.0;
+  stState.stm2[0] = 1.0;
   let st = null;
   for (let t = 0; t < seq.length; t++) {
     st = forwardTokenStep(seq, t, stState, gates);
@@ -2230,9 +2510,10 @@ function generateNeuralMera(query, gates, env, maxNewTokens = 160, temperature =
       st = forwardTokenStep(seq, seq.length - 1, stState, gates);
     }
     if (!st) break;
-    if (shardsVisited.length < 4 && Array.isArray(activeShardsTop2)) {
-      for (let sk = 0; sk < 2; sk++) {
-        const sid = activeShardsTop2[sk];
+    if (shardsVisited.length < 4) {
+      const shAll = [activeShardsTop2[0], activeShardsTop2[1], activeShardsDeep[0], activeShardsDeep[1]];
+      for (let sk = 0; sk < shAll.length; sk++) {
+        const sid = shAll[sk];
         if (typeof sid === "number" && shardsVisited.indexOf(sid) === -1 && shardsVisited.length < 4) {
           shardsVisited.push(sid);
         }
@@ -2240,13 +2521,17 @@ function generateNeuralMera(query, gates, env, maxNewTokens = 160, temperature =
     }
     const hOut = st.hOut;
 
-    // Exact coarse log-softmax over 32 clusters
+    // Exact coarse dual-head log-softmax over 32 clusters
     let maxC = -1e30;
     for (let c = 0; c < NUM_CLUSTERS; c++) {
-      let dot = 0.0;
+      let dot1 = 0.0, dot2 = 0.0;
       const cOff = OFF.E_cluster + c * D;
-      for (let d = 0; d < D; d++) dot += hOut[d] * W[cOff + d];
-      const z = beta * (dot + W[OFF_B_CLUST + c]);
+      const c2Off = OFF.E_cluster_deep + c * D;
+      for (let d = 0; d < D; d++) {
+        dot1 += hOut[d] * W[cOff + d];
+        dot2 += hOut[D + d] * W[c2Off + d];
+      }
+      const z = beta * (dot1 + W[OFF_B_CLUST + c] + gHead2 * dot2);
       logPC[c] = z;
       if (z > maxC) maxC = z;
     }
@@ -2263,17 +2548,21 @@ function generateNeuralMera(query, gates, env, maxNewTokens = 160, temperature =
       if (pC[c] > 1e-12) entC -= pC[c] * logPC[c];
     }
 
-    // Exact fine log-softmax per cluster and exact joint 2,048-token log-probabilities
+    // Exact fine dual-head log-softmax per cluster and exact joint 2,048-token log-probabilities
     let entF = 0.0;
     for (let c = 0; c < NUM_CLUSTERS; c++) {
       const tokBase = c << 6;
       let maxF = -1e30;
       for (let k = 0; k < 64; k++) {
         const tok = tokBase + k;
-        let dot = 0.0;
+        let dot1 = 0.0, dot2 = 0.0;
         const vOff = OFF.E_vocab + tok * D;
-        for (let d = 0; d < D; d++) dot += hOut[d] * W[vOff + d];
-        const z = beta * (dot + W[OFF.b_vocab + tok]);
+        const v2Off = OFF.E_vocab_deep + tok * D;
+        for (let d = 0; d < D; d++) {
+          dot1 += hOut[d] * W[vOff + d];
+          dot2 += hOut[D + d] * W[v2Off + d];
+        }
+        const z = beta * (dot1 + W[OFF.b_vocab + tok] + gHead2 * (dot2 + W[bVocabDeepOff + tok]));
         tmpF[k] = z;
         if (z > maxF) maxF = z;
       }
@@ -2405,7 +2694,7 @@ function evaluateLocalMera(query) {
 
   if (vev < 1.0) {
     const pC = new Float32Array(32), pF = new Float32Array(64);
-    hierarchicalClusterProbs(new Float32Array(D), 0, 0.0, pC, pF);
+    hierarchicalClusterProbs(new Float32Array(128), 0, 0.0, pC, pF);
     const loss0 = -Math.log(pC[0]) - Math.log(pF[0]);
     document.getElementById("stLoss").textContent = loss0.toFixed(4);
     setWatchdogStatus(1.0, true, "v=0 SINGULARITY");
@@ -2856,18 +3145,28 @@ async function universalFetchBinary(url, timeoutMs = 45000) {
 }
 
 async function applyLoadedCoreBuffer(buf, meta, label) {
-  if (!buf || buf.byteLength !== TOTAL_BYTES) {
-    throw new Error(`Expected exact 8,388,608 bytes (8.00 MiB), got ${buf ? buf.byteLength : 0} bytes.`);
+  let upgradedFromV3 = false;
+  if (!buf || (buf.byteLength !== TOTAL_BYTES && buf.byteLength !== LEGACY_V3_BYTES)) {
+    throw new Error(`Expected exact 16,777,216 bytes (v4 16.00 MiB) or 8,388,608 bytes (legacy v3 8.00 MiB), got ${buf ? buf.byteLength : 0} bytes.`);
   }
-  const arr = new Float32Array(buf);
-  for (let i = 0; i < arr.length; i++) {
-    if (!Number.isFinite(arr[i])) {
+  const rawArr = new Float32Array(buf);
+  for (let i = 0; i < rawArr.length; i++) {
+    if (!Number.isFinite(rawArr[i])) {
       throw new Error(`Non-finite IEEE-754 float at index ${i}.`);
     }
   }
-  W.set(arr);
+  if (buf.byteLength === LEGACY_V3_BYTES) {
+    W.set(upgradeV3BufferToV4(rawArr, 0.0));
+    upgradedFromV3 = true;
+  } else {
+    W.set(rawArr);
+  }
   gpuCheckpointLoaded = true;
-  gpuCheckpointMeta = meta || { source: label };
+  gpuCheckpointMeta = Object.assign(
+    { source: label, architecture_version: ARCHITECTURE_VERSION },
+    meta || {},
+    upgradedFromV3 ? { architecture_version: ARCHITECTURE_VERSION, upgraded_from_v3: true, total_bytes: TOTAL_BYTES } : {}
+  );
   const ndEl = document.getElementById("neuralDecodeToggle");
   if (ndEl) ndEl.checked = true;
   savePrefs();
@@ -2876,19 +3175,21 @@ async function applyLoadedCoreBuffer(buf, meta, label) {
   updateIdbCounters();
   const lossStr = meta && typeof meta.final_loss === "number" ? ` • CE ${meta.final_loss.toFixed(3)}` : "";
   const stepStr = meta && typeof meta.steps === "number" ? ` ${meta.steps}st` : "";
-  updateGpuBadge(`GPU Weights: Synced ✓${stepStr}${lossStr}`, true);
+  const upTag = upgradedFromV3 ? " (v3→v4)" : "";
+  updateGpuBadge(`GPU v4 16MiB: Synced ✓${upTag}${stepStr}${lossStr}`, true);
   if (meta && typeof meta.final_loss === "number") {
     const stLoss = document.getElementById("stLoss");
     if (stLoss) stLoss.textContent = meta.final_loss.toFixed(4);
   }
   drawTelemetry();
+  return { upgradedFromV3 };
 }
 
 async function syncCloudGpuCheckpoint(customUrl = null) {
   const urlEl = document.getElementById("gpuWeightsUrl");
   const primaryUrl = (customUrl || (urlEl ? urlEl.value : "") || DEFAULT_GPU_BIN_URL).trim();
   if (!primaryUrl) return;
-  updateGpuBadge("GPU Weights: Downloading 8.00 MiB...", false);
+  updateGpuBadge("GPU Weights: Downloading 16.00 MiB...", false);
   const candidates = [primaryUrl];
   if (primaryUrl === DEFAULT_GPU_BIN_URL) candidates.push(FALLBACK_RELEASE_BIN_URL);
 
@@ -2898,19 +3199,20 @@ async function syncCloudGpuCheckpoint(customUrl = null) {
       const buf = await universalFetchBinary(targetUrl);
       let meta = { source: targetUrl };
       try {
-        const metaUrl = targetUrl.replace(/archangel-multiverse-17b-core-8\.00MiB\.bin(\?.*)?$/, "archangel-multiverse-17b-meta.json$1");
+        const metaUrl = targetUrl.replace(/archangel-multiverse-core-16\.00MiB\.bin(\?.*)?$/, "archangel-multiverse-meta.json$1");
         if (metaUrl !== targetUrl) {
           const metaTxt = await universalFetchText(metaUrl, 7000);
           const parsed = JSON.parse(metaTxt);
           if (parsed && typeof parsed === "object") meta = Object.assign(meta, parsed);
         }
       } catch (_) {}
-      await applyLoadedCoreBuffer(buf, meta, targetUrl);
+      const info = await applyLoadedCoreBuffer(buf, meta, targetUrl);
       const lossInfo = typeof meta.final_loss === "number" ? `, eval CE = ${meta.final_loss.toFixed(4)} nats` : "";
       const stepInfo = typeof meta.steps === "number" ? `, ${meta.steps} steps on ${meta.device || "GPU"}` : "";
+      const upInfo = info && info.upgradedFromV3 ? " [auto-upgraded losslessly from v3 8.00 MiB]" : "";
       pushMsg(
         "bot",
-        `☁️ Cloud GPU checkpoint synced & saved to IndexedDB (8.00 MiB / 2,097,152 Float32${stepInfo}${lossInfo}). 🧠 Neural Decode is now active and survives app restarts!`,
+        `☁️ Cloud GPU v4 checkpoint synced & saved to IndexedDB (16.00 MiB / 4,194,304 Float32${upInfo}${stepInfo}${lossInfo}). 🧠 Neural Decode is now active over 131,072 virtual shards (34.36B)!`,
         `Source: ${targetUrl}`
       );
       return;
@@ -2933,7 +3235,7 @@ function bootTrainMultiverse() {
       : "synced";
     pushMsg(
       "bot",
-      `ArchAngel Multiverse-17B Tablet online with saved GPU checkpoint restored from IndexedDB! Random boot overwrite skipped. 🧠 Neural Decode active over 65,536 virtual shards (17.18B addressable capacity).`,
+      `ArchAngel Multiverse-17B v4 online with saved 16.00 MiB GPU checkpoint restored from IndexedDB! Random boot overwrite skipped. 🧠 Neural Decode active over 131,072 virtual shards (34.36B addressable capacity).`,
       `Active Shards: #${s1} (${s1>>>8},${s1&255}) & #${s2} (${s2>>>8},${s2&255}) • GPU Core Loss ${lossStr}`
     );
     return;
@@ -2947,6 +3249,7 @@ function bootTrainMultiverse() {
       touchFloatSpan(OFF.U_mera + ((step % 4) * 6144), 6144);
       touchFloatSpan(OFF.T_tree + ((step % 3) * 24576), 24576);
       touchFloatSpan(OFF.W_pk_256 + ((step & 1) * 16384), 16384);
+      touchFloatSpan(OFF.W_pk_deep + ((step & 1) * 16384), 16384);
       for (let m = 0; m < 5; m++) {
         const dItem = compiledDialogues[(step * 5 + m) % compiledDialogues.length];
         bLoss += trainSequenceUltraSparse(dItem.full, dItem.ansStart);
@@ -2966,7 +3269,7 @@ function bootTrainMultiverse() {
       const [s1, s2] = activeShardsTop2;
       pushMsg(
         "bot",
-        `ArchAngel Multiverse-17B Tablet online! Active RAM Core: Float32Array(2,097,152) = 8.00 MiB; Virtual Capacity: 256×256 = 65,536 Product-Key Shards (17,179,869,184 params). Tap "🚀 Train on Cloud GPU (Colab)" or "☁️ Sync GPU" to load GPU-trained weights.`,
+        `ArchAngel Multiverse-17B v4 online! Active RAM Core: Float32Array(4,194,304) = 16.00 MiB (27 slices); Virtual Capacity: 2×256×256 = 131,072 Product-Key Shards (34,359,738,368 params). Tap "🚀 Train on Cloud GPU (Colab)" or "☁️ Sync GPU" to load GPU-trained weights.`,
         `Active Shards: #${s1} (${s1>>>8},${s1&255}) & #${s2} (${s2>>>8},${s2&255}) • Loss ${curL.toFixed(4)} nats`
       );
     }
@@ -2979,7 +3282,7 @@ function exportCheckpoint() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "archangel-multiverse-17b-core-8.00MiB.bin";
+  a.download = "archangel-multiverse-core-16.00MiB.bin";
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1800);
 }
@@ -2990,8 +3293,9 @@ function importCheckpoint(inp) {
   const rd = new FileReader();
   rd.onload = async () => {
     try {
-      await applyLoadedCoreBuffer(rd.result, { source: "local-import", filename: file.name }, file.name);
-      pushMsg("bot", `Restored & persisted 8.00 MiB (2,097,152 Float32) ArchAngel-17B core checkpoint "${file.name}" into IndexedDB ✓ (🧠 Neural Decode enabled)`);
+      const info = await applyLoadedCoreBuffer(rd.result, { source: "local-import", filename: file.name }, file.name);
+      const tag = info && info.upgradedFromV3 ? "Auto-upgraded legacy v3 8.00 MiB → v4 16.00 MiB" : "Restored 16.00 MiB (4,194,304 Float32) v4";
+      pushMsg("bot", `${tag} ArchAngel-17B core checkpoint "${file.name}" into IndexedDB ✓ (🧠 Neural Decode enabled)`);
     } catch (err) {
       pushMsg("abstain", `Checkpoint rejected: ${err && err.message ? err.message : String(err)}`);
     }
@@ -3126,15 +3430,18 @@ function drawTelemetry() {
     ctx.fillText("S^63 Gates", 260, 15);
   }
 
-  // 2. 16x16 Macro-View of the 256x256 (65,536-Shard = 17.18B) Multiverse Lattice
+  // 2. 16x16 Macro-View of the 2x256x256 (131,072-Shard = 34.36B) Multiverse Lattice
   {
     const c = document.getElementById("cvMultiverse");
     const ctx = c.getContext("2d");
     const w = c.width, h = c.height;
     ctx.clearRect(0, 0, w, h);
     const [s1, s2] = activeShardsTop2;
+    const [d1, d2] = activeShardsDeep;
     const m1 = (((s1 >>> 8) >>> 4) << 4) | ((s1 & 255) >>> 4);
     const m2 = (((s2 >>> 8) >>> 4) << 4) | ((s2 & 255) >>> 4);
+    const md1 = ((((d1 - 65536) >>> 8) >>> 4) << 4) | (((d1 - 65536) & 255) >>> 4);
+    const md2 = ((((d2 - 65536) >>> 8) >>> 4) << 4) | (((d2 - 65536) & 255) >>> 4);
     const cell = 8.4, x0 = 14, y0 = 23;
     for (let r = 0; r < 16; r++) {
       for (let col = 0; col < 16; col++) {
@@ -3143,6 +3450,8 @@ function drawTelemetry() {
         const py = y0 + r * (cell + 1.1);
         if (idx === m1 || idx === m2) {
           ctx.fillStyle = "#10b981";
+        } else if (idx === md1 || idx === md2) {
+          ctx.fillStyle = "#f59e0b";
         } else {
           const heat = Math.min(1.0, macroShardHeat[idx] * 2.1);
           const g = Math.round(22 + heat * 125);
@@ -3154,20 +3463,20 @@ function drawTelemetry() {
     }
     ctx.fillStyle = "#6ee7b7";
     ctx.font = "10px monospace";
-    ctx.fillText(`256×256 Shards: #${s1} & #${s2}`, 12, 15);
+    ctx.fillText(`S1 #${s1}/#${s2} • S2 #${d1}`, 12, 15);
     ctx.fillStyle = "#ddd6fe";
-    ctx.fillText("65,536 Shards", 184, 46);
+    ctx.fillText("131,072 Shards", 184, 46);
     ctx.fillText("× 262,144 Virtual", 184, 62);
     ctx.fillStyle = "#67e8f9";
-    ctx.fillText("= 17.18B (2^34)", 184, 80);
+    ctx.fillText("= 34.36B (2^35)", 184, 80);
     ctx.fillStyle = "#f9a8d4";
     ctx.fillText(`IDB Deltas: ${persistedShardsMap.size}`, 184, 108);
     ctx.fillText(`Web Grounded: ${webGroundCount}`, 184, 124);
     ctx.fillStyle = "#94a3b8";
-    ctx.fillText("99.997% Shard Sparsity", 184, 150);
+    ctx.fillText("27-Slice • 256 Experts", 184, 150);
   }
 
-  // 3. 7-Scale 128-Token Causal Dyadic MERA Light-Cone (lags 1,2,4,8,16,32,64)
+  // 3. Dual-Stage 193-Token Causal Dyadic MERA Light-Cone (lags 1..64 / 1..96)
   {
     const c = document.getElementById("cvCone");
     const ctx = c.getContext("2d");
@@ -3201,7 +3510,7 @@ function drawTelemetry() {
     }
     ctx.fillStyle = "#cbd5e1";
     ctx.font = "10px monospace";
-    ctx.fillText("7-Scale 128-Tok Dyadic Cone (Lags 1..64) + 4H RoPE", 12, 15);
+    ctx.fillText("Dual-Stage 193-Tok Cone (1..64 / 1..96) + 4L RoPE", 12, 15);
   }
 
   // 4. Cluster CE Loss & Bitset Touched-Block Sparsity %
@@ -3245,25 +3554,25 @@ function drawTelemetry() {
 // ============================================================================
 const ENSEMBLE_PILLARS = [
   { id: "p_steer", label: "Operator Steer", color: "#0f766e", x: 112, y: 24, desc: "Human prompt, VEV slider & tau_E safety threshold." },
-  { id: "p_ckpt",  label: "Checkpoint Coord", color: "#047857", x: 294, y: 24, desc: "v3 8.00 MiB core promotion, IndexedDB & cloud GPU sync." },
-  { id: "p_route", label: "Specialist Router", color: "#15803d", x: 476, y: 24, desc: "Domain triage & 256x256 Product-Key 65,536-shard routing." },
+  { id: "p_ckpt",  label: "Checkpoint Coord", color: "#047857", x: 294, y: 24, desc: "v4 16.00 MiB 27-slice core promotion, IndexedDB & cloud GPU sync." },
+  { id: "p_route", label: "Specialist Router", color: "#15803d", x: 476, y: 24, desc: "Domain triage & 2x256x256 Product-Key 131,072-shard routing." },
   { id: "p_watch", label: "318-Axis Watchdog", color: "#0f766e", x: 658, y: 24, desc: "Role-blind critic, Lowdin safe-harbor & anti-metagaming gates." }
 ];
 
 const ENSEMBLE_HUBS = [
-  { id: "h_direct",  label: "Direct MERA",    group: "spec",  color: "#38bdf8", r: 17, pillar: 2, x: 292, y: 126, role: "Untagged causal Higgs-MERA greedy rollout." },
+  { id: "h_direct",  label: "Direct MERA",    group: "spec",  color: "#38bdf8", r: 17, pillar: 2, x: 292, y: 126, role: "Untagged dual-stage Higgs-MERA greedy rollout." },
   { id: "h_math",    label: "Math & AST",     group: "spec",  color: "#0ea5e9", r: 16, pillar: 2, x: 184, y: 158, role: "Zero-eval recursive-descent arithmetic verifier." },
   { id: "h_science", label: "Science STEM",   group: "spec",  color: "#2563eb", r: 16, pillar: 2, x: 400, y: 114, role: "[SCIENCE] role-conditioned STEM specialist." },
   { id: "h_steps",   label: "Stepwise Plan",  group: "spec",  color: "#38bdf8", r: 14, pillar: 0, x: 138, y: 108, role: "[STEPS] 3-point actionable advisor rollout." },
-  { id: "h_episodic",label: "Episodic S^63",  group: "coord", color: "#10b981", r: 17, pillar: 1, x: 268, y: 202, role: "512-slot S^63 memory & taught IndexedDB Q&As.", labelPos: "top" },
-  { id: "h_pk_a",    label: "PK Shard A",     group: "shard", color: "#f59e0b", r: 15, pillar: 2, x: 504, y: 150, role: "Top-1 active Product-Key virtual expert shard." },
-  { id: "h_pk_b",    label: "PK Shard B",     group: "shard", color: "#d97706", r: 14, pillar: 2, x: 586, y: 194, role: "Top-2 active Product-Key virtual expert shard." },
-  { id: "h_cone",    label: "7-Scale Cone",   group: "shard", color: "#eab308", r: 15, pillar: 1, x: 382, y: 190, role: "128-token dyadic MERA light-cone + 4-head RoPE." },
+  { id: "h_episodic",label: "Episodic S^63",  group: "coord", color: "#10b981", r: 17, pillar: 1, x: 268, y: 202, role: "512+1024-slot S^63 memory & taught IndexedDB Q&As.", labelPos: "top" },
+  { id: "h_pk_a",    label: "PK Shard A",     group: "shard", color: "#f59e0b", r: 15, pillar: 2, x: 504, y: 150, role: "Stage-1 Product-Key virtual expert shard (0..65,535)." },
+  { id: "h_pk_b",    label: "PK Shard B",     group: "shard", color: "#d97706", r: 14, pillar: 2, x: 586, y: 194, role: "Stage-2 deep Product-Key shard (65,536..131,071)." },
+  { id: "h_cone",    label: "Dual-Stage Cone",group: "shard", color: "#eab308", r: 15, pillar: 1, x: 382, y: 190, role: "193-token dual MERA light-cone (lags 1..96) + 4L RoPE." },
   { id: "h_critic",  label: "Blind Critic",   group: "watch", color: "#f97316", r: 18, pillar: 3, x: 512, y: 242, role: "Role-blind scorer: delimiters, loops, math & r_E.", labelPos: "bottom" },
-  { id: "h_antirep", label: "Anti-Repeat",    group: "watch", color: "#ea580c", r: 12, pillar: 3, x: 642, y: 118, role: "Min-P (0.08) + 3-gram blocking filter." },
+  { id: "h_antirep", label: "Anti-Repeat",    group: "watch", color: "#ea580c", r: 12, pillar: 3, x: 642, y: 118, role: "Min-P (0.08) + 4-gram blocking filter." },
   { id: "h_verify",  label: "Verifier Hop",   group: "watch", color: "#fb923c", r: 14, pillar: 3, x: 646, y: 244, role: "Blocks unverified hand-offs above tau_E.", labelPos: "bottom" },
   { id: "h_web",     label: "Web Grounder",   group: "coord", color: "#14b8a6", r: 15, pillar: 0, x: 126, y: 244, role: "CORS-free Google / DDG / Wikipedia OOD grounding.", labelPos: "bottom" },
-  { id: "h_bptt",    label: "Sparse BPTT",    group: "coord", color: "#10b981", r: 14, pillar: 1, x: 258, y: 266, role: "Bitset AdamW committing shard deltas to IDB.", labelPos: "bottom" },
+  { id: "h_bptt",    label: "Sparse BPTT",    group: "coord", color: "#10b981", r: 14, pillar: 1, x: 258, y: 266, role: "Uint32Array(2048) Bitset AdamW committing deltas to IDB.", labelPos: "bottom" },
   { id: "h_synth",   label: "Safe-Harbor",    group: "coord", color: "#0d9488", r: 16, pillar: 3, x: 392, y: 262, role: "Final synthesizer emitting verified winning reply.", labelPos: "bottom" }
 ];
 
@@ -3759,15 +4068,15 @@ async function tryLoadBundledApkCheckpoint() {
     return false;
   }
   try {
-    const b64 = window.ArchAngelBridge.readAssetBase64("archangel-multiverse-17b-core-8.00MiB.bin");
+    const b64 = window.ArchAngelBridge.readAssetBase64("archangel-multiverse-core-16.00MiB.bin");
     if (!b64 || b64.startsWith("__ERR__:")) return false;
     const binStr = atob(b64);
     const bytes = new Uint8Array(binStr.length);
     for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
-    if (bytes.byteLength !== TOTAL_BYTES) return false;
+    if (bytes.byteLength !== TOTAL_BYTES && bytes.byteLength !== LEGACY_V3_BYTES) return false;
     let meta = { source: "apk-bundled-asset" };
     try {
-      const m64 = window.ArchAngelBridge.readAssetBase64("archangel-multiverse-17b-meta.json");
+      const m64 = window.ArchAngelBridge.readAssetBase64("archangel-multiverse-meta.json");
       if (m64 && !m64.startsWith("__ERR__:")) {
         const parsed = JSON.parse(atob(m64));
         if (parsed && typeof parsed === "object") meta = Object.assign(meta, parsed);
@@ -3776,7 +4085,7 @@ async function tryLoadBundledApkCheckpoint() {
     await applyLoadedCoreBuffer(bytes.buffer, meta, "apk-bundled-asset");
     pushMsg(
       "bot",
-      `Loaded pre-bundled 14-slice 8.00 MiB trained brain directly from APK assets (100% offline!). 🧠 Neural Decode active over 65,536 virtual shards.`,
+      `Loaded pre-bundled 27-slice 16.00 MiB v4 trained brain directly from APK assets (100% offline!). 🧠 Neural Decode active over 131,072 virtual shards (34.36B).`,
       `Steps: ${meta.steps || "?"} • Core CE: ${typeof meta.final_loss === "number" ? meta.final_loss.toFixed(4) : "?"} • Val CE: ${typeof meta.val_loss === "number" ? meta.val_loss.toFixed(4) : "n/a"}`
     );
     return true;
@@ -3788,7 +4097,7 @@ async function tryLoadBundledApkCheckpoint() {
 try { initComposer(); } catch (_) {}
 try {
   document.getElementById("bootBadge").textContent =
-    `Float32Array(${W.length.toLocaleString()}) • 8.00 MiB ✓`;
+    `Float32Array(${W.length.toLocaleString()}) • 16.00 MiB ✓`;
   for (let i = 0; i < 256; i++) macroShardHeat[i] = 0.06 + (i % 9) * 0.025;
   detectCorsEnvironment();
   probeWebGpu();

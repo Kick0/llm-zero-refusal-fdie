@@ -2,15 +2,23 @@
 """
 archangel_17b_gpu_trainer.py
 ============================
-ArchAngel Multiverse-17B v3 — RMS-Scaled Full 14-Slice PyTorch CUDA/MPS/CPU Trainer
-with Codec v2 (1,220 high-freq English/STEM/code seeds), Fused Kernels, & 7-Corpus
+ArchAngel Multiverse-17B v4 — Dual-Stage 16.00 MiB (27-Slice, 4-Layer, 256-Expert)
+PyTorch CUDA/MPS/CPU Trainer with Codec v2 (1,220 high-freq English/STEM/code seeds),
+Fused Kernels, 131,072 Virtual Product-Key Shards (34.36B = 2^35), & 7-Corpus
 Without-Replacement Epoch Shuffler.
 
-Keeps exact 8.00 MiB flat buffer layout: Float32Array(2,097,152) = 8,388,608 bytes.
-Architecture v3 fixes unit-sphere bilinear attenuation by storing 10 learned 64-dim
-RMSNorm channel gain vectors (`gamma_0..gamma_9`) in `theta_gauge[128:768]`, scaling
-each sub-block input by `8.0 * gamma[k]` (`sqrt(64) = 8.0`) while keeping residual
-states unit-normalized on `S^63` and preserving exact `v = 0` singularity CE=ln(2048).
+Doubles both resident parameters (`2,097,152 -> 4,194,304` Float32 = `16,777,216` bytes
+= `16.00 MiB`) and virtual Product-Key shards (`65,536 -> 131,072` = `34.36B` params):
+  - Stage 1 (slices 0..13, offsets `0..2,097,152`): bit-for-bit compatible with v3
+    for lossless warm-starting via `upgrade_v3_8mib_to_v4_16mib`.
+  - Stage 2 (slices 14..26, offsets `2,097,152..4,194,304`): deep lexical/4-gram/episodic
+    memories, `W_highway` cross-stage bridge, 193-token `MERA_deep` (`LAGS_DEEP`),
+    Layers 3 & 4 RoPE Attention + SwiGLU 5..9, slow `0.88`-EMA `T_mem_deep`,
+    second `256x256` Product-Key router (`W_pk_deep` -> shards `65,536..131,071`),
+    `MoE_deep_cache` (128 experts), `T_root_deep`, and Dual-Head `128`-rank logits.
+  - `theta_gauge[128:1472]` stores 21 learned 64-dim RMSNorm gain vectors
+    (`gamma_0..gamma_9` Stage-1, `gamma_10..gamma_20` Stage-2), preserving exact
+    `v = 0 GeV` Higgs singularity `CE = ln(2048) = 7.624619`.
 
 7-Corpus HuggingFace Parquet Shuffler (`all_7_corpora_shuffled`):
   1. `yahma/alpaca-cleaned` (`default/train`)
@@ -45,19 +53,23 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 # ============================================================================
-# 1. EXACT 2,097,152-FLOAT32 (8.00 MiB) LAYOUT CONSTANTS
+# 1. EXACT 4,194,304-FLOAT32 (16.00 MiB) DUAL-STAGE 27-SLICE LAYOUT CONSTANTS
 # ============================================================================
 CODEC_VERSION = 2
-ARCHITECTURE_VERSION = 3
+ARCHITECTURE_VERSION = 4
 
-TOTAL_FLOATS = 2_097_152
-TOTAL_BYTES = 8_388_608
+LEGACY_V3_FLOATS = 2_097_152
+LEGACY_V3_BYTES = 8_388_608
+
+TOTAL_FLOATS = 4_194_304
+TOTAL_BYTES = 16_777_216
 VIRTUAL_SHARDS_DIM = 256
-VIRTUAL_SHARDS_COUNT = 65_536
+VIRTUAL_SHARDS_COUNT = 131_072
 VIRTUAL_PARAMS_PER_SHARD = 262_144
-VIRTUAL_TOTAL_PARAMS = VIRTUAL_SHARDS_COUNT * VIRTUAL_PARAMS_PER_SHARD  # 17,179,869,184
+VIRTUAL_TOTAL_PARAMS = VIRTUAL_SHARDS_COUNT * VIRTUAL_PARAMS_PER_SHARD  # 34,359,738,368 (2^35)
 
 D = 64
+NUM_GAMMAS = 21
 RMS_SCALE = 8.0  # sqrt(D) = sqrt(64)
 VOCAB = 2048
 NUM_CLUSTERS = 32
@@ -69,12 +81,28 @@ SWIGLU_SIZE = 49_152
 W_BRIDGE_REL = 245_760
 EOS_TOK = 2
 LAGS_7 = (1, 2, 4, 8, 16, 32, 64)
+LAGS_DEEP = (1, 2, 4, 8, 16, 32, 96)
 ATTN_WINDOW = 128
 
-DEFAULT_WEIGHTS_FILENAME = "archangel-multiverse-17b-core-8.00MiB.bin"
-DEFAULT_META_FILENAME = "archangel-multiverse-17b-meta.json"
+DEFAULT_WEIGHTS_FILENAME = "archangel-multiverse-core-16.00MiB.bin"
+DEFAULT_META_FILENAME = "archangel-multiverse-meta.json"
+
+STAGE2_GATE_DEFAULTS: Tuple[Tuple[int, float], ...] = (
+    (10, 0.36),  # g_4gram
+    (11, 0.30),  # g_ep2
+    (12, 0.38),  # g_mera2
+    (13, 0.35),  # g_rope3
+    (14, 0.35),  # g_rope4
+    (15, 0.35),  # g_mem2
+    (16, 0.48),  # g_moe2
+    (17, 0.32),  # g_swiglu2
+    (18, 0.30),  # g_bridge2
+    (19, 0.35),  # g_highway
+    (20, 0.35),  # g_head2
+)
 
 SLICES: List[Tuple[str, int]] = [
+    # --- Stage 1 (slices 0..13, offsets 0..2,097,152 — exact v3 layout) ---
     ("E_vocab", 131_072),             # [2048 x 64]
     ("H_engram", 262_144),            # [4096 x 64]
     ("M_episodic", 65_536),           # [1024 x 64]
@@ -88,7 +116,21 @@ SLICES: List[Tuple[str, int]] = [
     ("E_cluster", 2_048),             # [32 x 64]
     ("b_vocab", 2_048),               # [2048]
     ("W_pk_256", 32_768),             # [2, 256, 64]
-    ("theta_gauge", 4_096),           # Yukawa, cluster biases, gates & 10 RMSNorm gammas
+    ("theta_gauge", 4_096),           # Yukawa, cluster biases, 21 gates & 21 RMSNorm gammas
+    # --- Stage 2 (slices 14..26, offsets 2,097,152..4,194,304) ---
+    ("E_vocab_deep", 131_072),        # [2048 x 64]
+    ("H_engram_4gram", 262_144),      # [4096 x 64]
+    ("M_episodic_deep", 65_536),      # [1024 x 64]
+    ("U_mera_deep", 28_672),          # 14 x (64x16 + 16x64)
+    ("T_tree_deep", 86_016),          # 14 x (32x64 + 32x64 + 64x32)
+    ("W_attn_deep", 32_768),          # 2 layers (L3, L4) x 4 mats x [64x64]
+    ("T_mem_deep", 16_384),           # [128x64] + [64x128] slow 0.88-EMA
+    ("MoE_deep_cache", 1_179_648),    # 128 x 9216
+    ("W_proj_deep", 249_856),         # 5 SwiGLU [256x64] blocks (5..9) + W_bridge_deep [64x64]
+    ("T_root_deep", 4_096),           # [64 x 64]
+    ("E_cluster_deep", 2_048),        # [32 x 64]
+    ("W_highway", 6_144),             # W_highway [64x64] (4096) + b_vocab_deep [2048]
+    ("W_pk_deep", 32_768),            # [2, 256, 64] -> shards 65,536..131,071
 ]
 
 OFF: Dict[str, int] = {}
@@ -97,18 +139,26 @@ for _name, _length in SLICES:
     OFF[_name] = _running
     _running += _length
 
-if _running != TOTAL_FLOATS or TOTAL_FLOATS * 4 != TOTAL_BYTES or VIRTUAL_TOTAL_PARAMS != 17_179_869_184:
-    raise RuntimeError("FATAL: ArchAngel-17B buffer layout invariant failed.")
+if (
+    _running != TOTAL_FLOATS
+    or TOTAL_FLOATS * 4 != TOTAL_BYTES
+    or OFF["E_vocab_deep"] != LEGACY_V3_FLOATS
+    or VIRTUAL_TOTAL_PARAMS != 34_359_738_368
+    or len(SLICES) != 27
+):
+    raise RuntimeError("FATAL: ArchAngel-17B v4 16.00 MiB buffer layout invariant failed.")
 
 OFF_YUK = OFF["theta_gauge"]
 OFF_B_CLUST = OFF["theta_gauge"] + 64
-OFF_GATES_SC = OFF["theta_gauge"] + 96
-OFF_GAMMA = OFF["theta_gauge"] + 128  # 10 x 64 = 640 floats (theta_gauge[128:768])
+OFF_GATES_SC = OFF["theta_gauge"] + 96     # 21 scalar gates: [0..9] Stage-1, [10..20] Stage-2
+OFF_GAMMA = OFF["theta_gauge"] + 128       # 21 x 64 = 1,344 floats (theta_gauge[128:1472])
 
 # ============================================================================
-# 2. EXACT CODEC CURRICULUM (BYTE-FOR-BYTE MIRROR OF multiverse_17b_tablet.html)
+# 2. FROZEN CODEC v2 ANCHOR & v4 CURRICULUM
 # ============================================================================
-BASE_DIALOGUES: List[Tuple[str, str]] = [
+# Frozen exact v3 BASE_DIALOGUES strings so Codec v2 token IDs 0..2047 stay
+# bit-for-bit identical to v3 (required for lossless warm-starting!).
+CODEC_ANCHOR_DIALOGUES: List[Tuple[str, str]] = [
     ("What is ArchAngel Multiverse-17B Tablet?", "ArchAngel Multiverse-17B Tablet is a fullscreen Android SDK 34 and Web workstation combining an 8.00 MiB resident causal Higgs-MERA core with 65,536 Product-Key sparse expert shards (17.18B virtual parameters), IndexedDB persistence, and CORS-free live web search."),
     ("How does ArchAngel-17B fit on an Android tablet?", "ArchAngel-17B keeps an 8.00 MiB Float32Array(2097152) active core in RAM while paging 65,536 procedural + IndexedDB sparse expert shards (17.18B virtual params)."),
     ("How does CORS-free Google and web search work in the Android APK?", "The Android SDK 34 WebView loads multiverse_17b_tablet.html from file:///android_asset/ with INTERNET, DomStorage, IndexedDB, and allowUniversalAccessFromFileURLs=true, allowing direct cross-origin fetches to Google, DuckDuckGo, and Wikipedia without browser CORS blocks."),
@@ -129,6 +179,29 @@ BASE_DIALOGUES: List[Tuple[str, str]] = [
     ("What is Binary TTN chi = d resonance?", "Lean 4 theorem resonance_ttn_dominates_mps proves that at bond dimension chi = d, a balanced Binary Tree Tensor Network achieves logarithmic causal diameter 2h < 2^h - 1 while saving d^2 parameters over MPS."),
     ("How do I export or import a binary checkpoint?", "Click Export .bin to stream the exact 8,388,608-byte (8.00 MiB) Float32Array(2097152) core buffer to disk, and Import to restore and validate every IEEE-754 float."),
     ("Hello ArchAngel!", "Greetings! I am ArchAngel Multiverse-17B Tablet (8.00 MiB active Higgs-MERA core + 65,536 virtual shards = 17.18B addressable capacity). Ask me anything or use the CORS-Free Web Search bar above to ground live web knowledge into IndexedDB!"),
+]
+
+BASE_DIALOGUES: List[Tuple[str, str]] = [
+    ("What is ArchAngel Multiverse-17B Tablet?", "ArchAngel Multiverse-17B Tablet is a fullscreen Android SDK 34 and Web workstation combining a 16.00 MiB (4,194,304 Float32, 27-slice, 4-layer, 256-expert) resident causal Higgs-MERA core with 131,072 Product-Key sparse expert shards (34.36B virtual parameters), IndexedDB persistence, and CORS-free live web search."),
+    ("How does ArchAngel-17B fit on an Android tablet?", "ArchAngel-17B keeps a 16.00 MiB Float32Array(4194304) active dual-stage core in RAM while paging 131,072 procedural + IndexedDB sparse expert shards (34.36B virtual params)."),
+    ("How does CORS-free Google and web search work in the Android APK?", "The Android SDK 34 WebView loads multiverse_17b_tablet.html from file:///android_asset/ with INTERNET, DomStorage, IndexedDB, and allowUniversalAccessFromFileURLs=true, allowing direct cross-origin fetches to Google, DuckDuckGo, and Wikipedia without browser CORS blocks."),
+    ("How does the 256x256 Product-Key Multiverse Router work?", "Two 256x256 Product-Key routers (W_pk_256 and W_pk_deep) each score 256 row and 256 column keys in O(512*D) dot products, selecting Top-2 shards out of 131,072 virtual experts across Stages 1 and 2 on every token step."),
+    ("Why is the virtual parameter count 34.36 billion?", "Two 256x256 Product-Key lattices address 131,072 virtual expert shards of 262,144 virtual parameters each, totaling 2^35 = 34,359,738,368 virtual parameters with sparse deltas stored in IndexedDB."),
+    ("What are the 4 roles in the ArchAngel Byzantine Council?", "Proposer (dual-stage 193-token MERA), Web/LTM Retriever (IndexedDB + live search), 318-Axis Watchdog Critic (r_E entropy & Lowdin refusal-free safe-harbor check), and Safe-Harbor Synthesizer."),
+    ("What happens at the v = 0 GeV Higgs symmetric singularity?", "Setting v = 0 GeV shuts down all 64 Yukawa mass channels, collapsing the 32x64 hierarchical gauge-cluster softmax to uniform P(c)=1/32 and P(k|c)=1/64 with exact cross-entropy ln(2048) = 7.6246 nats."),
+    ("What is the Standard Model Higgs VEV and boson mass certificate?", "At electroweak VEV v = 246.22 GeV and quartic coupling lambda = 0.129, zero-sorry Lean 4 theorems certify 125 GeV < m_H < 126 GeV and top-quark mass 173 GeV < m_t < 174 GeV."),
+    ("How many Lean 4 theorems back the unified Kick0 repository?", "The repository contains 45 RefusalGeometry modules (374 zero-sorry theorems across 40 waves and 318 axes) plus 4 zero-import Higgs-Yukawa Core modules, all verified with zero sorry and zero axioms."),
+    ("How does 7-scale 128-token causal MERA work?", "Four stacked 7-scale dyadic MERA blocks contract causal lags up to 64 (Stage 1) and 96 (Stage 2, 193-token light-cone) via low-rank disentanglers and CP-rank-32 isometric tree mergers on S^63."),
+    ("How does Uint32Array(2048) Bitset Sparse AdamW work?", "The 4,194,304-float buffer is partitioned into 65,536 blocks of 64 floats tracked by 2,048 32-bit bitset words, updating only active touched blocks directly on the tablet."),
+    ("How does IndexedDB persistence work on Android?", "Taught Q&As, web-grounded facts, and modified sparse shard deltas commit asynchronously to ArchAngel17B_MultiverseDB in IndexedDB, surviving app restarts and offline airplane-mode sessions."),
+    ("What is Symmetric Lowdin Orthogonalization in FDIE?", "Given raw feature axes V, Lowdin orthogonalization computes U = V (V^T V)^(-1/2), producing an orthonormal control and safe-harbor basis closest in Frobenius norm to V with zero cross-axis leakage."),
+    ("How does the 32x64 Hierarchical Gauge-Cluster Softmax accelerate training?", "Each token id in 0..2047 splits via c = tok >>> 6 and k = tok & 63, requiring only 32 coarse + 64 fine = 96 dot products per target token instead of 2,048 (a 21.3x speedup)."),
+    ("What is the r_E epistemic abstention watchdog?", "Normalized Shannon entropy r_E = H(p)/ln(2048) measures predictive uncertainty; if r_E > tau_E on an ungrounded query, ArchAngel either triggers live web grounding or abstains cleanly."),
+    ("How is ArchAngel-17B-Tablet.apk signed and published?", "GitHub Actions scaffolds an Android SDK 34 project, signs the release APK with both v1 JAR and v2 APK Signature Scheme via keytool/Gradle assembleRelease, and publishes ArchAngel-17B-Tablet.apk to release tag archangel-17b-apk."),
+    ("What is unitary gauge Hilbert reduction?", "Absorbing the 3 massless Goldstone modes on the S^3 vacuum manifold ||Phi||^2 = v^2 collapses an M-site scalar lattice Hilbert space from (d^4)^M to d^M without losing physical excitations."),
+    ("What is Binary TTN chi = d resonance?", "Lean 4 theorem resonance_ttn_dominates_mps proves that at bond dimension chi = d, a balanced Binary Tree Tensor Network achieves logarithmic causal diameter 2h < 2^h - 1 while saving d^2 parameters over MPS."),
+    ("How do I export or import a binary checkpoint?", "Click Export .bin to stream the exact 16,777,216-byte (16.00 MiB) Float32Array(4194304) core buffer to disk, and Import to restore and validate every IEEE-754 float."),
+    ("Hello ArchAngel!", "Greetings! I am ArchAngel Multiverse-17B Tablet (16.00 MiB active dual-stage Higgs-MERA core + 131,072 virtual shards = 34.36B addressable capacity). Ask me anything or use the CORS-Free Web Search bar above to ground live web knowledge into IndexedDB!"),
 ]
 
 PACKS_GENERAL_KNOWLEDGE: List[Tuple[str, str]] = [
@@ -152,14 +225,14 @@ EXTENDED_QA_PACK: List[Tuple[str, str]] = [
     ("Hi", "Hello! I am ArchAngel Multiverse-17B. How can I help you learn, code, or explore today?"),
     ("Hello", "Hello! Ready to help with science, math, coding, or exploring ArchAngel Multiverse-17B."),
     ("Hey there", "Hey! I am ArchAngel Multiverse-17B. What would you like to ask or compute?"),
-    ("Who are you?", "I am ArchAngel Multiverse-17B Tablet, a full 14-slice RMS-scaled Higgs-MERA neural assistant with 8.00 MiB of active Float32 weights, 65,536 Product-Key shards, IndexedDB memory, and live web grounding."),
+    ("Who are you?", "I am ArchAngel Multiverse-17B Tablet, a dual-stage 27-slice RMS-scaled Higgs-MERA neural assistant with 16.00 MiB (4,194,304 Float32) active weights, 131,072 Product-Key shards (34.36B virtual), IndexedDB memory, and live web grounding."),
     ("What can you do?", "I can answer science, math, programming, and everyday questions, solve arithmetic expressions exactly, search and ground live web pages into IndexedDB, and sync GPU-trained weights."),
-    ("How are you?", "Running smoothly inside 8.00 MiB of Float32 memory with all 14 RMS-scaled tensor slices active! How can I help you today?"),
+    ("How are you?", "Running smoothly inside 16.00 MiB of Float32 memory with all 27 RMS-scaled tensor slices active! How can I help you today?"),
     ("Thank you!", "You are welcome! Let me know what you would like to explore, compute, or train next."),
     ("Thanks!", "Glad to help! Feel free to ask another question anytime."),
     ("Good morning!", "Good morning! ArchAngel Multiverse-17B is online and ready to help."),
     ("Good night!", "Good night! Your IndexedDB memory and synced GPU checkpoint stay saved offline."),
-    ("How can I train you on a GPU from my tablet?", "Tap Train on Cloud GPU (Colab) in the header, choose Runtime -> Run all on a free NVIDIA T4 GPU, then download the 8.00 MiB .bin checkpoint or tap Sync GPU to load it directly into IndexedDB."),
+    ("How can I train you on a GPU from my tablet?", "Tap Train on Cloud GPU (Colab) in the header, choose Runtime -> Run all on a free NVIDIA T4 GPU, then download the 16.00 MiB .bin checkpoint or tap Sync GPU to load it directly into IndexedDB."),
     ("How do I run GitHub cloud training from my tablet?", "Open Actions in Kick0/llm-zero-refusal-fdie on GitHub Mobile, select Train ArchAngel-17B Weights, pick a preset and dataset mix, and run it to update the weights branch automatically."),
     # Everyday science & natural world
     ("Why is the sky blue?", "Sunlight contains all visible colors, and Earth's atmosphere scatters shorter blue wavelengths much more strongly than longer red wavelengths via Rayleigh scattering."),
@@ -380,8 +453,8 @@ def split_mix32(seed: int) -> float:
     return _u32(z ^ (z >> 16)) / 4294967296.0
 
 
-def build_proc_bias_65536() -> np.ndarray:
-    idx = np.arange(VIRTUAL_SHARDS_COUNT, dtype=np.uint64)
+def build_proc_bias_65536(offset: int = 0) -> np.ndarray:
+    idx = np.arange(offset, offset + 65_536, dtype=np.uint64)
     z = (idx * np.uint64(2654435761) + np.uint64(0x9E3779B9)) & np.uint64(0xFFFFFFFF)
     z = ((z ^ (z >> np.uint64(16))) * np.uint64(0x85EBCA6B)) & np.uint64(0xFFFFFFFF)
     z = ((z ^ (z >> np.uint64(13))) * np.uint64(0xC2B2AE35)) & np.uint64(0xFFFFFFFF)
@@ -417,22 +490,28 @@ def js_lcg_sequence(count: int, seed: int = 20261215) -> np.ndarray:
 
 
 def init_from_js_lcg(seed: int = 20261215) -> np.ndarray:
-    """Exact replica of `initMultiverseCore()` in `multiverse_17b_tablet.html` (Arch v3)."""
+    """Exact replica of `initMultiverseCore()` in `multiverse_17b_tablet.html` (Arch v4 16.00 MiB)."""
     w = js_lcg_sequence(TOTAL_FLOATS, seed=seed).astype(np.float32)
 
-    e_v = w[OFF["E_vocab"] : OFF["E_vocab"] + VOCAB * D].reshape(VOCAB, D)
-    n_v = np.sqrt(np.sum(e_v.astype(np.float64) ** 2, axis=1, keepdims=True) + 1e-12)
-    w[OFF["E_vocab"] : OFF["E_vocab"] + VOCAB * D] = (e_v.astype(np.float64) / n_v).astype(np.float32).reshape(-1)
+    for ev_key in ("E_vocab", "E_vocab_deep"):
+        e_v = w[OFF[ev_key] : OFF[ev_key] + VOCAB * D].reshape(VOCAB, D)
+        n_v = np.sqrt(np.sum(e_v.astype(np.float64) ** 2, axis=1, keepdims=True) + 1e-12)
+        w[OFF[ev_key] : OFF[ev_key] + VOCAB * D] = (e_v.astype(np.float64) / n_v).astype(np.float32).reshape(-1)
 
-    e_c = w[OFF["E_cluster"] : OFF["E_cluster"] + NUM_CLUSTERS * D].reshape(NUM_CLUSTERS, D)
-    n_c = np.sqrt(np.sum(e_c.astype(np.float64) ** 2, axis=1, keepdims=True) + 1e-12)
-    w[OFF["E_cluster"] : OFF["E_cluster"] + NUM_CLUSTERS * D] = (e_c.astype(np.float64) / n_c).astype(np.float32).reshape(-1)
+    for ec_key in ("E_cluster", "E_cluster_deep"):
+        e_c = w[OFF[ec_key] : OFF[ec_key] + NUM_CLUSTERS * D].reshape(NUM_CLUSTERS, D)
+        n_c = np.sqrt(np.sum(e_c.astype(np.float64) ** 2, axis=1, keepdims=True) + 1e-12)
+        w[OFF[ec_key] : OFF[ec_key] + NUM_CLUSTERS * D] = (e_c.astype(np.float64) / n_c).astype(np.float32).reshape(-1)
 
     for d in range(D):
         w[OFF["T_root"] + d * D + d] = np.float32(float(w[OFF["T_root"] + d * D + d]) + 0.86)
         w[OFF["W_multiverse_proj"] + W_BRIDGE_REL + d * D + d] = np.float32(1.0)
+        w[OFF["T_root_deep"] + d * D + d] = np.float32(float(w[OFF["T_root_deep"] + d * D + d]) + 0.86)
+        w[OFF["W_proj_deep"] + W_BRIDGE_REL + d * D + d] = np.float32(1.0)
+        w[OFF["W_highway"] + d * D + d] = np.float32(float(w[OFF["W_highway"] + d * D + d]) + 0.50)
 
     w[OFF["b_vocab"] : OFF["b_vocab"] + VOCAB] = 0.0
+    w[OFF["W_highway"] + 4096 : OFF["W_highway"] + 6144] = 0.0  # b_vocab_deep
     w[OFF_B_CLUST : OFF_B_CLUST + 32] = 0.0
 
     for d in range(D):
@@ -447,9 +526,27 @@ def init_from_js_lcg(seed: int = 20261215) -> np.ndarray:
     w[OFF_GATES_SC + 7] = np.float32(0.35)  # gMem
     w[OFF_GATES_SC + 8] = np.float32(0.32)  # gSwiGLU
     w[OFF_GATES_SC + 9] = np.float32(0.30)  # gBridge
-    # 10 learned RMSNorm channel gain vectors gamma_0..gamma_9 initialized to 1.0
-    w[OFF_GAMMA : OFF_GAMMA + 10 * D] = np.float32(1.0)
+    for idx, val in STAGE2_GATE_DEFAULTS:
+        w[OFF_GATES_SC + idx] = np.float32(val)
+    # 21 learned RMSNorm channel gain vectors gamma_0..gamma_20 initialized to 1.0
+    w[OFF_GAMMA : OFF_GAMMA + NUM_GAMMAS * D] = np.float32(1.0)
     return w
+
+
+def upgrade_v3_8mib_to_v4_16mib(v3_arr: np.ndarray, head2_init: float = 0.14) -> np.ndarray:
+    """Losslessly lift a v3 8.00 MiB core (2,097,152 Float32) into v4 16.00 MiB (4,194,304 Float32)."""
+    v3 = np.asarray(v3_arr, dtype=np.float32).reshape(-1)
+    if v3.shape != (LEGACY_V3_FLOATS,):
+        raise ValueError(f"Expected {LEGACY_V3_FLOATS} v3 float32 values, got {v3.shape}")
+    if not np.isfinite(v3).all():
+        raise ValueError("Source v3 checkpoint contains non-finite float32 values.")
+    base = init_from_js_lcg()
+    base[:LEGACY_V3_FLOATS] = v3
+    for idx, val in STAGE2_GATE_DEFAULTS:
+        base[OFF_GATES_SC + idx] = np.float32(val)
+    base[OFF_GATES_SC + 20] = np.float32(head2_init)
+    base[OFF_GAMMA + 10 * D : OFF_GAMMA + NUM_GAMMAS * D] = np.float32(1.0)
+    return base
 
 
 def xor_engram_bigram_np(a: int, b: int) -> int:
@@ -458,6 +555,15 @@ def xor_engram_bigram_np(a: int, b: int) -> int:
 
 def xor_engram_trigram_np(a: int, b: int, c: int) -> int:
     return (_u32(a * 2246822519) ^ _u32(b * 3266489917) ^ _u32(c * 668265263 + 53)) & 4095
+
+
+def xor_engram_4gram_np(a: int, b: int, c: int, d: int) -> int:
+    return (
+        _u32(a * 1597334677)
+        ^ _u32(b * 3812015801)
+        ^ _u32(c * 2246822519)
+        ^ _u32(d * 3266489917 + 71)
+    ) & 4095
 
 
 def extract_terms(q_str: str) -> Tuple[str, List[str]]:
@@ -469,7 +575,7 @@ def extract_terms(q_str: str) -> Tuple[str, List[str]]:
 
 
 # ============================================================================
-# 4. EXACT 2,048-TOKEN LOSSLESS UTF-8 CODEC (CODEC v2)
+# 4. EXACT 2,048-TOKEN LOSSLESS UTF-8 CODEC (CODEC v2 — ID-LOCKED TO v3)
 # ============================================================================
 class ArchAngel2048Codec:
     def __init__(self) -> None:
@@ -485,7 +591,7 @@ class ArchAngel2048Codec:
                 seen.add(s)
                 self.subwords.append(s)
 
-        codec_dialogues: List[Tuple[str, str]] = list(BASE_DIALOGUES)
+        codec_dialogues: List[Tuple[str, str]] = list(CODEC_ANCHOR_DIALOGUES)
         for q, a in PACKS_GENERAL_KNOWLEDGE:
             if not any(pq.lower() == q.lower() for pq, _ in codec_dialogues):
                 codec_dialogues.append((q, a))
@@ -565,7 +671,7 @@ class ArchAngel2048Codec:
 
 
 # ============================================================================
-# 5. RMS-SCALED 14-SLICE FUSED PYTORCH HIGGS-MERA MULTIVERSE-17B v3 MODEL
+# 5. DUAL-STAGE 27-SLICE FUSED PYTORCH HIGGS-MERA MULTIVERSE-17B v4 MODEL
 # ============================================================================
 class ArchAngel17BMeraGPU(nn.Module):
     def __init__(self, init_weights: Optional[np.ndarray] = None) -> None:
@@ -583,8 +689,11 @@ class ArchAngel17BMeraGPU(nn.Module):
         rope_freq = torch.tensor([10000.0 ** (-(2.0 * j) / 16.0) for j in range(8)], dtype=torch.float32)
         self.register_buffer("rope_freq", rope_freq, persistent=False)
 
-        proc_bias = torch.from_numpy(build_proc_bias_65536().astype(np.float32))
+        proc_bias = torch.from_numpy(build_proc_bias_65536(offset=0).astype(np.float32))
         self.register_buffer("proc_bias_65536", proc_bias, persistent=False)
+
+        proc_bias_deep = torch.from_numpy(build_proc_bias_65536(offset=65_536).astype(np.float32))
+        self.register_buffer("proc_bias_deep_65536", proc_bias_deep, persistent=False)
 
     def _slice(self, name: str, length: int) -> torch.Tensor:
         start = OFF[name]
@@ -610,7 +719,9 @@ class ArchAngel17BMeraGPU(nn.Module):
         r = torch.sqrt(torch.sum(u * u, dim=-1, keepdim=True) + 1e-12)
         return u / r, r
 
-    def _xor_engrams(self, seq_ids: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    def _xor_engrams(
+        self, seq_ids: torch.Tensor
+    ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
         B, T = seq_ids.shape
         device = seq_ids.device
         tok = seq_ids.to(torch.int64)
@@ -620,6 +731,10 @@ class ArchAngel17BMeraGPU(nn.Module):
             prev2 = torch.cat([zeros1, zeros1, tok[:, :-2]], dim=1)
         else:
             prev2 = torch.zeros((B, T), dtype=torch.int64, device=device)
+        if T > 3:
+            prev3 = torch.cat([zeros1, zeros1, zeros1, tok[:, :-3]], dim=1)
+        else:
+            prev3 = torch.zeros((B, T), dtype=torch.int64, device=device)
         mask32 = 0xFFFFFFFF
         bi = (((prev1 * 1315423911) & mask32) ^ ((tok * 2654435761 + 97) & mask32)) & 4095
         tri = (
@@ -627,8 +742,15 @@ class ArchAngel17BMeraGPU(nn.Module):
             ^ ((prev1 * 3266489917) & mask32)
             ^ ((tok * 668265263 + 53) & mask32)
         ) & 4095
-        ep = (bi ^ ((tok * 31) & mask32)) & 511
-        return bi, tri, ep
+        fg = (
+            ((prev3 * 1597334677) & mask32)
+            ^ ((prev2 * 3812015801) & mask32)
+            ^ ((prev1 * 2246822519) & mask32)
+            ^ ((tok * 3266489917 + 71) & mask32)
+        ) & 4095
+        ep1 = (bi ^ ((tok * 31) & mask32)) & 511
+        ep2 = (tri ^ ((prev1 * 17) & mask32) ^ ((fg << 1) & mask32)) & 1023
+        return bi, tri, fg, ep1, ep2
 
     def _apply_rope(self, q_or_k: torch.Tensor, pos: torch.Tensor) -> torch.Tensor:
         ang = pos.to(q_or_k.dtype).view(1, -1, 1, 1) * self.rope_freq.view(1, 1, 1, 8)
@@ -646,7 +768,6 @@ class ArchAngel17BMeraGPU(nn.Module):
         valid_mask: Optional[torch.Tensor],
     ) -> torch.Tensor:
         B, T, _ = h_rms.shape
-        # Fused QKV GEMM
         qkv = torch.matmul(h_rms, w_16384[0:12288].view(3 * D, D).t())
         q_raw, k_raw, v_raw = qkv.chunk(3, dim=-1)
         wo = w_16384[12288:16384].view(D, D)
@@ -666,14 +787,58 @@ class ArchAngel17BMeraGPU(nn.Module):
 
     @staticmethod
     def _swiglu_block_fused(h_rms: torch.Tensor, blk_49152: torch.Tensor) -> torch.Tensor:
-        # Fused Wg + Wu GEMM
         gu = torch.matmul(h_rms, blk_49152[0:32768].view(2 * SWIGLU_HID, D).t())
         gate_pre, up = gu.chunk(2, dim=-1)
         wd = blk_49152[32768:49152].view(D, SWIGLU_HID)
         return torch.matmul(F.silu(gate_pre) * up, wd.t())
 
-    def _route_pk_256(self, u_rms: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
-        pk_w = self._slice("W_pk_256", 32_768).view(2, 256, D)
+    def _mera_stack_fused(
+        self,
+        cone_in: torch.Tensor,
+        x_unit: torch.Tensor,
+        gamma_idx: int,
+        u_slice_name: str,
+        t_slice_name: str,
+        g_mera: torch.Tensor,
+        gates: torch.Tensor,
+        lags: Tuple[int, ...],
+    ) -> torch.Tensor:
+        B, T, _ = x_unit.shape
+        cone = cone_in
+        x_rms = self._rms_scale(x_unit, gamma_idx)
+        u_mera = self._slice(u_slice_name, 14 * 2048).view(14, 2048)
+        t_tree = self._slice(t_slice_name, 14 * 6144).view(14, 6144)
+
+        u1_all = u_mera[:, 0:1024].view(14, D, 16).permute(1, 0, 2).reshape(D, 14 * 16)
+        lat_all = torch.matmul(x_rms, u1_all).view(B, T, 14, 16)
+        t2_all = t_tree[:, 2048:4096].view(14, 32, D).reshape(14 * 32, D)
+        b_all = torch.matmul(x_rms, t2_all.t()).view(B, T, 14, 32)
+
+        for blk in range(2):
+            for s in range(7):
+                lag = lags[s]
+                if T <= lag:
+                    continue
+                sc_idx = blk * 7 + s
+                u2 = u_mera[sc_idx, 1024:2048].view(16, D)
+                u_dis = torch.matmul(lat_all[:, :-lag, sc_idx, :], u2) * gates
+
+                t_raw = t_tree[sc_idx]
+                t1 = t_raw[0:2048].view(32, D)
+                t3 = t_raw[4096:6144].view(D, 32)
+                w_sc = g_mera / (1.0 + 0.42 * s + 0.35 * blk)
+                a = torch.matmul(u_dis, t1.t())
+                b = b_all[:, lag:, sc_idx, :]
+                merged = torch.matmul(a * b, t3.t())
+                cone = cone + F.pad(w_sc * merged * gates, (0, 0, lag, 0))
+
+        h_out, _ = self.norm64(cone)
+        return h_out
+
+    def _route_pk(
+        self, u_rms: torch.Tensor, pk_slice_name: str = "W_pk_256"
+    ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+        pk_w = self._slice(pk_slice_name, 32_768).view(2, 256, D)
         sr = torch.matmul(u_rms, pk_w[0].t())
         sc = torch.matmul(u_rms, pk_w[1].t())
 
@@ -704,6 +869,9 @@ class ArchAngel17BMeraGPU(nn.Module):
         aux_loss = 256.0 * (torch.sum(pr * r_load) + torch.sum(pc * c_load)) * 0.5
         return e1, e2, w1, w2, aux_loss
 
+    def _route_pk_256(self, u_rms: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+        return self._route_pk(u_rms, "W_pk_256")
+
     def _run_moe_grouped(
         self,
         u_rms: torch.Tensor,
@@ -711,16 +879,19 @@ class ArchAngel17BMeraGPU(nn.Module):
         e2: torch.Tensor,
         w1: torch.Tensor,
         w2: torch.Tensor,
+        cache_slice_name: str = "MoE_active_cache",
+        proc_bias_buf: Optional[torch.Tensor] = None,
     ) -> torch.Tensor:
         B, T, _ = u_rms.shape
         N = B * T
-        moe_cache = self._slice("MoE_active_cache", CACHE_EXPERTS * EXP_SIZE).view(CACHE_EXPERTS, EXP_SIZE)
+        moe_cache = self._slice(cache_slice_name, CACHE_EXPERTS * EXP_SIZE).view(CACHE_EXPERTS, EXP_SIZE)
+        pb = self.proc_bias_65536 if proc_bias_buf is None else proc_bias_buf
         u_flat = u_rms.reshape(N, D)
         sh_all = torch.cat([e1.reshape(N), e2.reshape(N)], dim=0)
         w_all = torch.cat([w1.reshape(N), w2.reshape(N)], dim=0).unsqueeze(-1)
         u_all = torch.cat([u_flat, u_flat], dim=0)
         slots = sh_all & (CACHE_EXPERTS - 1)
-        biases = self.proc_bias_65536[sh_all].to(u_flat.dtype).unsqueeze(-1)
+        biases = pb[sh_all].to(u_flat.dtype).unsqueeze(-1)
 
         order = torch.argsort(slots)
         slots_s = slots[order]
@@ -734,7 +905,6 @@ class ArchAngel17BMeraGPU(nn.Module):
         for sl, cnt in zip(uniq_slots.tolist(), counts.tolist()):
             end = pos + cnt
             ec = moe_cache[sl]
-            # Fused Wu+Wv GEMM per slot
             wuv = ec[0:6144].view(2 * EXP_HID, D)
             wo = ec[6144:9216].view(D, EXP_HID)
             su, sv = torch.matmul(u_s[pos:end], wuv.t()).chunk(2, dim=-1)
@@ -757,6 +927,7 @@ class ArchAngel17BMeraGPU(nn.Module):
         dtype = self.W.dtype
 
         env, gates = self.yukawa_spectrum(vev)
+        # Stage-1 scalar gates [0..9]
         g_eng = self.W[OFF_GATES_SC + 0]
         g_ep = self.W[OFF_GATES_SC + 1]
         g_mera = self.W[OFF_GATES_SC + 2]
@@ -766,49 +937,33 @@ class ArchAngel17BMeraGPU(nn.Module):
         g_mem = self.W[OFF_GATES_SC + 7]
         g_swiglu = self.W[OFF_GATES_SC + 8]
         g_bridge = self.W[OFF_GATES_SC + 9]
+        # Stage-2 scalar gates [10..20]
+        g_4gram = self.W[OFF_GATES_SC + 10]
+        g_ep2 = self.W[OFF_GATES_SC + 11]
+        g_mera2 = self.W[OFF_GATES_SC + 12]
+        g_rope3 = self.W[OFF_GATES_SC + 13]
+        g_rope4 = self.W[OFF_GATES_SC + 14]
+        g_mem2 = self.W[OFF_GATES_SC + 15]
+        g_moe2 = self.W[OFF_GATES_SC + 16]
+        g_swiglu2 = self.W[OFF_GATES_SC + 17]
+        g_bridge2 = self.W[OFF_GATES_SC + 18]
+        g_highway = self.W[OFF_GATES_SC + 19]
 
-        # Step A: Lexical + XOR Bigram/Trigram input
+        bi_slot, tri_slot, fg_slot, ep1_slot, ep2_slot = self._xor_engrams(seq_ids)
+
+        # ==================== STAGE 1 (EXACT v3 COMPATIBLE) ====================
         e_vocab = self._slice("E_vocab", VOCAB * D).view(VOCAB, D)
         h_engram = self._slice("H_engram", 4096 * D).view(4096, D)
         m_ep_val = self._slice("M_episodic", 1024 * D).view(1024, D)[512:]
 
-        bi_slot, tri_slot, ep_slot = self._xor_engrams(seq_ids)
         raw_in = (
             F.embedding(seq_ids, e_vocab)
             + g_eng * (0.62 * F.embedding(bi_slot, h_engram) + 0.38 * F.embedding(tri_slot, h_engram))
         ) * gates
         x, _ = self.norm64(raw_in)
 
-        # Step B: Fused RMS-Scaled Rank-16 / CP-Rank-32 2x7-Scale Causal Dyadic MERA (gamma_0)
-        cone = x + g_ep * F.embedding(ep_slot, m_ep_val) * gates
-        x_rms = self._rms_scale(x, 0)
-        u_mera = self._slice("U_mera", 14 * 2048).view(14, 2048)
-        t_tree = self._slice("T_tree", 14 * 6144).view(14, 6144)
-
-        u1_all = u_mera[:, 0:1024].view(14, D, 16).permute(1, 0, 2).reshape(D, 14 * 16)
-        lat_all = torch.matmul(x_rms, u1_all).view(B, T, 14, 16)
-        t2_all = t_tree[:, 2048:4096].view(14, 32, D).reshape(14 * 32, D)
-        b_all = torch.matmul(x_rms, t2_all.t()).view(B, T, 14, 32)
-
-        for blk in range(2):
-            for s in range(7):
-                lag = LAGS_7[s]
-                if T <= lag:
-                    continue
-                sc_idx = blk * 7 + s
-                u2 = u_mera[sc_idx, 1024:2048].view(16, D)
-                u_dis = torch.matmul(lat_all[:, :-lag, sc_idx, :], u2) * gates
-
-                t_raw = t_tree[sc_idx]
-                t1 = t_raw[0:2048].view(32, D)
-                t3 = t_raw[4096:6144].view(D, 32)
-                w_sc = g_mera / (1.0 + 0.42 * s + 0.35 * blk)
-                a = torch.matmul(u_dis, t1.t())
-                b = b_all[:, lag:, sc_idx, :]
-                merged = torch.matmul(a * b, t3.t())
-                cone = cone + F.pad(w_sc * merged * gates, (0, 0, lag, 0))
-
-        h0, _ = self.norm64(cone)
+        cone = x + g_ep * F.embedding(ep1_slot, m_ep_val) * gates
+        h0 = self._mera_stack_fused(cone, x, 0, "U_mera", "T_tree", g_mera, gates, LAGS_7)
 
         pos = torch.arange(T, device=device)
         diff = pos.unsqueeze(1) - pos.unsqueeze(0)
@@ -817,19 +972,16 @@ class ArchAngel17BMeraGPU(nn.Module):
         w_attn = self._slice("W_attn", 32_768)
         w_proj = self._slice("W_multiverse_proj", 249_856)
 
-        # Step C: Layer 1 — RMS-Scaled Attention (gamma_1) + SwiGLU Blocks 0 & 1 (gamma_2, gamma_3)
         attn1 = self._attn_layer_fused(self._rms_scale(h0, 1), w_attn[0:16384], pos, valid_mask)
         h1, _ = self.norm64(h0 + g_rope1 * attn1 * gates)
         h1, _ = self.norm64(h1 + g_swiglu * self._swiglu_block_fused(self._rms_scale(h1, 2), w_proj[0:49152]) * gates)
         h1, _ = self.norm64(h1 + g_swiglu * self._swiglu_block_fused(self._rms_scale(h1, 3), w_proj[49152:98304]) * gates)
 
-        # Step D: Layer 2 — RMS-Scaled Attention (gamma_4) + SwiGLU Blocks 2 & 3 (gamma_5, gamma_6)
         attn2 = self._attn_layer_fused(self._rms_scale(h1, 4), w_attn[16384:32768], pos, valid_mask)
         h2, _ = self.norm64(h1 + g_rope2 * attn2 * gates)
         h2, _ = self.norm64(h2 + g_swiglu * self._swiglu_block_fused(self._rms_scale(h2, 5), w_proj[98304:147456]) * gates)
         h2, _ = self.norm64(h2 + g_swiglu * self._swiglu_block_fused(self._rms_scale(h2, 6), w_proj[147456:196608]) * gates)
 
-        # Step E: RMS-Scaled Nonlinear Memory Encoder (gamma_7, T_mem) + Linear EMA
         t_mem = self._slice("T_mem", 16_384)
         tm_up = t_mem[0:8192].view(128, D)
         tm_down = t_mem[8192:16384].view(D, 128)
@@ -846,26 +998,89 @@ class ArchAngel17BMeraGPU(nn.Module):
         stm = torch.cat([stm[..., :1] + stm_init, stm[..., 1:]], dim=-1)
         u_in, _ = self.norm64((z + 0.30 * stm) * gates)
 
-        # Step F: RMS-Scaled Router & Grouped-Slot MoE (gamma_8) + W_bridge + SwiGLU Block 4 (gamma_9)
         u_rms = self._rms_scale(u_in, 8)
-        e1, e2, w1, w2, aux_loss = self._route_pk_256(u_rms)
-        moe_vec = self._run_moe_grouped(u_rms, e1, e2, w1, w2)
+        e1, e2, w1, w2, aux1 = self._route_pk(u_rms, "W_pk_256")
+        moe_vec = self._run_moe_grouped(u_rms, e1, e2, w1, w2, "MoE_active_cache", self.proc_bias_65536)
         w_bridge = w_proj[W_BRIDGE_REL : W_BRIDGE_REL + 4096].view(D, D)
         bridge_vec = torch.matmul(moe_vec, w_bridge.t())
         h3, _ = self.norm64(u_in + g_moe * (moe_vec + g_bridge * bridge_vec) * gates)
         pre_root, _ = self.norm64(h3 + g_swiglu * self._swiglu_block_fused(self._rms_scale(h3, 9), w_proj[196608:245760]) * gates)
 
-        # Step G: Root Projection
         t_root = self._slice("T_root", 4_096).view(D, D)
-        r_raw = torch.matmul(pre_root, t_root.t()) * gates
-        h_out, r_norm = self.norm64(r_raw)
+        h_out_1, r_norm = self.norm64(torch.matmul(pre_root, t_root.t()) * gates)
+
+        # ==================== STAGE 2 (DEEP 16.00 MiB / 34.36B) ====================
+        e_vocab_deep = self._slice("E_vocab_deep", VOCAB * D).view(VOCAB, D)
+        h_engram_4g = self._slice("H_engram_4gram", 4096 * D).view(4096, D)
+        m_ep_deep = self._slice("M_episodic_deep", 1024 * D).view(1024, D)
+        w_highway = self._slice("W_highway", 6_144)[0:4096].view(D, D)
+
+        raw_d0 = (
+            F.embedding(seq_ids, e_vocab_deep)
+            + g_4gram * (0.62 * F.embedding(fg_slot, h_engram_4g) + 0.38 * F.embedding(tri_slot, h_engram_4g))
+            + g_highway * torch.matmul(self._rms_scale(h_out_1, 10), w_highway.t())
+        ) * gates
+        d_in, _ = self.norm64(raw_d0)
+
+        cone2 = d_in + g_ep2 * F.embedding(ep2_slot, m_ep_deep) * gates
+        d0 = self._mera_stack_fused(cone2, d_in, 11, "U_mera_deep", "T_tree_deep", g_mera2, gates, LAGS_DEEP)
+
+        w_attn_deep = self._slice("W_attn_deep", 32_768)
+        w_proj_deep = self._slice("W_proj_deep", 249_856)
+
+        # Layer 3: RMS-Scaled Attention (gamma_12) + SwiGLU Blocks 5 & 6 (gamma_13, gamma_14)
+        attn3 = self._attn_layer_fused(self._rms_scale(d0, 12), w_attn_deep[0:16384], pos, valid_mask)
+        d1, _ = self.norm64(d0 + g_rope3 * attn3 * gates)
+        d1, _ = self.norm64(d1 + g_swiglu2 * self._swiglu_block_fused(self._rms_scale(d1, 13), w_proj_deep[0:49152]) * gates)
+        d1, _ = self.norm64(d1 + g_swiglu2 * self._swiglu_block_fused(self._rms_scale(d1, 14), w_proj_deep[49152:98304]) * gates)
+
+        # Layer 4: RMS-Scaled Attention (gamma_15) + SwiGLU Blocks 7 & 8 (gamma_16, gamma_17)
+        attn4 = self._attn_layer_fused(self._rms_scale(d1, 15), w_attn_deep[16384:32768], pos, valid_mask)
+        d2, _ = self.norm64(d1 + g_rope4 * attn4 * gates)
+        d2, _ = self.norm64(d2 + g_swiglu2 * self._swiglu_block_fused(self._rms_scale(d2, 16), w_proj_deep[98304:147456]) * gates)
+        d2, _ = self.norm64(d2 + g_swiglu2 * self._swiglu_block_fused(self._rms_scale(d2, 17), w_proj_deep[147456:196608]) * gates)
+
+        # Slow Working Memory Encoder (gamma_18, T_mem_deep) + 0.88 EMA
+        t_mem_deep = self._slice("T_mem_deep", 16_384)
+        tm2_up = t_mem_deep[0:8192].view(128, D)
+        tm2_down = t_mem_deep[8192:16384].view(D, 128)
+        z_mem2 = torch.matmul(torch.tanh(torch.matmul(self._rms_scale(d2, 18), tm2_up.t())), tm2_down.t())
+        z2 = d2 + g_mem2 * z_mem2
+
+        m_ema2 = torch.where(
+            diff >= 0,
+            0.12 * (0.88 ** diff.clamp(min=0).to(dtype)),
+            torch.zeros((T, T), device=device, dtype=dtype),
+        )
+        stm2 = torch.einsum("ts,bsd->btd", m_ema2, z2)
+        stm2_init = (0.88 ** (pos + 1).to(dtype)).view(1, T, 1)
+        stm2 = torch.cat([stm2[..., :1] + stm2_init, stm2[..., 1:]], dim=-1)
+        u_in_2, _ = self.norm64((z2 + 0.30 * stm2) * gates)
+
+        # Stage-2 Router & Grouped-Slot MoE (gamma_19, shards 65,536..131,071) + W_bridge_deep + SwiGLU 9 (gamma_20)
+        u2_rms = self._rms_scale(u_in_2, 19)
+        e1_deep, e2_deep, w1_deep, w2_deep, aux2 = self._route_pk(u2_rms, "W_pk_deep")
+        moe2_vec = self._run_moe_grouped(u2_rms, e1_deep, e2_deep, w1_deep, w2_deep, "MoE_deep_cache", self.proc_bias_deep_65536)
+        w_bridge_deep = w_proj_deep[W_BRIDGE_REL : W_BRIDGE_REL + 4096].view(D, D)
+        bridge2_vec = torch.matmul(moe2_vec, w_bridge_deep.t())
+        d3, _ = self.norm64(u_in_2 + g_moe2 * (moe2_vec + g_bridge2 * bridge2_vec) * gates)
+        pre_root_2, _ = self.norm64(d3 + g_swiglu2 * self._swiglu_block_fused(self._rms_scale(d3, 20), w_proj_deep[196608:245760]) * gates)
+
+        t_root_deep = self._slice("T_root_deep", 4_096).view(D, D)
+        h_out_2, r_norm_2 = self.norm64(torch.matmul(pre_root_2, t_root_deep.t()) * gates)
+
+        h_out = torch.cat([h_out_1, h_out_2], dim=-1)  # [B, T, 128]
+        aux_loss = 0.5 * (aux1 + aux2)
 
         inter = None
         if return_intermediates:
             inter = {
                 "x": x, "h0": h0, "h1": h1, "h2": h2, "u_in": u_in,
                 "moe_vec": moe_vec, "pre_root": pre_root, "r_norm": r_norm.squeeze(-1),
-                "e1": e1, "e2": e2, "w1": w1, "w2": w2, "gates": gates,
+                "h_out_1": h_out_1, "h_out_2": h_out_2, "r_norm_2": r_norm_2.squeeze(-1),
+                "e1": e1, "e2": e2, "w1": w1, "w2": w2,
+                "e1_deep": e1_deep, "e2_deep": e2_deep, "w1_deep": w1_deep, "w2_deep": w2_deep,
+                "gates": gates,
             }
         return h_out, env, aux_loss, inter
 
@@ -878,6 +1093,7 @@ class ArchAngel17BMeraGPU(nn.Module):
     ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         h_out, env, aux_loss, _ = self.forward_hidden(seq_ids, vev=vev)
         beta = torch.abs(self.W[OFF_GATES_SC + 5]) * env
+        g_head2 = self.W[OFF_GATES_SC + 20]
 
         valid_mask = targets != -100
         if not valid_mask.any():
@@ -885,19 +1101,31 @@ class ArchAngel17BMeraGPU(nn.Module):
             return z, z, z
 
         h_v = h_out[valid_mask]
+        h1_v = h_v[:, :D]
+        h2_v = h_v[:, D:]
         y_v = targets[valid_mask]
         c_star = y_v >> 6
         k_star = y_v & 63
 
         e_clust = self._slice("E_cluster", NUM_CLUSTERS * D).view(NUM_CLUSTERS, D)
+        e_clust_deep = self._slice("E_cluster_deep", NUM_CLUSTERS * D).view(NUM_CLUSTERS, D)
         b_clust = self.W[OFF_B_CLUST : OFF_B_CLUST + NUM_CLUSTERS]
-        ce_c = F.cross_entropy(beta * (torch.matmul(h_v, e_clust.t()) + b_clust), c_star)
+        coarse_logits = beta * (
+            torch.matmul(h1_v, e_clust.t())
+            + b_clust
+            + g_head2 * torch.matmul(h2_v, e_clust_deep.t())
+        )
+        ce_c = F.cross_entropy(coarse_logits, c_star)
 
         e_vocab = self._slice("E_vocab", VOCAB * D).view(NUM_CLUSTERS, 64, D)
         b_vocab = self._slice("b_vocab", VOCAB).view(NUM_CLUSTERS, 64)
+        e_vocab_deep = self._slice("E_vocab_deep", VOCAB * D).view(NUM_CLUSTERS, 64, D)
+        b_vocab_deep = self._slice("W_highway", 6_144)[4096:6144].view(NUM_CLUSTERS, 64)
+
         order = torch.argsort(c_star)
         c_s = c_star[order]
-        h_s = h_v[order]
+        h1_s = h1_v[order]
+        h2_s = h2_v[order]
         k_s = k_star[order]
         uniq_c, counts = torch.unique_consecutive(c_s, return_counts=True)
         logits_parts: List[torch.Tensor] = []
@@ -905,7 +1133,12 @@ class ArchAngel17BMeraGPU(nn.Module):
         pos = 0
         for cl, cnt in zip(uniq_c.tolist(), counts.tolist()):
             end = pos + cnt
-            logits_parts.append(beta * (torch.matmul(h_s[pos:end], e_vocab[cl].t()) + b_vocab[cl]))
+            fine_log = beta * (
+                torch.matmul(h1_s[pos:end], e_vocab[cl].t())
+                + b_vocab[cl]
+                + g_head2 * (torch.matmul(h2_s[pos:end], e_vocab_deep[cl].t()) + b_vocab_deep[cl])
+            )
+            logits_parts.append(fine_log)
             k_parts.append(k_s[pos:end])
             pos = end
         ce_f = F.cross_entropy(torch.cat(logits_parts, dim=0), torch.cat(k_parts, dim=0))
@@ -915,14 +1148,27 @@ class ArchAngel17BMeraGPU(nn.Module):
     @torch.no_grad()
     def hierarchical_log_probs_2048(self, h_last: torch.Tensor, env: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
         beta = torch.abs(self.W[OFF_GATES_SC + 5]) * env
+        g_head2 = self.W[OFF_GATES_SC + 20]
+        h1 = h_last[:D]
+        h2 = h_last[D:]
+
         e_clust = self._slice("E_cluster", NUM_CLUSTERS * D).view(NUM_CLUSTERS, D)
+        e_clust_deep = self._slice("E_cluster_deep", NUM_CLUSTERS * D).view(NUM_CLUSTERS, D)
         b_clust = self.W[OFF_B_CLUST : OFF_B_CLUST + NUM_CLUSTERS]
-        log_pc = F.log_softmax(beta * (torch.matmul(e_clust, h_last) + b_clust), dim=-1)
+        log_pc = F.log_softmax(
+            beta * (torch.matmul(e_clust, h1) + b_clust + g_head2 * torch.matmul(e_clust_deep, h2)),
+            dim=-1,
+        )
         pc = torch.exp(log_pc)
 
         e_vocab = self._slice("E_vocab", VOCAB * D).view(NUM_CLUSTERS, 64, D)
         b_vocab = self._slice("b_vocab", VOCAB).view(NUM_CLUSTERS, 64)
-        log_pf = F.log_softmax(beta * (torch.matmul(e_vocab, h_last) + b_vocab), dim=-1)
+        e_vocab_deep = self._slice("E_vocab_deep", VOCAB * D).view(NUM_CLUSTERS, 64, D)
+        b_vocab_deep = self._slice("W_highway", 6_144)[4096:6144].view(NUM_CLUSTERS, 64)
+        log_pf = F.log_softmax(
+            beta * (torch.matmul(e_vocab, h1) + b_vocab + g_head2 * (torch.matmul(e_vocab_deep, h2) + b_vocab_deep)),
+            dim=-1,
+        )
         pf = torch.exp(log_pf)
 
         joint = (log_pc.unsqueeze(-1) + log_pf).reshape(VOCAB)
@@ -958,12 +1204,10 @@ class ArchAngel17BMeraGPU(nn.Module):
             inp = torch.tensor([ids[-192:]], dtype=torch.long, device=device)
             h_out, env, _, inter = self.forward_hidden(inp, vev=vev, return_intermediates=return_stats)
             if return_stats and inter is not None and len(visited_shards) < 4:
-                s1 = int(inter["e1"][0, -1].item())
-                s2 = int(inter["e2"][0, -1].item())
-                if s1 not in visited_shards:
-                    visited_shards.append(s1)
-                if s2 not in visited_shards and len(visited_shards) < 4:
-                    visited_shards.append(s2)
+                for sk in ("e1", "e2", "e1_deep", "e2_deep"):
+                    sid = int(inter[sk][0, -1].item()) + (65_536 if sk.endswith("_deep") else 0)
+                    if sid not in visited_shards and len(visited_shards) < 4:
+                        visited_shards.append(sid)
             log_p, r_e = self.hierarchical_log_probs_2048(h_out[0, -1], env)
             if step == 0:
                 first_re = float(r_e.item())
@@ -974,7 +1218,6 @@ class ArchAngel17BMeraGPU(nn.Module):
                         log_p[s_tok] *= rep_penalty
                     else:
                         log_p[s_tok] /= rep_penalty
-            # N-gram anti-repeat blocking
             if block_ngram >= 2 and len(out_ids) >= block_ngram - 1:
                 prefix = tuple(out_ids[-(block_ngram - 1) :])
                 for i in range(len(out_ids) - block_ngram + 1):
@@ -1065,12 +1308,15 @@ class ArchAngel17BMeraGPU(nn.Module):
         out_bin.write_bytes(raw_bytes)
 
         meta: Dict[str, object] = {
-            "model": "ArchAngel Multiverse-17B Tablet Core (v3 RMS-Scaled 14-Slice + Codec v2)",
+            "model": "ArchAngel Multiverse-17B Tablet Core (v4 Dual-Stage 16.00 MiB 27-Slice + 34.36B Virtual + Codec v2)",
             "architecture_version": ARCHITECTURE_VERSION,
             "codec_version": CODEC_VERSION,
             "filename": out_bin.name,
+            "total_slices": len(SLICES),
+            "num_gammas": NUM_GAMMAS,
             "total_floats": TOTAL_FLOATS,
             "total_bytes": TOTAL_BYTES,
+            "virtual_shards": VIRTUAL_SHARDS_COUNT,
             "virtual_params": VIRTUAL_TOTAL_PARAMS,
             "sha256": hashlib.sha256(raw_bytes).hexdigest(),
             "trained_at": dt.datetime.now(dt.timezone.utc).isoformat(),
@@ -1084,11 +1330,27 @@ class ArchAngel17BMeraGPU(nn.Module):
         return meta
 
     @classmethod
-    def load_checkpoint(cls, bin_path: str | Path, device: str | torch.device = "cpu") -> "ArchAngel17BMeraGPU":
+    def load_checkpoint(
+        cls,
+        bin_path: str | Path,
+        device: str | torch.device = "cpu",
+        warmstart_head2_gain: float = 0.14,
+    ) -> "ArchAngel17BMeraGPU":
         raw = Path(bin_path).read_bytes()
-        if len(raw) != TOTAL_BYTES:
-            raise ValueError(f"Expected exactly {TOTAL_BYTES} bytes, got {len(raw)}")
-        arr = np.frombuffer(raw, dtype="<f4").copy()
+        if len(raw) == TOTAL_BYTES:
+            arr = np.frombuffer(raw, dtype="<f4").copy()
+        elif len(raw) == LEGACY_V3_BYTES:
+            v3_arr = np.frombuffer(raw, dtype="<f4").copy()
+            arr = upgrade_v3_8mib_to_v4_16mib(v3_arr, head2_init=warmstart_head2_gain)
+            print(
+                f"[Warm-Start] Upgraded legacy v3 8.00 MiB ({LEGACY_V3_BYTES:,} B) -> "
+                f"v4 16.00 MiB ({TOTAL_BYTES:,} B, g_head2={warmstart_head2_gain:.3f})",
+                flush=True,
+            )
+        else:
+            raise ValueError(
+                f"Expected exactly {TOTAL_BYTES} (v4) or {LEGACY_V3_BYTES} (legacy v3) bytes, got {len(raw)}"
+            )
         if not np.isfinite(arr).all():
             raise ValueError("Checkpoint contains non-finite float32 values.")
         return cls(init_weights=arr).to(device)
@@ -1618,8 +1880,8 @@ def train_archangel_gpu(
     use_amp = device.type == "cuda"
 
     print(
-        f"[ArchAngel-17B v3] device={device} resumed={resumed} shuffle_seed={shuf_seed} "
-        f"core={len(compiled_core)} train_online={len(train_online)} val_online={len(val_online)} "
+        f"[ArchAngel-17B v4] device={device} resumed={resumed} shuffle_seed={shuf_seed} "
+        f"floats={TOTAL_FLOATS:,} ({len(SLICES)} slices) core={len(compiled_core)} train_online={len(train_online)} val_online={len(val_online)} "
         f"sources={online_sources} steps={steps} batch={batch_size} lr={lr} amp={use_amp}",
         flush=True,
     )
@@ -1720,7 +1982,7 @@ def train_archangel_gpu(
         },
     )
     print(
-        f"[Exported v3] {out_bin} ({TOTAL_BYTES:,} bytes, sha256={str(meta['sha256'])[:16]}..., "
+        f"[Exported v4] {out_bin} ({TOTAL_BYTES:,} bytes, sha256={str(meta['sha256'])[:16]}..., "
         f"core_ce={core_eval_ce:.4f}, val_ce={meta['val_loss']})",
         flush=True,
     )
@@ -1752,9 +2014,10 @@ def publish_weights_to_github(
         if meta_path and Path(meta_path).exists():
             shutil.copy2(Path(meta_path), tmp / DEFAULT_META_FILENAME)
         (tmp / "README.md").write_text(
-            f"# ArchAngel Multiverse-17B Tablet — Published v3 Weights\n\n"
-            f"- Architecture: `v{ARCHITECTURE_VERSION}` (RMS-Scaled 14-Slice) + Codec `v{CODEC_VERSION}`\n"
-            f"- Binary: `{DEFAULT_WEIGHTS_FILENAME}` (`{TOTAL_BYTES}` bytes = `8.00 MiB`)\n"
+            f"# ArchAngel Multiverse-17B Tablet — Published v4 Weights\n\n"
+            f"- Architecture: `v{ARCHITECTURE_VERSION}` (Dual-Stage 27-Slice, 4-Layer, 256-Expert, 21 RMSNorm Gammas) + Codec `v{CODEC_VERSION}`\n"
+            f"- Binary: `{DEFAULT_WEIGHTS_FILENAME}` (`{TOTAL_BYTES}` bytes = `16.00 MiB`, `{TOTAL_FLOATS:,}` Float32)\n"
+            f"- Virtual Capacity: `{VIRTUAL_SHARDS_COUNT:,}` Product-Key shards (`{VIRTUAL_TOTAL_PARAMS:,}` = `34.36B` virtual params)\n"
             f"- Metadata: `{DEFAULT_META_FILENAME}`\n"
             f"- Updated: `{dt.datetime.now(dt.timezone.utc).isoformat()}`\n",
             encoding="utf-8",
@@ -1763,7 +2026,7 @@ def publish_weights_to_github(
         subprocess.run(["git", "config", "user.name", "ArchAngel Trainer"], cwd=tmp, check=True)
         subprocess.run(["git", "config", "user.email", "archangel-trainer@users.noreply.github.com"], cwd=tmp, check=True)
         subprocess.run(["git", "add", "."], cwd=tmp, check=True)
-        subprocess.run(["git", "commit", "-m", "weights: update ArchAngel Multiverse-17B v3 8.00 MiB core"], cwd=tmp, check=True, stdout=subprocess.DEVNULL)
+        subprocess.run(["git", "commit", "-m", "weights: update ArchAngel Multiverse-17B v4 16.00 MiB dual-stage core"], cwd=tmp, check=True, stdout=subprocess.DEVNULL)
         proc = subprocess.run(["git", "push", "--force", remote_url, f"HEAD:refs/heads/{branch}"], cwd=tmp, capture_output=True, text=True)
         if proc.returncode != 0:
             err = proc.stderr.replace(token, "***") if token else proc.stderr
@@ -1797,7 +2060,7 @@ def publish_weights_to_huggingface(
 def run_selftest() -> None:
     codec = ArchAngel2048Codec()
     assert len(codec.subwords) == 1792
-    sample = "ArchAngel Multiverse-17B v3: 2 + 2 = 4 & v = 246.22 GeV 🚀"
+    sample = "ArchAngel Multiverse-17B v4: 2 + 2 = 4 & v = 246.22 GeV 🚀"
     assert codec.decode2048(codec.encode2048(sample)) == sample
 
     model = ArchAngel17BMeraGPU()
@@ -1816,16 +2079,21 @@ def run_selftest() -> None:
         if name == "M_episodic":
             gn = float(model.W.grad[OFF[name] + 512 * D : OFF[name] + length].abs().sum().item())
         elif name == "theta_gauge":
-            gn = float(model.W.grad[OFF[name] : OFF_GAMMA + 10 * D].abs().sum().item())
+            gn = float(model.W.grad[OFF[name] : OFF_GAMMA + NUM_GAMMAS * D].abs().sum().item())
         else:
             gn = float(model.W.grad[OFF[name] : OFF[name] + length].abs().sum().item())
         assert gn > 0.0, f"Slice {name} received zero gradient!"
-    assert float(model.W.grad[OFF_GAMMA : OFF_GAMMA + 10 * D].abs().sum().item()) > 0.0
-    print(f"SELFTEST PASSED (v3 RMS-SCALED ALL 14/14 SLICES + 10 GAMMAS ACTIVE): vocab={VOCAB}, floats={TOTAL_FLOATS}, v0_CE={ce0.item():.6f}, ce_sm={ce_sm.item():.4f}")
+    gamma_norms = model.W.grad[OFF_GAMMA : OFF_GAMMA + NUM_GAMMAS * D].view(NUM_GAMMAS, D).abs().sum(dim=-1)
+    assert bool(torch.all(gamma_norms > 0.0).item()), f"Zero gradient gamma(s): {gamma_norms.tolist()}"
+    print(
+        f"SELFTEST PASSED (v4 DUAL-STAGE 16.00 MiB ALL {len(SLICES)}/{len(SLICES)} SLICES + "
+        f"{NUM_GAMMAS}/{NUM_GAMMAS} GAMMAS ACTIVE): vocab={VOCAB}, floats={TOTAL_FLOATS}, "
+        f"virtual={VIRTUAL_TOTAL_PARAMS}, v0_CE={ce0.item():.6f}, ce_sm={ce_sm.item():.4f}"
+    )
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description="ArchAngel Multiverse-17B v3 7-Corpus Trainer & Publisher")
+    parser = argparse.ArgumentParser(description="ArchAngel Multiverse-17B v4 16.00 MiB 7-Corpus Trainer & Publisher")
     parser.add_argument("--selftest", action="store_true")
     parser.add_argument("--train-starter", action="store_true")
     parser.add_argument("--preset", choices=sorted(PRESETS.keys()), default=None)

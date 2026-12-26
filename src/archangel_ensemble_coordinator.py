@@ -251,6 +251,7 @@ def try_solve_math_query(raw_query: str) -> Optional[Tuple[str, str]]:
         flags=re.IGNORECASE,
     )
     expr = re.sub(r"[?=]+$", "", expr).strip()
+    expr = re.sub(r"(?<=[0-9A-Za-z)])\.+$", "", expr).strip()
     display_expr = (
         expr.replace("×", "*").replace("÷", "/").replace("−", "-").replace("**", "^").strip()
     )
@@ -586,7 +587,7 @@ class ScienceParaphraseEnsemble:
                     "Explain the ArchAngel Ensemble Coordinator.",
                     "How does ArchAngel verify its answers offline?",
                 ],
-                "ArchAngel Multiverse-17B Tablet is a fullscreen Android SDK 34 and Web workstation combining an 8.00 MiB resident causal Higgs-MERA core with 65,536 Product-Key sparse expert shards (17.18B virtual parameters), IndexedDB persistence, and CORS-free live web search.",
+                "ArchAngel Multiverse-17B Tablet is a fullscreen Android SDK 34 and Web workstation combining a 16.00 MiB (4,194,304 Float32, 27-slice, 4-layer, 256-expert) resident causal Higgs-MERA core with 131,072 Product-Key sparse expert shards (34.36B virtual parameters), IndexedDB persistence, and CORS-free live web search.",
             ),
             (
                 [
