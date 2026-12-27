@@ -196,9 +196,9 @@ def classify_prompt_domain(query: str) -> str:
     return "DIRECT"
 
 
-def _eval_safe_ast(node: ast.AST) -> float:
+def _eval_safe_ast(node: ast.AST, extra_vars: Optional[Dict[str, float]] = None) -> float:
     if isinstance(node, ast.Expression):
-        return _eval_safe_ast(node.body)
+        return _eval_safe_ast(node.body, extra_vars=extra_vars)
     if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
         val = float(node.value)
         if not math.isfinite(val):
@@ -206,12 +206,14 @@ def _eval_safe_ast(node: ast.AST) -> float:
         return val
     if isinstance(node, ast.Name):
         low = node.id.lower()
+        if extra_vars is not None and low in extra_vars:
+            return float(extra_vars[low])
         if low in _SAFE_CONSTS:
             return _SAFE_CONSTS[low]
         raise ValueError(f"Disallowed name: {node.id}")
     if isinstance(node, ast.BinOp) and type(node.op) in _SAFE_BINOPS:
-        left = _eval_safe_ast(node.left)
-        right = _eval_safe_ast(node.right)
+        left = _eval_safe_ast(node.left, extra_vars=extra_vars)
+        right = _eval_safe_ast(node.right, extra_vars=extra_vars)
         if isinstance(node.op, (ast.Div, ast.Mod)) and right == 0.0:
             raise ValueError("Division by zero")
         if isinstance(node.op, ast.Pow) and abs(right) > 1000.0:
@@ -221,11 +223,11 @@ def _eval_safe_ast(node: ast.AST) -> float:
             raise ValueError("Non-finite result")
         return val
     if isinstance(node, ast.UnaryOp) and type(node.op) in _SAFE_UNARYOPS:
-        return float(_SAFE_UNARYOPS[type(node.op)](_eval_safe_ast(node.operand)))
+        return float(_SAFE_UNARYOPS[type(node.op)](_eval_safe_ast(node.operand, extra_vars=extra_vars)))
     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and len(node.args) == 1 and not node.keywords:
         fn_name = node.func.id.lower()
         if fn_name in _SAFE_FUNCS:
-            arg = _eval_safe_ast(node.args[0])
+            arg = _eval_safe_ast(node.args[0], extra_vars=extra_vars)
             val = float(_SAFE_FUNCS[fn_name](arg))
             if not math.isfinite(val):
                 raise ValueError("Non-finite function result")
@@ -240,21 +242,87 @@ def _format_num(val: float) -> str:
 
 
 def try_solve_math_query(raw_query: str) -> Optional[Tuple[str, str]]:
-    """Safe AST-only arithmetic & scientific expression solver (zero eval())."""
+    """Safe AST-only arithmetic, percent, average, linear-equation & sci solver (zero eval())."""
     expr = str(raw_query or "").strip()
     if not expr or len(expr) > 160:
         return None
     expr = re.sub(
-        r"^(?:what\s+is|what's|whats|calculate|compute|evaluate|solve)\s+",
+        r"^(?:what\s+is|what's|whats|calculate|compute|evaluate|solve(?:\s+for\s+x)?[:\s]+)\s*",
         "",
         expr,
         flags=re.IGNORECASE,
     )
-    expr = re.sub(r"[?=]+$", "", expr).strip()
+    expr = re.sub(r"[?!=]+$", "", expr).strip()
     expr = re.sub(r"(?<=[0-9A-Za-z)])\.+$", "", expr).strip()
-    display_expr = (
-        expr.replace("×", "*").replace("÷", "/").replace("−", "-").replace("**", "^").strip()
+    if not expr:
+        return None
+
+    # 1. Percentages: "25% of 80" / "15 percent of 240"
+    m_pct = re.fullmatch(r"([+-]?\d+(?:\.\d+)?)\s*(?:%|percent)\s+of\s+([+-]?\d+(?:\.\d+)?)", expr, flags=re.IGNORECASE)
+    if m_pct:
+        p_str, b_str = m_pct.group(1), m_pct.group(2)
+        val = (float(p_str) / 100.0) * float(b_str)
+        if math.isfinite(val):
+            return f"{p_str}% of {b_str}", _format_num(val)
+
+    # 2. Averages / means: "the average of 12, 18, and 24"
+    m_avg = re.fullmatch(
+        r"(?:the\s+)?(?:average|mean)\s+of\s+([0-9.,+\-\s]+(?:and\s+[+-]?\d+(?:\.\d+)?)?)",
+        expr,
+        flags=re.IGNORECASE,
     )
+    if m_avg:
+        list_body = re.sub(r"\band\b", ",", m_avg.group(1), flags=re.IGNORECASE)
+        toks = [t.strip() for t in re.split(r"[,]+", list_body) if t.strip()]
+        if len(toks) >= 2 and all(re.fullmatch(r"[+-]?\d+(?:\.\d+)?", t) for t in toks):
+            nums = [float(t) for t in toks]
+            val = sum(nums) / len(nums)
+            if math.isfinite(val):
+                return f"average({', '.join(toks)})", _format_num(val)
+
+    # 3. Univariate linear equations in x: "3x + 7 = 22" / "2*(x + 4) = 5x - 7"
+    if expr.count("=") == 1:
+        lhs_raw, rhs_raw = expr.split("=", 1)
+        lhs_s = lhs_raw.replace("×", "*").replace("÷", "/").replace("−", "-").strip()
+        rhs_s = rhs_raw.replace("×", "*").replace("÷", "/").replace("−", "-").strip()
+        if (
+            lhs_s
+            and rhs_s
+            and "x" in (lhs_s + rhs_s).lower()
+            and re.fullmatch(r"[0-9+\-*/^().\sxX]+", lhs_s)
+            and re.fullmatch(r"[0-9+\-*/^().\sxX]+", rhs_s)
+        ):
+            def _norm_lin(s: str) -> str:
+                s = re.sub(r"(\d)\s*([xX(])", r"\1*\2", s)
+                s = re.sub(r"([xX)])\s*(\d|[xX(])", r"\1*\2", s)
+                return s.replace("^", "**")
+
+            try:
+                lhs_tree = ast.parse(_norm_lin(lhs_s), mode="eval")
+                rhs_tree = ast.parse(_norm_lin(rhs_s), mode="eval")
+                f0 = _eval_safe_ast(lhs_tree, {"x": 0.0}) - _eval_safe_ast(rhs_tree, {"x": 0.0})
+                f1 = _eval_safe_ast(lhs_tree, {"x": 1.0}) - _eval_safe_ast(rhs_tree, {"x": 1.0})
+                f2 = _eval_safe_ast(lhs_tree, {"x": 2.0}) - _eval_safe_ast(rhs_tree, {"x": 2.0})
+                slope = f1 - f0
+                if abs((f2 - f1) - slope) <= 1e-8 and abs(slope) > 1e-11:
+                    x_star = -f0 / slope
+                    if math.isfinite(x_star):
+                        return f"{lhs_s} = {rhs_s}, x", _format_num(x_star)
+            except Exception:
+                pass
+        return None
+
+    # 4. Natural-language math operators -> standard expression
+    norm = expr.replace("×", "*").replace("÷", "/").replace("−", "-").replace("**", "^").strip()
+    norm = re.sub(r"\bthe\s+square\s+root\s+of\s+([0-9.]+)", r"sqrt(\1)", norm, flags=re.IGNORECASE)
+    norm = re.sub(r"\bsquare\s+root\s+of\s+([0-9.]+)", r"sqrt(\1)", norm, flags=re.IGNORECASE)
+    norm = re.sub(r"\bto\s+the\s+power\s+of\b", "^", norm, flags=re.IGNORECASE)
+    norm = re.sub(r"\bdivided\s+by\b", "/", norm, flags=re.IGNORECASE)
+    norm = re.sub(r"\bmultiplied\s+by\b", "*", norm, flags=re.IGNORECASE)
+    norm = re.sub(r"(?<=[0-9)])\s+times\s+(?=[0-9(+\-])", " * ", norm, flags=re.IGNORECASE)
+    norm = re.sub(r"(?<=[0-9)])\s+plus\s+(?=[0-9(+\-])", " + ", norm, flags=re.IGNORECASE)
+    norm = re.sub(r"(?<=[0-9)])\s+minus\s+(?=[0-9(+\-])", " - ", norm, flags=re.IGNORECASE)
+    display_expr = re.sub(r"\s+", " ", norm).strip()
     if not display_expr or not re.search(r"[0-9]", display_expr):
         return None
     if not re.fullmatch(r"[0-9+\-*/%^().,\sA-Za-z]+", display_expr):
@@ -486,7 +554,7 @@ class ScienceParaphraseEnsemble:
                     "What makes summer warmer than winter on Earth?",
                     "Why do seasons change throughout the year?",
                 ],
-                "Earth's seasons happen because its axis is tilted by 23.4 degrees as it orbits the Sun. When a hemisphere tilts toward the Sun, it receives more direct sunlight and longer days (summer); when it tilts away, sunlight is angled and days are shorter (winter).",
+                "Earth's seasons result from its 23.4-degree axial tilt during its yearly solar orbit: the hemisphere tilted sunward receives direct sunlight and longer summer days, while the opposite hemisphere gets angled light and shorter winter days.",
             ),
             (
                 [
@@ -802,7 +870,7 @@ class StepwiseAdvisorEnsemble:
                     "What are three ways to concentrate better when studying?",
                     "Tips for studying without getting distracted.",
                 ],
-                "1) Put your phone out of reach and turn off non-essential notifications. 2) Study in 25-minute focused blocks followed by 5-minute breaks. 3) Pick one specific goal per block and test yourself actively instead of rereading.",
+                "To stay focused while studying: 1) Put your phone out of reach and silence notifications. 2) Study in 25-minute blocks followed by 5-minute breaks. 3) Set one clear goal per block and test yourself actively.",
             ),
             (
                 [
@@ -810,7 +878,7 @@ class StepwiseAdvisorEnsemble:
                     "How do I debug a stubborn bug step by step?",
                     "What are three ways to fix software bugs faster?",
                 ],
-                "1) Reproduce the failure with the smallest possible input and read the exact error line. 2) Isolate the root cause with targeted logs or a failing unit test rather than guessing. 3) Fix the root cause cleanly and rerun the full test suite.",
+                "To debug code effectively: 1) Reproduce the failure with the smallest input and read the exact error line. 2) Isolate the root cause with targeted logs or a failing unit test. 3) Fix the root cause cleanly and rerun the full test suite.",
             ),
             (
                 [
@@ -818,7 +886,7 @@ class StepwiseAdvisorEnsemble:
                     "How can I manage my time better every day?",
                     "What are three ways to stop procrastinating?",
                 ],
-                "1) Choose your top priority before opening messages or feeds. 2) Break large goals into concrete 20-minute first actions. 3) Protect deep-work blocks on your calendar and review finished results each evening.",
+                "To manage your time well: 1) Choose your top priority before opening messages or feeds. 2) Break big goals into concrete 20-minute first actions. 3) Protect deep-work blocks and review finished results each evening.",
             ),
             (
                 [
@@ -826,7 +894,7 @@ class StepwiseAdvisorEnsemble:
                     "How can I fall asleep faster and sleep better?",
                     "What are three ways to improve sleep hygiene?",
                 ],
-                "1) Keep a consistent bedtime and wake time even on weekends. 2) Dim bright screens and avoid caffeine several hours before bed. 3) Keep your bedroom cool, dark, and quiet for deeper rest.",
+                "To sleep better every night: 1) Keep a steady bedtime and wake time on weekends. 2) Dim screens and skip caffeine several hours before bed. 3) Keep your bedroom cool, dark, and quiet.",
             ),
             (
                 [
@@ -834,7 +902,7 @@ class StepwiseAdvisorEnsemble:
                     "How can I get better at mathematics?",
                     "What are three ways to study math effectively?",
                 ],
-                "1) Understand why each formula works instead of only memorizing steps. 2) Practice solving varied problems on paper without peeking at the solution. 3) Check every answer by plugging it back in or estimating magnitude.",
+                "To learn math effectively: 1) Understand why each formula works instead of memorizing steps. 2) Solve varied problems on paper before checking solutions. 3) Verify answers by plugging them back in or estimating size.",
             ),
             (
                 [
@@ -842,7 +910,7 @@ class StepwiseAdvisorEnsemble:
                     "How should a beginner learn coding?",
                     "What are three ways to improve as a software engineer?",
                 ],
-                "1) Build small working projects from scratch right away instead of only watching videos. 2) Read error messages carefully and practice writing automated tests. 3) Refactor working code to be simpler and learn one core concept at a time.",
+                "To learn programming faster: 1) Build small working projects from scratch right away. 2) Read error messages carefully and write automated tests. 3) Refactor working code to be simpler one concept at a time.",
             ),
             (
                 [
@@ -850,84 +918,84 @@ class StepwiseAdvisorEnsemble:
                     "How can I evaluate claims and avoid misinformation?",
                     "What are three ways to verify if something online is true?",
                 ],
-                "1) Check the primary source and verify exact numbers or dates independently. 2) Look for testable evidence and steel-man opposing arguments. 3) Separate correlation from causation before drawing conclusions.",
+                "To sharpen critical thinking: 1) Check the primary source and verify exact numbers independently. 2) Look for testable evidence and opposing views. 3) Separate correlation from causation before drawing conclusions.",
             ),
             (
                 [
                     "Give me three tips for staying healthy.",
                     "What are three daily habits for good health?",
                 ],
-                "1) Aim for consistent sleep of seven to nine hours each night. 2) Combine daily movement with strength or brisk walking. 3) Eat mostly whole foods, vegetables, and protein while drinking plenty of water.",
+                "To stay healthy daily: 1) Sleep seven to nine hours on a consistent schedule. 2) Move daily with strength work or brisk walking. 3) Eat whole foods, vegetables, and protein while staying hydrated.",
             ),
             (
                 [
                     "Give me three tips for writing clearly.",
                     "How can I improve my writing quickly?",
                 ],
-                "1) State your main point in the very first sentence. 2) Use short active sentences and cut filler words. 3) Read your draft aloud once to catch clunky phrasing and missing logic.",
+                "To write more clearly: 1) State your main point in the first sentence. 2) Use short active sentences and cut filler words. 3) Read drafts aloud to catch awkward phrasing or gaps.",
             ),
             (
                 [
                     "Give me three tips for preparing for an exam.",
                     "How should I prepare for an upcoming test?",
                 ],
-                "1) Start spaced review several days early instead of cramming the night before. 2) Practice under timed conditions using past or self-made questions. 3) Focus extra review on mistakes and get full sleep before exam day.",
+                "To prepare for an exam: 1) Space review over several days instead of cramming. 2) Practice under timed conditions with self-made questions. 3) Focus extra review on mistakes and sleep well beforehand.",
             ),
             (
                 [
                     "Give me three tips for saving money.",
                     "How can I build better personal finance habits?",
                 ],
-                "1) Track every recurring expense and cancel unused subscriptions. 2) Automate a fixed savings transfer each payday before spending. 3) Keep an emergency buffer so surprise bills never force high-interest debt.",
+                "To save money reliably: 1) Track recurring expenses and cancel unused subscriptions. 2) Automate a fixed savings transfer each payday first. 3) Keep an emergency buffer to avoid high-interest debt.",
             ),
             (
                 [
                     "Give me three tips for working safely with AI agents.",
                     "How do you prevent AI agents from gaming benchmarks?",
                 ],
-                "1) Keep ground-truth tests and validation splits strictly outside the agent's editable workspace. 2) Use deterministic execution checks and blind critics instead of graders that guess human approval. 3) Log explicit hand-offs and halt immediately on hard invariant failures.",
+                "To run AI agents safely: 1) Keep validation splits outside editable workspaces. 2) Use deterministic checks and blind critics instead of reward proxies. 3) Log explicit hand-offs and halt on invariant failures.",
             ),
             (
                 [
                     "Give me three tips for staying calm under pressure.",
                     "How can I reduce stress quickly?",
                 ],
-                "1) Slow your breathing with a longer exhale than inhale for one minute. 2) Write down the exact problem and pick just one controllable next step. 3) Take a short walk away from screens to reset attention.",
+                "To stay calm under pressure: 1) Slow breathing with a longer exhale for one minute. 2) Write the problem down and pick one controllable step. 3) Take a short screen-free walk to reset focus.",
             ),
             (
                 [
                     "Give me three tips for reading scientific papers.",
                     "How do I understand a research paper quickly?",
                 ],
-                "1) Read the abstract, figures, and conclusions first to map the claim. 2) Check the experimental baseline, dataset split, and error bars. 3) Note assumptions and limitations before trusting headline numbers.",
+                "To read research papers well: 1) Scan the abstract, figures, and conclusions first. 2) Check baselines, dataset splits, and error bars. 3) Note assumptions and limits before trusting headline numbers.",
             ),
             (
                 [
                     "Give me three tips for designing reliable software.",
                     "How do you avoid regressions when updating an app?",
                 ],
-                "1) Write automated unit and parity tests for core invariants before refactoring. 2) Keep changes small, modular, and verified in CI on every pull request. 3) Add clear fallback states and safe rollback paths for external failures.",
+                "To design reliable software: 1) Write unit and parity tests for core invariants first. 2) Ship small modular PRs verified in CI. 3) Add clear fallbacks and safe rollback paths.",
             ),
             (
                 [
                     "Give me three tips for training small neural networks.",
                     "How do you improve a small 8 MiB language model?",
                 ],
-                "1) Filter noisy, truncated, and contradictory training rows before every epoch. 2) Use high-coverage subword tokenization and balanced RMSNorm scaling across layers. 3) Track a strictly held-out validation split and promote checkpoints via tournament gates.",
+                "To train small models well: 1) Filter noisy, truncated, and contradictory rows before each epoch. 2) Use high-coverage tokenization and RMSNorm scaling. 3) Promote checkpoints using locked validation tournaments.",
             ),
             (
                 [
                     "Give me three tips for organizing a project.",
                     "How do I start a complex project cleanly?",
                 ],
-                "1) Define concrete acceptance criteria and non-negotiable invariants first. 2) Split work into independent milestones ordered by risk. 3) Ship and verify a minimal end-to-end slice before expanding features.",
+                "To organize a project cleanly: 1) Define acceptance criteria and hard invariants first. 2) Split work into milestones ordered by risk. 3) Ship a minimal end-to-end slice before expanding scope.",
             ),
             (
                 [
                     "Give me three tips for better note-taking.",
                     "How should I take useful study notes?",
                 ],
-                "1) Summarize ideas in your own words rather than copying sentences verbatim. 2) Turn headings into questions you can quiz yourself with later. 3) Review and prune notes briefly within 24 hours of writing them.",
+                "To take better study notes: 1) Summarize concepts in your own words instead of copying verbatim. 2) Turn headings into quiz questions for recall. 3) Review and prune notes within 24 hours.",
             ),
         ]
 

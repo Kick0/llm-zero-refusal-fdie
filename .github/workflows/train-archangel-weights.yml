@@ -16,9 +16,10 @@ on:
       dataset_mix:
         description: "HuggingFace dataset mix"
         required: true
-        default: "all_7_corpora_shuffled"
+        default: "all_10_corpora_shuffled"
         type: choice
         options:
+          - all_10_corpora_shuffled
           - all_7_corpora_shuffled
           - conversational_dolly_oasst
           - stem_sciq_physics

@@ -40,12 +40,17 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
+
+_REPO_ROOT = str(Path(__file__).resolve().parent.parent)
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
 
 import numpy as np
 import torch
@@ -389,7 +394,7 @@ EXTENDED_QA_PACK: List[Tuple[str, str]] = [
     ("What is the solar system?", "The solar system consists of the Sun and all gravitationally bound bodies orbiting it, including eight planets, dwarf planets, moons, asteroids, and comets."),
     ("What is the Milky Way?", "The Milky Way is our barred spiral galaxy containing roughly 100 to 400 billion stars and spanning about 100,000 light-years in diameter."),
     ("What is a light-year?", "A light-year is the distance light travels in vacuum during one Julian year, roughly 9.461 trillion kilometers (5.879 trillion miles)."),
-    ("What causes the seasons on Earth?", "Earth's seasons are caused by its 23.4-degree axial tilt as it orbits the Sun, changing sunlight angle and day length throughout the year."),
+    ("What causes the seasons on Earth?", "Earth's seasons result from its 23.4-degree axial tilt during its yearly solar orbit: the hemisphere tilted sunward receives direct sunlight and longer summer days, while the opposite hemisphere gets angled light and shorter winter days."),
     ("What causes tides on Earth?", "Ocean tides are driven primarily by the gravitational pull gradient of the Moon (and secondarily the Sun) as Earth rotates beneath the tidal bulges."),
     ("What is the water cycle?", "The water cycle continuously moves water through evaporation, condensation into clouds, precipitation as rain or snow, runoff, and infiltration."),
     ("What is climate vs weather?", "Weather describes short-term atmospheric conditions over hours to days, whereas climate describes long-term statistical averages over decades."),
@@ -1189,6 +1194,250 @@ class ArchAngel17BMeraGPU(nn.Module):
         return joint, r_e
 
     @torch.no_grad()
+    def _build_decode_ctx(self, max_total_len: int, vev: float = 246.22) -> Dict[str, object]:
+        device = self.W.device
+        dtype = self.W.dtype
+        env, gates = self.yukawa_spectrum(vev)
+        rms_gammas = self.W[OFF_GAMMA : OFF_GAMMA + NUM_GAMMAS * D].view(NUM_GAMMAS, D)
+        g_sc = self.W[OFF_GATES_SC : OFF_GATES_SC + 21]
+
+        def _prep_mera(u_name: str, t_name: str, g_mera_val: torch.Tensor):
+            u_m = self._slice(u_name, 14 * 2048).view(14, 2048)
+            t_m = self._slice(t_name, 14 * 6144).view(14, 6144)
+            u1 = u_m[:, 0:1024].view(14, D, 16).permute(1, 0, 2).reshape(D, 14 * 16).contiguous()
+            u2 = u_m[:, 1024:2048].view(14, 16, D).contiguous()
+            t1_t = t_m[:, 0:2048].view(14, 32, D).transpose(-1, -2).contiguous()
+            t2_t = t_m[:, 2048:4096].view(14, 32, D).reshape(14 * 32, D).t().contiguous()
+            t3_t = t_m[:, 4096:6144].view(14, D, 32).transpose(-1, -2).contiguous()
+            w_sc = torch.tensor(
+                [1.0 / (1.0 + 0.42 * (sc % 7) + 0.35 * (sc // 7)) for sc in range(14)],
+                device=device,
+                dtype=dtype,
+            ) * g_mera_val
+            return u1, u2, t1_t, t2_t, t3_t, w_sc
+
+        def _prep_attn(w_slice: torch.Tensor):
+            return (
+                w_slice[0:12288].view(3 * D, D).t().contiguous(),
+                w_slice[12288:16384].view(D, D).t().contiguous(),
+            )
+
+        def _prep_swi(blk_49152: torch.Tensor):
+            return (
+                blk_49152[0:32768].view(2 * SWIGLU_HID, D).t().contiguous(),
+                blk_49152[32768:49152].view(D, SWIGLU_HID).t().contiguous(),
+            )
+
+        w_attn = self._slice("W_attn", 32_768)
+        w_attn_deep = self._slice("W_attn_deep", 32_768)
+        w_proj = self._slice("W_multiverse_proj", 249_856)
+        w_proj_deep = self._slice("W_proj_deep", 249_856)
+        t_mem = self._slice("T_mem", 16_384)
+        t_mem_deep = self._slice("T_mem_deep", 16_384)
+
+        stm1 = torch.zeros(D, device=device, dtype=dtype)
+        stm1[0] = 1.0
+        stm2 = torch.zeros(D, device=device, dtype=dtype)
+        stm2[0] = 1.0
+        cap = max(1, int(max_total_len))
+
+        return {
+            "env": env,
+            "gates": gates,
+            "rms_gammas": rms_gammas,
+            "g_sc": g_sc,
+            "e_vocab": self._slice("E_vocab", VOCAB * D).view(VOCAB, D),
+            "h_engram": self._slice("H_engram", 4096 * D).view(4096, D),
+            "m_ep_val": self._slice("M_episodic", 1024 * D).view(1024, D)[512:],
+            "mera1": _prep_mera("U_mera", "T_tree", g_sc[2]),
+            "attn1": [_prep_attn(w_attn[0:16384]), _prep_attn(w_attn[16384:32768])],
+            "swi1": [_prep_swi(w_proj[i * SWIGLU_SIZE : (i + 1) * SWIGLU_SIZE]) for i in range(5)],
+            "w_bridge1_t": w_proj[W_BRIDGE_REL : W_BRIDGE_REL + 4096].view(D, D).t().contiguous(),
+            "tm1_up_t": t_mem[0:8192].view(128, D).t().contiguous(),
+            "tm1_dn_t": t_mem[8192:16384].view(D, 128).t().contiguous(),
+            "pk1": self._slice("W_pk_256", 32_768).view(2, 256, D),
+            "moe1": self._slice("MoE_active_cache", CACHE_EXPERTS * EXP_SIZE).view(CACHE_EXPERTS, EXP_SIZE),
+            "t_root1_t": self._slice("T_root", 4_096).view(D, D).t().contiguous(),
+            "e_vocab2": self._slice("E_vocab_deep", VOCAB * D).view(VOCAB, D),
+            "h_engram2": self._slice("H_engram_4gram", 4096 * D).view(4096, D),
+            "m_ep2": self._slice("M_episodic_deep", 1024 * D).view(1024, D),
+            "w_hw_t": self._slice("W_highway", 6_144)[0:4096].view(D, D).t().contiguous(),
+            "mera2": _prep_mera("U_mera_deep", "T_tree_deep", g_sc[12]),
+            "attn2": [_prep_attn(w_attn_deep[0:16384]), _prep_attn(w_attn_deep[16384:32768])],
+            "swi2": [_prep_swi(w_proj_deep[i * SWIGLU_SIZE : (i + 1) * SWIGLU_SIZE]) for i in range(5)],
+            "w_bridge2_t": w_proj_deep[W_BRIDGE_REL : W_BRIDGE_REL + 4096].view(D, D).t().contiguous(),
+            "tm2_up_t": t_mem_deep[0:8192].view(128, D).t().contiguous(),
+            "tm2_dn_t": t_mem_deep[8192:16384].view(D, 128).t().contiguous(),
+            "pk2": self._slice("W_pk_deep", 32_768).view(2, 256, D),
+            "moe2": self._slice("MoE_deep_cache", CACHE_EXPERTS * EXP_SIZE).view(CACHE_EXPERTS, EXP_SIZE),
+            "t_root2_t": self._slice("T_root_deep", 4_096).view(D, D).t().contiguous(),
+            "lat1_buf": torch.zeros((cap, 14, 16), device=device, dtype=dtype),
+            "lat2_buf": torch.zeros((cap, 14, 16), device=device, dtype=dtype),
+            "k_buf": torch.zeros((4, 4, cap, 16), device=device, dtype=dtype),
+            "v_buf": torch.zeros((4, 4, cap, 16), device=device, dtype=dtype),
+            "stm1": stm1,
+            "stm2": stm2,
+        }
+
+    @torch.no_grad()
+    def _forward_step_cached(
+        self,
+        seq_ids: Sequence[int],
+        pos: int,
+        ctx: Dict[str, object],
+        record_shards: bool = False,
+    ) -> Tuple[torch.Tensor, List[int]]:
+        gates: torch.Tensor = ctx["gates"]  # type: ignore[assignment]
+        rms_gammas: torch.Tensor = ctx["rms_gammas"]  # type: ignore[assignment]
+        g_sc: torch.Tensor = ctx["g_sc"]  # type: ignore[assignment]
+        dtype = gates.dtype
+
+        def _norm1(u: torch.Tensor) -> torch.Tensor:
+            return u / torch.sqrt(torch.sum(u * u) + 1e-12)
+
+        def _rms1(u: torch.Tensor, g_idx: int) -> torch.Tensor:
+            return u * (RMS_SCALE * rms_gammas[g_idx])
+
+        def _mera_step(cone_in, x_unit, g_idx, mera_pack, lat_buf, lags):
+            u1, u2, t1_t, t2_t, t3_t, w_sc = mera_pack
+            x_rms = _rms1(x_unit, g_idx)
+            lat_buf[pos] = torch.matmul(x_rms, u1).view(14, 16)
+            b_cur = torch.matmul(x_rms, t2_t).view(14, 32)
+            valid_sc = [sc for sc in range(14) if pos >= lags[sc % 7]]
+            if not valid_sc:
+                return _norm1(cone_in)
+            lat_prev = torch.stack([lat_buf[pos - lags[sc % 7], sc] for sc in valid_sc], dim=0)
+            u_dis = torch.bmm(lat_prev.unsqueeze(1), u2[valid_sc]).squeeze(1) * gates
+            a = torch.bmm(u_dis.unsqueeze(1), t1_t[valid_sc]).squeeze(1)
+            merged = torch.bmm((a * b_cur[valid_sc]).unsqueeze(1), t3_t[valid_sc]).squeeze(1)
+            add_vec = (w_sc[valid_sc].unsqueeze(-1) * merged).sum(dim=0) * gates
+            return _norm1(cone_in + add_vec)
+
+        def _attn_step(h_rms: torch.Tensor, layer_idx: int, attn_pack):
+            wqkv_t, wo_t = attn_pack
+            q_raw, k_raw, v_raw = torch.matmul(h_rms, wqkv_t).chunk(3, dim=-1)
+            q = q_raw.view(4, 16)
+            k = k_raw.view(4, 16)
+            v = v_raw.view(4, 16)
+            ang = pos * self.rope_freq.to(dtype).view(1, 8)
+            cs = torch.cos(ang)
+            sn = torch.sin(ang)
+            qx0, qx1 = q[:, 0::2], q[:, 1::2]
+            kx0, kx1 = k[:, 0::2], k[:, 1::2]
+            q_r = torch.stack([qx0 * cs - qx1 * sn, qx0 * sn + qx1 * cs], dim=-1).flatten(-2)
+            k_r = torch.stack([kx0 * cs - kx1 * sn, kx0 * sn + kx1 * cs], dim=-1).flatten(-2)
+            k_buf: torch.Tensor = ctx["k_buf"]  # type: ignore[assignment]
+            v_buf: torch.Tensor = ctx["v_buf"]  # type: ignore[assignment]
+            k_buf[layer_idx, :, pos] = k_r
+            v_buf[layer_idx, :, pos] = v
+            s0 = max(0, pos - ATTN_WINDOW + 1)
+            scores = torch.matmul(q_r.unsqueeze(1), k_buf[layer_idx, :, s0 : pos + 1].transpose(-1, -2)) * 0.25
+            out = torch.matmul(F.softmax(scores, dim=-1), v_buf[layer_idx, :, s0 : pos + 1]).reshape(D)
+            return torch.matmul(out, wo_t)
+
+        def _swi_step(h_rms: torch.Tensor, swi_pack):
+            wgu_t, wd_t = swi_pack
+            gate_pre, up = torch.matmul(h_rms, wgu_t).chunk(2, dim=-1)
+            return torch.matmul(F.silu(gate_pre) * up, wd_t)
+
+        def _pk_moe_step(u_rms: torch.Tensor, pk_w: torch.Tensor, moe_cache: torch.Tensor, pb: torch.Tensor):
+            sr = torch.matmul(pk_w[0], u_rms)
+            sc = torch.matmul(pk_w[1], u_rms)
+            rs_vals, r_idx = torch.topk(sr, k=2)
+            cs_vals, c_idx = torch.topk(sc, k=2)
+            r1, r2 = r_idx[0], r_idx[1]
+            c1, c2 = c_idx[0], c_idx[1]
+            cand_ids = torch.stack([(r1 << 8) | c1, (r1 << 8) | c2, (r2 << 8) | c1, (r2 << 8) | c2])
+            cand_sc = torch.stack([rs_vals[0] + cs_vals[0], rs_vals[0] + cs_vals[1], rs_vals[1] + cs_vals[0], rs_vals[1] + cs_vals[1]])
+            top_sc, top_p = torch.topk(cand_sc, k=2)
+            e1 = int(cand_ids[top_p[0]].item())
+            e2 = int(cand_ids[top_p[1]].item())
+            p2 = torch.exp(torch.clamp(top_sc[1] - top_sc[0], min=-40.0, max=0.0))
+            denom = 1.0 + p2
+            w1 = 1.0 / denom
+            w2 = p2 / denom
+            exps = moe_cache[[e1 & (CACHE_EXPERTS - 1), e2 & (CACHE_EXPERTS - 1)]]
+            biases = pb[[e1, e2]].to(dtype).unsqueeze(-1)
+            wuv = exps[:, 0:6144].view(2, 2 * EXP_HID, D)
+            wo = exps[:, 6144:9216].view(2, D, EXP_HID)
+            su, sv = torch.bmm(wuv, u_rms.view(1, D, 1).expand(2, D, 1)).squeeze(-1).chunk(2, dim=-1)
+            hid = torch.tanh(su + biases) * (sv - biases)
+            outs = torch.bmm(wo, hid.unsqueeze(-1)).squeeze(-1)
+            return w1 * outs[0] + w2 * outs[1], e1, e2
+
+        tok = int(seq_ids[pos])
+        prev1 = int(seq_ids[pos - 1]) if pos >= 1 else 0
+        prev2 = int(seq_ids[pos - 2]) if pos >= 2 else 0
+        prev3 = int(seq_ids[pos - 3]) if pos >= 3 else 0
+        m32 = 0xFFFFFFFF
+        bi = (((prev1 * 1315423911) & m32) ^ ((tok * 2654435761 + 97) & m32)) & 4095
+        tri = (((prev2 * 2246822519) & m32) ^ ((prev1 * 3266489917) & m32) ^ ((tok * 668265263 + 53) & m32)) & 4095
+        fg = (((prev3 * 1597334677) & m32) ^ ((prev2 * 3812015801) & m32) ^ ((prev1 * 2246822519) & m32) ^ ((tok * 3266489917 + 71) & m32)) & 4095
+        ep1 = (bi ^ ((tok * 31) & m32)) & 511
+        ep2 = (tri ^ ((prev1 * 17) & m32) ^ ((fg << 1) & m32)) & 1023
+
+        # Stage 1
+        e_v1, h_e1, m_ep1 = ctx["e_vocab"], ctx["h_engram"], ctx["m_ep_val"]
+        raw_in = (e_v1[tok] + g_sc[0] * (0.62 * h_e1[bi] + 0.38 * h_e1[tri])) * gates  # type: ignore[index]
+        x = _norm1(raw_in)
+        h0 = _mera_step(x + g_sc[1] * m_ep1[ep1] * gates, x, 0, ctx["mera1"], ctx["lat1_buf"], LAGS_7)  # type: ignore[index]
+
+        swi1 = ctx["swi1"]
+        attn1 = ctx["attn1"]
+        h1 = _norm1(h0 + g_sc[3] * _attn_step(_rms1(h0, 1), 0, attn1[0]) * gates)  # type: ignore[index]
+        h1 = _norm1(h1 + g_sc[8] * _swi_step(_rms1(h1, 2), swi1[0]) * gates)  # type: ignore[index]
+        h1 = _norm1(h1 + g_sc[8] * _swi_step(_rms1(h1, 3), swi1[1]) * gates)  # type: ignore[index]
+
+        h2 = _norm1(h1 + g_sc[6] * _attn_step(_rms1(h1, 4), 1, attn1[1]) * gates)  # type: ignore[index]
+        h2 = _norm1(h2 + g_sc[8] * _swi_step(_rms1(h2, 5), swi1[2]) * gates)  # type: ignore[index]
+        h2 = _norm1(h2 + g_sc[8] * _swi_step(_rms1(h2, 6), swi1[3]) * gates)  # type: ignore[index]
+
+        z = h2 + g_sc[7] * torch.matmul(torch.tanh(torch.matmul(_rms1(h2, 7), ctx["tm1_up_t"])), ctx["tm1_dn_t"])  # type: ignore[arg-type]
+        stm1: torch.Tensor = ctx["stm1"]  # type: ignore[assignment]
+        stm1.mul_(0.60).add_(z, alpha=0.40)
+        u_in = _norm1((z + 0.30 * stm1) * gates)
+
+        u_rms = _rms1(u_in, 8)
+        moe1, e1, e2 = _pk_moe_step(u_rms, ctx["pk1"], ctx["moe1"], self.proc_bias_65536)  # type: ignore[arg-type]
+        h3 = _norm1(u_in + g_sc[4] * (moe1 + g_sc[9] * torch.matmul(moe1, ctx["w_bridge1_t"])) * gates)  # type: ignore[arg-type]
+        pre_root = _norm1(h3 + g_sc[8] * _swi_step(_rms1(h3, 9), swi1[4]) * gates)  # type: ignore[index]
+        h_out_1 = _norm1(torch.matmul(pre_root, ctx["t_root1_t"]) * gates)  # type: ignore[arg-type]
+
+        # Stage 2
+        e_v2, h_e2, m_ep2 = ctx["e_vocab2"], ctx["h_engram2"], ctx["m_ep2"]
+        raw_d0 = (
+            e_v2[tok]  # type: ignore[index]
+            + g_sc[10] * (0.62 * h_e2[fg] + 0.38 * h_e2[tri])  # type: ignore[index]
+            + g_sc[19] * torch.matmul(_rms1(h_out_1, 10), ctx["w_hw_t"])  # type: ignore[arg-type]
+        ) * gates
+        d_in = _norm1(raw_d0)
+        d0 = _mera_step(d_in + g_sc[11] * m_ep2[ep2] * gates, d_in, 11, ctx["mera2"], ctx["lat2_buf"], LAGS_DEEP)  # type: ignore[index]
+
+        swi2 = ctx["swi2"]
+        attn2 = ctx["attn2"]
+        d1 = _norm1(d0 + g_sc[13] * _attn_step(_rms1(d0, 12), 2, attn2[0]) * gates)  # type: ignore[index]
+        d1 = _norm1(d1 + g_sc[17] * _swi_step(_rms1(d1, 13), swi2[0]) * gates)  # type: ignore[index]
+        d1 = _norm1(d1 + g_sc[17] * _swi_step(_rms1(d1, 14), swi2[1]) * gates)  # type: ignore[index]
+
+        d2 = _norm1(d1 + g_sc[14] * _attn_step(_rms1(d1, 15), 3, attn2[1]) * gates)  # type: ignore[index]
+        d2 = _norm1(d2 + g_sc[17] * _swi_step(_rms1(d2, 16), swi2[2]) * gates)  # type: ignore[index]
+        d2 = _norm1(d2 + g_sc[17] * _swi_step(_rms1(d2, 17), swi2[3]) * gates)  # type: ignore[index]
+
+        z2 = d2 + g_sc[15] * torch.matmul(torch.tanh(torch.matmul(_rms1(d2, 18), ctx["tm2_up_t"])), ctx["tm2_dn_t"])  # type: ignore[arg-type]
+        stm2: torch.Tensor = ctx["stm2"]  # type: ignore[assignment]
+        stm2.mul_(0.88).add_(z2, alpha=0.12)
+        u_in_2 = _norm1((z2 + 0.30 * stm2) * gates)
+
+        u2_rms = _rms1(u_in_2, 19)
+        moe2, e1d, e2d = _pk_moe_step(u2_rms, ctx["pk2"], ctx["moe2"], self.proc_bias_deep_65536)  # type: ignore[arg-type]
+        d3 = _norm1(u_in_2 + g_sc[16] * (moe2 + g_sc[18] * torch.matmul(moe2, ctx["w_bridge2_t"])) * gates)  # type: ignore[arg-type]
+        pre_root2 = _norm1(d3 + g_sc[17] * _swi_step(_rms1(d3, 20), swi2[4]) * gates)  # type: ignore[index]
+        h_out_2 = _norm1(torch.matmul(pre_root2, ctx["t_root2_t"]) * gates)  # type: ignore[arg-type]
+
+        shards = [e1, e2, e1d + 65_536, e2d + 65_536] if record_shards else []
+        return torch.cat([h_out_1, h_out_2], dim=-1), shards
+
+    @torch.no_grad()
     def generate(
         self,
         codec: ArchAngel2048Codec,
@@ -1202,6 +1451,7 @@ class ArchAngel17BMeraGPU(nn.Module):
         vev: float = 246.22,
         raw_prefix: Optional[str] = None,
         return_stats: bool = False,
+        use_kv_cache: bool = True,
     ):
         self.eval()
         prefix_text = raw_prefix if raw_prefix is not None else f"Q: {prompt.strip()}\nA: "
@@ -1211,15 +1461,42 @@ class ArchAngel17BMeraGPU(nn.Module):
         chosen_logps: List[float] = []
         visited_shards: List[int] = []
         first_re = 1.0
-        for step in range(max_new_tokens):
-            inp = torch.tensor([ids[-192:]], dtype=torch.long, device=device)
-            h_out, env, _, inter = self.forward_hidden(inp, vev=vev, return_intermediates=return_stats)
-            if return_stats and inter is not None and len(visited_shards) < 4:
-                for sk in ("e1", "e2", "e1_deep", "e2_deep"):
-                    sid = int(inter[sk][0, -1].item()) + (65_536 if sk.endswith("_deep") else 0)
+
+        ctx: Optional[Dict[str, object]] = None
+        h_last: Optional[torch.Tensor] = None
+        env: Optional[torch.Tensor] = None
+        if use_kv_cache:
+            ids = ids[-192:]
+            ctx = self._build_decode_ctx(len(ids) + max_new_tokens + 4, vev=vev)
+            env = ctx["env"]  # type: ignore[assignment]
+            for p_idx in range(len(ids)):
+                h_last, step_shards = self._forward_step_cached(
+                    ids, p_idx, ctx, record_shards=(return_stats and p_idx == len(ids) - 1)
+                )
+            if return_stats:
+                for sid in step_shards:
                     if sid not in visited_shards and len(visited_shards) < 4:
                         visited_shards.append(sid)
-            log_p, r_e = self.hierarchical_log_probs_2048(h_out[0, -1], env)
+
+        for step in range(max_new_tokens):
+            if use_kv_cache and ctx is not None and env is not None:
+                if step > 0:
+                    h_last, step_shards = self._forward_step_cached(ids, len(ids) - 1, ctx, record_shards=return_stats)
+                    if return_stats and len(visited_shards) < 4:
+                        for sid in step_shards:
+                            if sid not in visited_shards and len(visited_shards) < 4:
+                                visited_shards.append(sid)
+                assert h_last is not None
+                log_p, r_e = self.hierarchical_log_probs_2048(h_last, env)
+            else:
+                inp = torch.tensor([ids[-192:]], dtype=torch.long, device=device)
+                h_out, env_u, _, inter = self.forward_hidden(inp, vev=vev, return_intermediates=return_stats)
+                if return_stats and inter is not None and len(visited_shards) < 4:
+                    for sk in ("e1", "e2", "e1_deep", "e2_deep"):
+                        sid = int(inter[sk][0, -1].item()) + (65_536 if sk.endswith("_deep") else 0)
+                        if sid not in visited_shards and len(visited_shards) < 4:
+                            visited_shards.append(sid)
+                log_p, r_e = self.hierarchical_log_probs_2048(h_out[0, -1], env_u)
             if step == 0:
                 first_re = float(r_e.item())
             raw_log_p = log_p.clone() if return_stats else log_p
@@ -1411,6 +1688,29 @@ def clean_gsm8k_answer(raw_ans: str) -> Optional[str]:
 
 
 def _extract_qa_from_row(row: Dict[str, object]) -> Optional[Tuple[str, str]]:
+    if "question" in row and isinstance(row.get("choices"), dict) and "answerKey" in row:
+        q = re.sub(r"\s+", " ", str(row.get("question") or "")).strip()
+        choices = row["choices"]
+        labels = [str(x).strip() for x in (choices.get("label") or [])]  # type: ignore[union-attr]
+        texts = [re.sub(r"\s+", " ", str(x).strip()) for x in (choices.get("text") or [])]  # type: ignore[union-attr]
+        ak = str(row.get("answerKey") or "").strip()
+        if q and ak and labels and len(labels) == len(texts) and ak in labels:
+            ans_txt = texts[labels.index(ak)].strip()
+            if ans_txt:
+                ans_sent = ans_txt[0].upper() + ans_txt[1:]
+                if not ans_sent.endswith((".", "!", "?")):
+                    ans_sent += "."
+                if "which of the following" not in q.lower() and len(ans_sent) >= 22:
+                    cleaned = clean_complete_answer(ans_sent)
+                    if cleaned:
+                        return q[:260], cleaned
+                opts = "; ".join(f"{lbl}) {txt.rstrip('.')}" for lbl, txt in zip(labels, texts))
+                q_full = f"{q} Options: {opts}."
+                if len(q_full) <= 260:
+                    cleaned = clean_complete_answer(f"{ak}) {ans_sent}")
+                    if cleaned:
+                        return q_full, cleaned
+        return None
     if "instruction" in row and "output" in row:
         inst = re.sub(r"\s+", " ", str(row.get("instruction") or "")).strip()
         inp = re.sub(r"\s+", " ", str(row.get("input") or "")).strip()
@@ -1492,28 +1792,33 @@ def load_custom_qa_pairs(path: str | Path) -> List[Tuple[str, str]]:
 
 def _download_hf_parquet_file(dataset: str, config: str, split: str, cache_dir: Path) -> Optional[Path]:
     cache_dir.mkdir(parents=True, exist_ok=True)
-    safe_name = dataset.replace("/", "__") + f"__{split}__0.parquet"
-    dest = cache_dir / safe_name
+    if config in ("default", "main", "everyday-conversations", "generation"):
+        legacy_dest = cache_dir / (dataset.replace("/", "__") + f"__{split}__0.parquet")
+        if legacy_dest.exists() and legacy_dest.stat().st_size > 1024:
+            return legacy_dest
+    safe_cfg = config.replace("/", "_")
+    dest = cache_dir / (dataset.replace("/", "__") + f"__{safe_cfg}__{split}__0.parquet")
     if dest.exists() and dest.stat().st_size > 1024:
         return dest
     api_url = f"https://huggingface.co/api/datasets/{dataset}/parquet"
-    req = urllib.request.Request(api_url, headers={"User-Agent": "ArchAngel-17B-Trainer/3.0"})
+    req = urllib.request.Request(api_url, headers={"User-Agent": "ArchAngel-17B-Trainer/4.2"})
     with urllib.request.urlopen(req, timeout=20) as resp:
         info = json.loads(resp.read().decode("utf-8"))
     cfg_node = info.get(config) or info.get("default") or (next(iter(info.values())) if info else {})
     urls = (cfg_node or {}).get(split) or []
     if not urls:
         return None
-    dl_req = urllib.request.Request(urls[0], headers={"User-Agent": "ArchAngel-17B-Trainer/3.0"})
+    dl_req = urllib.request.Request(urls[0], headers={"User-Agent": "ArchAngel-17B-Trainer/4.2"})
     with urllib.request.urlopen(dl_req, timeout=60) as resp:
         dest.write_bytes(resp.read())
     return dest
 
 
 def load_hf_parquet_corpora(
-    dataset_mix: str = "all_7_corpora_shuffled",
-    max_pairs: int = 60_000,
+    dataset_mix: str = "all_10_corpora_shuffled",
+    max_pairs: int = 65_000,
     cache_dir: str | Path = "/tmp/archangel_hf_cache",
+    shuffle_rows_seed: Optional[int] = None,
 ) -> Tuple[List[Tuple[str, str]], List[str]]:
     if max_pairs <= 0:
         return [], []
@@ -1535,8 +1840,8 @@ def load_hf_parquet_corpora(
             ("openai/gsm8k", "main", "train", int(max_pairs * 0.35)),
             ("truthfulqa/truthful_qa", "generation", "validation", 817),
         ]
-    else:
-        # All 7 corpora shuffled together!
+    elif dataset_mix == "all_7_corpora_shuffled":
+        # Canonical 7-corpus mix (kept intact for exact val_online split invariance!)
         specs = [
             ("yahma/alpaca-cleaned", "default", "train", int(max_pairs * 0.32)),
             ("databricks/databricks-dolly-15k", "default", "train", int(max_pairs * 0.18)),
@@ -1546,14 +1851,29 @@ def load_hf_parquet_corpora(
             ("HuggingFaceTB/smoltalk", "everyday-conversations", "train", int(max_pairs * 0.08)),
             ("truthfulqa/truthful_qa", "generation", "validation", 817),
         ]
+    else:
+        # All 10 corpora shuffled across full Parquet tables!
+        specs = [
+            ("yahma/alpaca-cleaned", "default", "train", int(max_pairs * 0.24)),
+            ("garage-bAInd/Open-Platypus", "default", "train", int(max_pairs * 0.16)),
+            ("databricks/databricks-dolly-15k", "default", "train", int(max_pairs * 0.14)),
+            ("allenai/sciq", "default", "train", int(max_pairs * 0.14)),
+            ("OpenAssistant/oasst1", "default", "train", int(max_pairs * 0.10)),
+            ("openai/gsm8k", "main", "train", int(max_pairs * 0.09)),
+            ("HuggingFaceTB/smoltalk", "everyday-conversations", "train", int(max_pairs * 0.06)),
+            ("allenai/ai2_arc", "ARC-Easy", "train", 2251),
+            ("allenai/ai2_arc", "ARC-Challenge", "train", 1119),
+            ("truthfulqa/truthful_qa", "generation", "validation", 817),
+        ]
 
     collected: List[Tuple[str, str]] = []
     sources_used: List[str] = []
 
-    for repo, cfg, split, quota in specs:
+    for spec_idx, (repo, cfg, split, quota) in enumerate(specs):
         if quota <= 0:
             continue
         got: List[Tuple[str, str]] = []
+        row_rng = np.random.default_rng(int(shuffle_rows_seed) + spec_idx * 997) if shuffle_rows_seed is not None else None
         try:
             pq_path = _download_hf_parquet_file(repo, cfg, split, cdir)
             if not pq_path:
@@ -1586,12 +1906,20 @@ def load_hf_parquet_corpora(
                         ac = clean_complete_answer(str(txt))
                         if ac:
                             best_reply[spid] = (rv, ac)
-                for spid, (_, ac) in best_reply.items():
-                    got.append((prompters[spid], ac))
+                keys = list(best_reply.keys())
+                if row_rng is not None and keys:
+                    order = row_rng.permutation(len(keys))
+                    keys = [keys[int(i)] for i in order]
+                for spid in keys:
+                    got.append((prompters[spid], best_reply[spid][1]))
                     if len(got) >= quota:
                         break
             elif repo == "HuggingFaceTB/smoltalk" and "messages" in cols:
-                for msgs in table["messages"].to_pylist():
+                convos = table["messages"].to_pylist()
+                if row_rng is not None and convos:
+                    order = row_rng.permutation(len(convos))
+                    convos = [convos[int(i)] for i in order]
+                for msgs in convos:
                     if not isinstance(msgs, list):
                         continue
                     for idx in range(len(msgs) - 1):
@@ -1606,20 +1934,37 @@ def load_hf_parquet_corpora(
                     if len(got) >= quota:
                         break
             else:
-                want_cols = [c for c in ("instruction", "input", "output", "context", "response", "question", "correct_answer", "support", "answer", "best_answer") if c in cols]
-                for row in table.select(want_cols).to_pylist():
-                    qa = _extract_qa_from_row(row)
-                    if qa:
-                        got.append(qa)
-                        if len(got) >= quota:
-                            break
+                want_cols = [
+                    c for c in (
+                        "instruction", "input", "output", "context", "response",
+                        "question", "choices", "answerKey", "correct_answer", "support",
+                        "answer", "best_answer",
+                    ) if c in cols
+                ]
+                rows = table.select(want_cols).to_pylist()
+                if row_rng is not None and rows:
+                    order = row_rng.permutation(len(rows))
+                    for i in order:
+                        qa = _extract_qa_from_row(rows[int(i)])
+                        if qa:
+                            got.append(qa)
+                            if len(got) >= quota:
+                                break
+                else:
+                    for row in rows:
+                        qa = _extract_qa_from_row(row)
+                        if qa:
+                            got.append(qa)
+                            if len(got) >= quota:
+                                break
         except Exception as exc:
-            print(f"[HF Parquet] skipped {repo}: {exc}")
+            print(f"[HF Parquet] skipped {repo} ({cfg}): {exc}")
             got = []
 
         if got:
             collected.extend(got)
-            sources_used.append(f"{repo}:{len(got)}")
+            tag = f"{repo}/{cfg}" if cfg not in ("default", "main", "everyday-conversations", "generation") else repo
+            sources_used.append(f"{tag}:{len(got)}")
     return collected, sources_used
 
 
@@ -1734,8 +2079,8 @@ def train_archangel_gpu(
     batch_size: int = 32,
     lr: float = 6e-3,
     weight_decay: float = 1e-4,
-    dataset_mix: str = "all_7_corpora_shuffled",
-    max_online_pairs: int = 60_000,
+    dataset_mix: str = "all_10_corpora_shuffled",
+    max_online_pairs: int = 65_000,
     max_seq_len: int = 128,
     custom_data: Optional[str | Path] = None,
     resume_bin: Optional[str | Path] = None,
@@ -1752,7 +2097,7 @@ def train_archangel_gpu(
     head2_gain: Optional[float] = None,
 ) -> Dict[str, object]:
     # Fixed `seed` protects the 600-example held-out validation split across all stages!
-    # `shuffle_seed` drives fresh without-replacement batch shuffling on every run.
+    # `shuffle_seed` drives fresh full-table row & without-replacement batch shuffling on every run.
     shuf_seed = int(shuffle_seed) if shuffle_seed is not None else int(time.time() * 1000) & 0x7FFFFFFF
     torch.manual_seed(shuf_seed)
     split_rng = np.random.default_rng(seed)
@@ -1774,8 +2119,89 @@ def train_archangel_gpu(
 
     online_pairs: List[Tuple[str, str]] = []
     online_sources: List[str] = []
+    val_online: List[Tuple[List[int], int]] = []
+    train_online: List[Tuple[List[int], int]] = []
+    val_raw_qs: List[str] = []
+    train_online_raw: List[Tuple[str, str]] = []
+
     if max_online_pairs > 0 and dataset_mix != "custom_upload":
-        online_pairs, online_sources = load_hf_parquet_corpora(dataset_mix=dataset_mix, max_pairs=max_online_pairs)
+        if max_online_pairs >= 5000:
+            # Lock the exact canonical 600-item val_online (558 hashes, seed=20261226)
+            # from the unshuffled 7-corpus split so val_ce stays comparable across v3/v4/v4.1/v4.2!
+            from src.archangel_ensemble_coordinator import build_val_question_hashes, normalize_question_hash
+
+            canon_pairs, _ = load_hf_parquet_corpora("all_7_corpora_shuffled", max_pairs=60_000, shuffle_rows_seed=None)
+            canon_128: List[Tuple[Tuple[str, str], Tuple[List[int], int]]] = []
+            for q_raw, a_raw in canon_pairs:
+                pre = codec.encode2048(f"Q: {q_raw}\nA: ")
+                ans = codec.encode2048(a_raw)
+                if ans and len(pre) < val_split_len - 4 and len(pre) + len(ans) + 1 <= val_split_len:
+                    full = pre + ans + [EOS_TOK]
+                    ans_start = len(pre) - 1
+                    if len(full) - 1 > ans_start:
+                        canon_128.append(((q_raw, a_raw), (full, ans_start)))
+            if canon_128:
+                perm = split_rng.permutation(len(canon_128))
+                val_count = min(600, max(60, len(canon_128) // 25))
+                val_raw_qs = [canon_128[int(i)][0][0] for i in perm[:val_count]]
+                val_online = [canon_128[int(i)][1] for i in perm[:val_count]]
+                val_online.sort(key=lambda it: len(it[0]))
+            locked_val_hashes = build_val_question_hashes(val_raw_qs)
+
+            online_pairs, online_sources = load_hf_parquet_corpora(
+                dataset_mix=dataset_mix,
+                max_pairs=max_online_pairs,
+                shuffle_rows_seed=shuf_seed,
+            )
+            for q_raw, a_raw in online_pairs:
+                if normalize_question_hash(q_raw) in locked_val_hashes:
+                    continue
+                pre = codec.encode2048(f"Q: {q_raw}\nA: ")
+                ans = codec.encode2048(a_raw)
+                if not ans or len(pre) >= online_max_len - 4 or len(pre) + len(ans) + 1 > online_max_len:
+                    continue
+                full = pre + ans + [EOS_TOK]
+                ans_start = len(pre) - 1
+                if len(full) - 1 > ans_start:
+                    train_online_raw.append((q_raw, a_raw))
+                    train_online.append((full, ans_start))
+        else:
+            online_pairs, online_sources = load_hf_parquet_corpora(
+                dataset_mix=dataset_mix, max_pairs=max_online_pairs, shuffle_rows_seed=shuf_seed
+            )
+            canonical_128_online: List[Tuple[Tuple[str, str], Tuple[List[int], int]]] = []
+            extra_long_online: List[Tuple[Tuple[str, str], Tuple[List[int], int]]] = []
+            for q_raw, a_raw in online_pairs:
+                pre = codec.encode2048(f"Q: {q_raw}\nA: ")
+                ans = codec.encode2048(a_raw)
+                if not ans:
+                    continue
+                tot_len = len(pre) + len(ans) + 1
+                full = pre + ans + [EOS_TOK]
+                ans_start = len(pre) - 1
+                if len(full) - 1 <= ans_start:
+                    continue
+                if len(pre) < val_split_len - 4 and tot_len <= val_split_len:
+                    canonical_128_online.append(((q_raw, a_raw), (full, ans_start)))
+                elif len(pre) < online_max_len - 4 and val_split_len < tot_len <= online_max_len:
+                    extra_long_online.append(((q_raw, a_raw), (full, ans_start)))
+            if canonical_128_online:
+                perm = split_rng.permutation(len(canonical_128_online))
+                val_count = min(600, max(60, len(canonical_128_online) // 25))
+                val_raw_qs = [canonical_128_online[int(i)][0][0] for i in perm[:val_count]]
+                val_online = [canonical_128_online[int(i)][1] for i in perm[:val_count]]
+                val_online.sort(key=lambda it: len(it[0]))
+                train_online_raw = [canonical_128_online[int(i)][0] for i in perm[val_count:]]
+                train_online = [canonical_128_online[int(i)][1] for i in perm[val_count:]]
+                if extra_long_online:
+                    from src.archangel_ensemble_coordinator import build_val_question_hashes, normalize_question_hash
+
+                    extra_val_hashes = build_val_question_hashes(val_raw_qs)
+                    for (q_x, a_x), comp_x in extra_long_online:
+                        if normalize_question_hash(q_x) not in extra_val_hashes:
+                            train_online_raw.append((q_x, a_x))
+                            train_online.append(comp_x)
+
     if device.type == "cpu":
         torch.set_num_threads(max(1, os.cpu_count() or 4))
 
@@ -1785,47 +2211,6 @@ def train_archangel_gpu(
 
     all_dialogues = list(core_pairs) + custom_pairs + online_pairs
     base_core_eval = compile_examples(codec, core_pairs + custom_pairs, max_seq_len=core_max_len)
-
-    # Canonical <=128-token split keeps `val_online` (600 items, seed=20261226)
-    # strictly identical and untouched across v3, v4, and v4.1!
-    canonical_128_online: List[Tuple[Tuple[str, str], Tuple[List[int], int]]] = []
-    extra_long_online: List[Tuple[Tuple[str, str], Tuple[List[int], int]]] = []
-    for q_raw, a_raw in online_pairs:
-        pre = codec.encode2048(f"Q: {q_raw}\nA: ")
-        ans = codec.encode2048(a_raw)
-        if not ans:
-            continue
-        tot_len = len(pre) + len(ans) + 1
-        full = pre + ans + [EOS_TOK]
-        ans_start = len(pre) - 1
-        if len(full) - 1 <= ans_start:
-            continue
-        if len(pre) < val_split_len - 4 and tot_len <= val_split_len:
-            canonical_128_online.append(((q_raw, a_raw), (full, ans_start)))
-        elif len(pre) < online_max_len - 4 and val_split_len < tot_len <= online_max_len:
-            extra_long_online.append(((q_raw, a_raw), (full, ans_start)))
-
-    val_online: List[Tuple[List[int], int]] = []
-    train_online: List[Tuple[List[int], int]] = []
-    val_raw_qs: List[str] = []
-    train_online_raw: List[Tuple[str, str]] = []
-    if canonical_128_online:
-        perm = split_rng.permutation(len(canonical_128_online))
-        val_count = min(600, max(60, len(canonical_128_online) // 25))
-        val_raw_qs = [canonical_128_online[int(i)][0][0] for i in perm[:val_count]]
-        val_online = [canonical_128_online[int(i)][1] for i in perm[:val_count]]
-        val_online.sort(key=lambda it: len(it[0]))
-        train_online_raw = [canonical_128_online[int(i)][0] for i in perm[val_count:]]
-        train_online = [canonical_128_online[int(i)][1] for i in perm[val_count:]]
-
-        if extra_long_online:
-            from src.archangel_ensemble_coordinator import build_val_question_hashes, normalize_question_hash
-
-            extra_val_hashes = build_val_question_hashes(val_raw_qs)
-            for (q_x, a_x), comp_x in extra_long_online:
-                if normalize_question_hash(q_x) not in extra_val_hashes:
-                    train_online_raw.append((q_x, a_x))
-                    train_online.append(comp_x)
 
     ensemble_audit: Optional[Dict[str, object]] = None
     compiled_core = base_core_eval
@@ -1971,7 +2356,7 @@ def train_archangel_gpu(
     use_amp = device.type == "cuda"
 
     print(
-        f"[ArchAngel-17B v4.1] device={device} resumed={resumed} shuffle_seed={shuf_seed} "
+        f"[ArchAngel-17B v4.2] device={device} resumed={resumed} shuffle_seed={shuf_seed} "
         f"floats={TOTAL_FLOATS:,} ({len(SLICES)} slices) core={len(compiled_core)} train_online={len(train_online)} val_online={len(val_online)} "
         f"core_share={eff_core_share:.3f} s1_scale={eff_s1_scale:.3f} s2_warmup={eff_s2_warmup} "
         f"g_head2={float(p_h2.item()):.3f} sources={online_sources} steps={steps} batch={batch_size} lr={lr} amp={use_amp}",
@@ -2122,7 +2507,7 @@ def train_archangel_gpu(
         },
     )
     print(
-        f"[Exported v4.1] {out_bin} ({TOTAL_BYTES:,} bytes, sha256={str(meta['sha256'])[:16]}..., "
+        f"[Exported v4.2] {out_bin} ({TOTAL_BYTES:,} bytes, sha256={str(meta['sha256'])[:16]}..., "
         f"core_ce={core_eval_ce:.4f}, val_ce={meta['val_loss']}, g_head2={stage2_gates['g_head2']:.4f})",
         flush=True,
     )
@@ -2241,7 +2626,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--batch-size", type=int, default=None)
     parser.add_argument("--lr", type=float, default=None)
     parser.add_argument("--weight-decay", type=float, default=1e-4)
-    parser.add_argument("--dataset-mix", default="all_7_corpora_shuffled")
+    parser.add_argument("--dataset-mix", default="all_10_corpora_shuffled")
     parser.add_argument("--max-online-pairs", type=int, default=None)
     parser.add_argument("--max-seq-len", type=int, default=None)
     parser.add_argument("--custom-data", default=None)

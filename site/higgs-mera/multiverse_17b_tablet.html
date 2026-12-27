@@ -228,6 +228,7 @@ input[type=range] { flex: 1; min-width: 110px; accent-color: var(--cy); height: 
 .ens-legend-items { display: flex; flex-wrap: wrap; gap: 0.58rem; align-items: center; }
 .ens-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 0.22rem; vertical-align: middle; }
 #ensInspectText { color: #7dd3fc; font-weight: 600; }
+.inline-code { background: #0c182d; padding: 0.06rem 0.30rem; border-radius: 4px; color: #7dd3fc; font-family: var(--mono); font-size: 0.92em; border: 1px solid #1e3557; }
 </style>
 </head>
 <body>
@@ -241,6 +242,7 @@ input[type=range] { flex: 1; min-width: 110px; accent-color: var(--cy); height: 
   </div>
   <div class="controls">
     <button type="button" class="warn" onclick="runOODTest()">🛡 OOD Watchdog</button>
+    <button type="button" class="accent" onclick="runTabletBenchmark16()">🧪 16-Prompt Eval</button>
     <button type="button" class="danger" onclick="setSingularity()">❄️ v=0 (7.625)</button>
     <button type="button" class="primary" onclick="restoreSM()">⚡ SM 246.22 GeV</button>
     <button type="button" onclick="toggleFullscreen()">⛶ Fullscreen</button>
@@ -289,7 +291,7 @@ input[type=range] { flex: 1; min-width: 110px; accent-color: var(--cy); height: 
   <!-- Left Column: ArchAngel 4-Role Council, Conversational MERA & <200ms IndexedDB BPTT Teacher -->
   <div class="card">
     <div class="card-hdr">
-      <span>ArchAngel 4-Role Byzantine Council • `32×64` Dual-Head Softmax • IndexedDB LTM</span>
+      <span>ArchAngel 4-Role Byzantine Council • <code class="inline-code">32×64</code> Dual-Head Softmax • IndexedDB LTM</span>
       <div style="display:flex;align-items:center;gap:0.42rem;flex-wrap:wrap;">
         <label class="toggle-pill" style="min-height:26px;padding:0.16rem 0.48rem;font-size:0.65rem;">
           <input type="checkbox" id="ensembleModeToggle" checked onchange="savePrefs()">
@@ -330,7 +332,7 @@ input[type=range] { flex: 1; min-width: 110px; accent-color: var(--cy); height: 
 
     <div style="border-top:1px solid var(--bdr);padding-top:0.5rem;display:flex;flex-direction:column;gap:0.4rem;">
       <div class="card-hdr" style="font-size:0.73rem;">
-        <span>⚡ `&lt;200ms` 1-Click Sparse BPTT Teacher (`Uint32Array(2048)` Bitset → IndexedDB Shard Commit)</span>
+        <span>⚡ <code class="inline-code">&lt;200ms</code> 1-Click Sparse BPTT Teacher (<code class="inline-code">Uint32Array(2048)</code> Bitset → IndexedDB Shard Commit)</span>
         <span class="mono" id="teachTimer" style="color:#f9a8d4">IndexedDB Synced</span>
       </div>
       <div class="teach-grid">
@@ -362,10 +364,11 @@ input[type=range] { flex: 1; min-width: 110px; accent-color: var(--cy); height: 
       </div>
     </div>
     <div class="slider-row">
-      <span>Higgs VEV `v`:</span>
+      <span>Higgs VEV <code class="inline-code">v</code>:</span>
       <input type="range" id="vevSlider" min="0" max="300" step="1" value="246.22" oninput="setVev(parseFloat(this.value))">
-      <span>Watchdog `τ_E`:</span>
+      <span>Watchdog <code class="inline-code">τ_E</code>:</span>
       <input type="range" id="tauSlider" min="0.25" max="0.90" step="0.02" value="0.54" oninput="tauE=parseFloat(this.value);savePrefs()">
+      <button type="button" onclick="clearChatHistory()" style="padding:0.25rem 0.52rem;font-size:0.68rem;min-height:28px;">🧹 Clear Chat</button>
       <button type="button" onclick="clearIndexedDB()" style="padding:0.25rem 0.52rem;font-size:0.68rem;min-height:28px;">🧹 Reset IDB</button>
     </div>
 
@@ -388,26 +391,26 @@ input[type=range] { flex: 1; min-width: 110px; accent-color: var(--cy); height: 
 
     <div class="canvas-grid" id="physicsGrid">
       <div>
-        <div class="mono" style="font-size:0.67rem;color:var(--mut);margin-bottom:0.2rem;">1. Touch-Draggable Mexican-Hat &amp; `S⁶³` Yukawa Gates</div>
+        <div class="mono" style="font-size:0.67rem;color:var(--mut);margin-bottom:0.2rem;">1. Touch-Draggable Mexican-Hat &amp; <code class="inline-code">S⁶³</code> Yukawa Gates</div>
         <canvas id="cvHat" width="400" height="182" style="cursor:ew-resize"></canvas>
       </div>
       <div>
-        <div class="mono" style="font-size:0.67rem;color:var(--mut);margin-bottom:0.2rem;">2. `2×256×256` (131,072-Shard = 34.36B) Multiverse Map</div>
+        <div class="mono" style="font-size:0.67rem;color:var(--mut);margin-bottom:0.2rem;">2. <code class="inline-code">2×256×256</code> (131,072-Shard = 34.36B) Multiverse Map</div>
         <canvas id="cvMultiverse" width="400" height="182"></canvas>
       </div>
       <div>
-        <div class="mono" style="font-size:0.67rem;color:var(--mut);margin-bottom:0.2rem;">3. Dual-Stage 193-Tok MERA Cone (`1..64` / `1..96`) + 4L RoPE</div>
+        <div class="mono" style="font-size:0.67rem;color:var(--mut);margin-bottom:0.2rem;">3. Dual-Stage 193-Tok MERA Cone (<code class="inline-code">1..64</code> / <code class="inline-code">1..96</code>) + 4L RoPE</div>
         <canvas id="cvCone" width="400" height="182"></canvas>
       </div>
       <div>
-        <div class="mono" style="font-size:0.67rem;color:var(--mut);margin-bottom:0.2rem;">4. Cluster CE Loss, Bitset Sparsity `%` &amp; Web Grounding</div>
+        <div class="mono" style="font-size:0.67rem;color:var(--mut);margin-bottom:0.2rem;">4. Cluster CE Loss, Bitset Sparsity <code class="inline-code">%</code> &amp; Web Grounding</div>
         <canvas id="cvMetrics" width="400" height="182"></canvas>
       </div>
     </div>
 
     <div class="mono" style="font-size:0.64rem;color:var(--mut);line-height:1.45;">
-      <strong>16.00 MiB v4 Dual-Stage Core (`Float32Array(4194304)` = `16,777,216 B`, 27 Slices, 4 Layers, 256 Experts, 21 Gammas) + `34,359,738,368`-Param (`2³⁵`) Virtual Multiverse:</strong>
-      `2×256×256 = 131,072` Product-Key Virtual Expert Shards (`262,144` virtual params/shard) synthesized deterministically on `S⁶³` with sparse learned deltas persisted in <strong>IndexedDB</strong> (`ArchAngel17B_MultiverseDB`) and settings in <strong>DomStorage</strong> (`localStorage`). Legacy v3 `8.00 MiB` `.bin` checkpoints auto-upgrade losslessly on import.
+      <strong>16.00 MiB v4 Dual-Stage Core (<code class="inline-code">Float32Array(4194304)</code> = <code class="inline-code">16,777,216 B</code>, 27 Slices, 4 Layers, 256 Experts, 21 Gammas) + <code class="inline-code">34,359,738,368</code>-Param (<code class="inline-code">2³⁵</code>) Virtual Multiverse:</strong>
+      <code class="inline-code">2×256×256 = 131,072</code> Product-Key Virtual Expert Shards (<code class="inline-code">262,144</code> virtual params/shard) synthesized deterministically on <code class="inline-code">S⁶³</code> with sparse learned deltas persisted in <strong>IndexedDB</strong> (<code class="inline-code">ArchAngel17B_MultiverseDB</code>) and settings in <strong>DomStorage</strong> (<code class="inline-code">localStorage</code>). Legacy v3 <code class="inline-code">8.00 MiB</code> <code class="inline-code">.bin</code> checkpoints auto-upgrade losslessly on import.
     </div>
   </div>
 </div>
@@ -2270,151 +2273,221 @@ function ensureRuntimeReady() {
   }
 }
 
-// Zero-eval recursive-descent arithmetic & scientific expression solver
+// Zero-eval recursive-descent arithmetic, percent, average, linear-equation & scientific solver
 function trySolveMathQuery(rawQuery) {
+  function fmtNum(val) {
+    if (Math.abs(val - Math.round(val)) < 1e-11 && Math.abs(val) < 1e15) {
+      return Math.round(val).toString();
+    }
+    return Number(val.toPrecision(12)).toString();
+  }
+
+  function evalSafeExpr(exprStr, extraVars) {
+    const FN_MAP = {
+      sqrt: Math.sqrt, abs: Math.abs, sin: Math.sin, cos: Math.cos, tan: Math.tan,
+      ln: Math.log, log: Math.log10, log10: Math.log10, log2: Math.log2,
+      exp: Math.exp, floor: Math.floor, ceil: Math.ceil, round: Math.round
+    };
+    const CONST_MAP = { pi: Math.PI, e: Math.E };
+    const tokens = [];
+    let i = 0;
+    let hasOpOrFn = false;
+    while (i < exprStr.length) {
+      const ch = exprStr[i];
+      if (/\s/.test(ch)) { i++; continue; }
+      if (/[0-9.]/.test(ch)) {
+        let numStr = "";
+        while (i < exprStr.length && /[0-9._]/.test(exprStr[i])) {
+          if (exprStr[i] !== "_") numStr += exprStr[i];
+          i++;
+        }
+        if (i < exprStr.length && (exprStr[i] === "e" || exprStr[i] === "E") && /[0-9+\-]/.test(exprStr[i + 1] || "")) {
+          numStr += exprStr[i++];
+          if (exprStr[i] === "+" || exprStr[i] === "-") numStr += exprStr[i++];
+          while (i < exprStr.length && /[0-9]/.test(exprStr[i])) numStr += exprStr[i++];
+        }
+        const val = Number(numStr);
+        if (!Number.isFinite(val)) return null;
+        tokens.push({ type: "num", val });
+        continue;
+      }
+      if (/[A-Za-z]/.test(ch)) {
+        let id = "";
+        while (i < exprStr.length && /[A-Za-z0-9]/.test(exprStr[i])) id += exprStr[i++];
+        const low = id.toLowerCase();
+        if (extraVars && Object.prototype.hasOwnProperty.call(extraVars, low)) {
+          hasOpOrFn = true;
+          tokens.push({ type: "num", val: extraVars[low] });
+        } else if (Object.prototype.hasOwnProperty.call(CONST_MAP, low)) {
+          tokens.push({ type: "num", val: CONST_MAP[low] });
+        } else if (Object.prototype.hasOwnProperty.call(FN_MAP, low)) {
+          hasOpOrFn = true;
+          tokens.push({ type: "fn", fn: FN_MAP[low] });
+        } else {
+          return null;
+        }
+        continue;
+      }
+      if ("+-*/%^()".indexOf(ch) !== -1) {
+        if ("+-*/%^".indexOf(ch) !== -1) hasOpOrFn = true;
+        tokens.push({ type: "op", op: ch });
+        i++;
+        continue;
+      }
+      return null;
+    }
+    if (!tokens.length || (!extraVars && !hasOpOrFn)) return null;
+
+    let pos = 0;
+    const peek = () => tokens[pos] || null;
+    const consume = () => tokens[pos++] || null;
+
+    function parseAddSub() {
+      let left = parseMulDiv();
+      while (peek() && peek().type === "op" && (peek().op === "+" || peek().op === "-")) {
+        const op = consume().op;
+        const right = parseMulDiv();
+        left = op === "+" ? (left + right) : (left - right);
+      }
+      return left;
+    }
+    function parseMulDiv() {
+      let left = parsePow();
+      while (peek() && peek().type === "op" && (peek().op === "*" || peek().op === "/" || peek().op === "%")) {
+        const op = consume().op;
+        const right = parsePow();
+        if ((op === "/" || op === "%") && right === 0) throw new Error("Division by zero");
+        left = op === "*" ? (left * right) : (op === "/" ? (left / right) : (left % right));
+      }
+      return left;
+    }
+    function parsePow() {
+      const base = parseUnary();
+      if (peek() && peek().type === "op" && peek().op === "^") {
+        consume();
+        const expVal = parsePow();
+        if (Math.abs(expVal) > 1000) throw new Error("Exponent too large");
+        return Math.pow(base, expVal);
+      }
+      return base;
+    }
+    function parseUnary() {
+      if (peek() && peek().type === "op" && (peek().op === "+" || peek().op === "-")) {
+        const op = consume().op;
+        const v = parseUnary();
+        return op === "-" ? -v : v;
+      }
+      return parsePrimary();
+    }
+    function parsePrimary() {
+      const t = peek();
+      if (!t) throw new Error("EOF");
+      if (t.type === "num") { consume(); return t.val; }
+      if (t.type === "fn") {
+        const fn = consume().fn;
+        if (!peek() || peek().type !== "op" || peek().op !== "(") throw new Error("No(");
+        consume();
+        const arg = parseAddSub();
+        if (!peek() || peek().type !== "op" || peek().op !== ")") throw new Error("No)");
+        consume();
+        return fn(arg);
+      }
+      if (t.type === "op" && t.op === "(") {
+        consume();
+        const inner = parseAddSub();
+        if (!peek() || peek().type !== "op" || peek().op !== ")") throw new Error("No)");
+        consume();
+        return inner;
+      }
+      throw new Error("BadTok");
+    }
+
+    try {
+      const res = parseAddSub();
+      if (pos !== tokens.length || !Number.isFinite(res)) return null;
+      return res;
+    } catch (_) {
+      return null;
+    }
+  }
+
   let expr = String(rawQuery || "").trim();
   if (!expr || expr.length > 160) return null;
   expr = expr
-    .replace(/^(?:what\s+is|what's|whats|calculate|compute|evaluate|solve)\s+/i, "")
-    .replace(/[?=]+$/g, "")
+    .replace(/^(?:what\s+is|what's|whats|calculate|compute|evaluate|solve(?:\s+for\s+x)?[:\s]+)\s*/i, "")
+    .replace(/[?!=]+$/g, "")
     .replace(/(?<=[0-9A-Za-z)])\.+$/g, "")
+    .trim();
+  if (!expr) return null;
+
+  // 1. Percentages: "25% of 80" / "15 percent of 240"
+  const mPct = expr.match(/^([+-]?\d+(?:\.\d+)?)\s*(?:%|percent)\s+of\s+([+-]?\d+(?:\.\d+)?)$/i);
+  if (mPct) {
+    const val = (Number(mPct[1]) / 100.0) * Number(mPct[2]);
+    if (Number.isFinite(val)) return { expr: `${mPct[1]}% of ${mPct[2]}`, formatted: fmtNum(val) };
+  }
+
+  // 2. Averages / means: "the average of 12, 18, and 24"
+  const mAvg = expr.match(/^(?:the\s+)?(?:average|mean)\s+of\s+([0-9.,+\-\s]+(?:and\s+[+-]?\d+(?:\.\d+)?)?)$/i);
+  if (mAvg) {
+    const toks = mAvg[1].replace(/\band\b/gi, ",").split(",").map(s => s.trim()).filter(Boolean);
+    if (toks.length >= 2 && toks.every(t => /^[+-]?\d+(?:\.\d+)?$/.test(t))) {
+      const nums = toks.map(Number);
+      const val = nums.reduce((a, b) => a + b, 0) / nums.length;
+      if (Number.isFinite(val)) return { expr: `average(${toks.join(", ")})`, formatted: fmtNum(val) };
+    }
+  }
+
+  // 3. Univariate linear equations in x: "3x + 7 = 22" / "2*(x + 4) = 5x - 7"
+  if ((expr.match(/=/g) || []).length === 1) {
+    const parts = expr.split("=");
+    const lhsS = parts[0].replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-").trim();
+    const rhsS = parts[1].replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-").trim();
+    if (
+      lhsS && rhsS && /x/i.test(lhsS + rhsS) &&
+      /^[0-9+\-*/^().\sxX]+$/.test(lhsS) && /^[0-9+\-*/^().\sxX]+$/.test(rhsS)
+    ) {
+      const normLin = s => s
+        .replace(/(\d)\s*([xX(])/g, "$1*$2")
+        .replace(/([xX)])\s*(\d|[xX(])/g, "$1*$2")
+        .replace(/\*\*/g, "^");
+      const lN = normLin(lhsS), rN = normLin(rhsS);
+      const l0 = evalSafeExpr(lN, { x: 0 }), r0 = evalSafeExpr(rN, { x: 0 });
+      const l1 = evalSafeExpr(lN, { x: 1 }), r1 = evalSafeExpr(rN, { x: 1 });
+      const l2 = evalSafeExpr(lN, { x: 2 }), r2 = evalSafeExpr(rN, { x: 2 });
+      if ([l0, r0, l1, r1, l2, r2].every(v => v !== null && Number.isFinite(v))) {
+        const f0 = l0 - r0, f1 = l1 - r1, f2 = l2 - r2;
+        const slope = f1 - f0;
+        if (Math.abs((f2 - f1) - slope) <= 1e-8 && Math.abs(slope) > 1e-11) {
+          const xStar = -f0 / slope;
+          if (Number.isFinite(xStar)) return { expr: `${lhsS} = ${rhsS}, x`, formatted: fmtNum(xStar) };
+        }
+      }
+    }
+    return null;
+  }
+
+  // 4. Natural-language math operators -> standard expression
+  const displayExpr = expr
     .replace(/×/g, "*")
     .replace(/÷/g, "/")
     .replace(/−/g, "-")
     .replace(/\*\*/g, "^")
+    .replace(/\bthe\s+square\s+root\s+of\s+([0-9.]+)/gi, "sqrt($1)")
+    .replace(/\bsquare\s+root\s+of\s+([0-9.]+)/gi, "sqrt($1)")
+    .replace(/\bto\s+the\s+power\s+of\b/gi, "^")
+    .replace(/\bdivided\s+by\b/gi, "/")
+    .replace(/\bmultiplied\s+by\b/gi, "*")
+    .replace(/(?<=[0-9)])\s+times\s+(?=[0-9(+\-])/gi, " * ")
+    .replace(/(?<=[0-9)])\s+plus\s+(?=[0-9(+\-])/gi, " + ")
+    .replace(/(?<=[0-9)])\s+minus\s+(?=[0-9(+\-])/gi, " - ")
+    .replace(/\s+/g, " ")
     .trim();
-  if (!expr || !/[0-9]/.test(expr)) return null;
-  if (!/^[0-9+\-*/%^().,\sA-Za-z]+$/.test(expr)) return null;
-
-  const FN_MAP = {
-    sqrt: Math.sqrt, abs: Math.abs, sin: Math.sin, cos: Math.cos, tan: Math.tan,
-    ln: Math.log, log: Math.log10, log10: Math.log10, log2: Math.log2,
-    exp: Math.exp, floor: Math.floor, ceil: Math.ceil, round: Math.round
-  };
-  const CONST_MAP = { pi: Math.PI, e: Math.E };
-
-  const tokens = [];
-  let i = 0;
-  let hasOpOrFn = false;
-  while (i < expr.length) {
-    const ch = expr[i];
-    if (/\s/.test(ch)) { i++; continue; }
-    if (/[0-9.]/.test(ch)) {
-      let numStr = "";
-      while (i < expr.length && /[0-9._]/.test(expr[i])) {
-        if (expr[i] !== "_") numStr += expr[i];
-        i++;
-      }
-      if (i < expr.length && (expr[i] === "e" || expr[i] === "E") && /[0-9+\-]/.test(expr[i + 1] || "")) {
-        numStr += expr[i++];
-        if (expr[i] === "+" || expr[i] === "-") numStr += expr[i++];
-        while (i < expr.length && /[0-9]/.test(expr[i])) numStr += expr[i++];
-      }
-      const val = Number(numStr);
-      if (!Number.isFinite(val)) return null;
-      tokens.push({ type: "num", val });
-      continue;
-    }
-    if (/[A-Za-z]/.test(ch)) {
-      let id = "";
-      while (i < expr.length && /[A-Za-z0-9]/.test(expr[i])) id += expr[i++];
-      const low = id.toLowerCase();
-      if (Object.prototype.hasOwnProperty.call(CONST_MAP, low)) {
-        tokens.push({ type: "num", val: CONST_MAP[low] });
-      } else if (Object.prototype.hasOwnProperty.call(FN_MAP, low)) {
-        hasOpOrFn = true;
-        tokens.push({ type: "fn", fn: FN_MAP[low] });
-      } else {
-        return null;
-      }
-      continue;
-    }
-    if ("+-*/%^()".indexOf(ch) !== -1) {
-      if ("+-*/%^".indexOf(ch) !== -1) hasOpOrFn = true;
-      tokens.push({ type: "op", op: ch });
-      i++;
-      continue;
-    }
-    return null;
-  }
-  if (!tokens.length || !hasOpOrFn) return null;
-
-  let pos = 0;
-  function peek() { return tokens[pos] || null; }
-  function consume() { return tokens[pos++] || null; }
-
-  function parseAddSub() {
-    let left = parseMulDiv();
-    while (peek() && peek().type === "op" && (peek().op === "+" || peek().op === "-")) {
-      const op = consume().op;
-      const right = parseMulDiv();
-      left = op === "+" ? (left + right) : (left - right);
-    }
-    return left;
-  }
-  function parseMulDiv() {
-    let left = parsePow();
-    while (peek() && peek().type === "op" && (peek().op === "*" || peek().op === "/" || peek().op === "%")) {
-      const op = consume().op;
-      const right = parsePow();
-      if ((op === "/" || op === "%") && right === 0) throw new Error("Division by zero");
-      left = op === "*" ? (left * right) : (op === "/" ? (left / right) : (left % right));
-    }
-    return left;
-  }
-  function parsePow() {
-    const base = parseUnary();
-    if (peek() && peek().type === "op" && peek().op === "^") {
-      consume();
-      const expVal = parsePow();
-      return Math.pow(base, expVal);
-    }
-    return base;
-  }
-  function parseUnary() {
-    if (peek() && peek().type === "op" && (peek().op === "+" || peek().op === "-")) {
-      const op = consume().op;
-      const v = parseUnary();
-      return op === "-" ? -v : v;
-    }
-    return parsePrimary();
-  }
-  function parsePrimary() {
-    const t = peek();
-    if (!t) throw new Error("Unexpected end");
-    if (t.type === "num") {
-      consume();
-      return t.val;
-    }
-    if (t.type === "fn") {
-      const fn = consume().fn;
-      if (!peek() || peek().type !== "op" || peek().op !== "(") throw new Error("Expected '('");
-      consume();
-      const arg = parseAddSub();
-      if (!peek() || peek().type !== "op" || peek().op !== ")") throw new Error("Expected ')'");
-      consume();
-      return fn(arg);
-    }
-    if (t.type === "op" && t.op === "(") {
-      consume();
-      const inner = parseAddSub();
-      if (!peek() || peek().type !== "op" || peek().op !== ")") throw new Error("Expected ')'");
-      consume();
-      return inner;
-    }
-    throw new Error("Invalid token");
-  }
-
-  try {
-    const result = parseAddSub();
-    if (pos !== tokens.length || !Number.isFinite(result)) return null;
-    const formatted = Number.isInteger(result)
-      ? result.toString()
-      : Number(result.toPrecision(12)).toString();
-    return { expr, formatted };
-  } catch (_) {
-    return null;
-  }
+  if (!displayExpr || !/[0-9]/.test(displayExpr)) return null;
+  if (!/^[0-9+\-*/%^().,\sA-Za-z]+$/.test(displayExpr)) return null;
+  const result = evalSafeExpr(displayExpr, null);
+  if (result === null) return null;
+  return { expr: displayExpr, formatted: fmtNum(result) };
 }
 
 function extractTerms(qStr) {
@@ -2881,6 +2954,105 @@ function setWatchdogStatus(rE, isWarn, label) {
   el.style.color = isWarn ? "#fde68a" : "#6ee7b7";
 }
 
+let lastTurnContext = { topic: "", query: "" };
+
+const BENCHMARK_16_PROMPTS_JS = [
+  "What is ArchAngel Multiverse-17B Tablet?",
+  "Why is the sky blue?",
+  "How does a battery work?",
+  "What is photosynthesis?",
+  "How does Wi-Fi work?",
+  "What is a transformer?",
+  "What is the capital of France?",
+  "What is 2 + 2?",
+  "Calculate 7 * 8.",
+  "What is 25% of 80?",
+  "Explain why seasons happen on Earth.",
+  "Give me three tips for staying focused while studying.",
+  "Why does ice float on water?",
+  "How does gravity work?",
+  "Give me three tips for debugging code.",
+  "Quantum-entangled Martian submarine telemetry nonce 99481-XZ?"
+];
+
+function resolveFollowUpQuery(q) {
+  const s = String(q || "").trim();
+  if (!s || trySolveMathQuery(s)) return s;
+  if (!/\b(it|its|that|this|they|them)\b/i.test(s)) return s;
+  const content = extractTerms(s).words.filter(w =>
+    w.length >= 4 && !/^(explain|more|about|tell|give|what|does|work|important|compare|that|this|they|them)$/.test(w)
+  );
+  if (content.length <= 1 && lastTurnContext.topic) {
+    return `${s} (about ${lastTurnContext.topic})`;
+  }
+  return s;
+}
+
+function clearChatHistory() {
+  const box = document.getElementById("chatBox");
+  if (box) box.innerHTML = "";
+  lastTurnContext = { topic: "", query: "" };
+  pushMsg("bot", "Chat cleared. Ready for your next query (IndexedDB memory and synced v4 checkpoint remain intact).", "Multi-Turn Context Reset");
+}
+
+async function runTabletBenchmark16() {
+  closeAllOverlays();
+  if (composerState.busy) {
+    if (composerState.abortCtrl) {
+      composerState.abortCtrl.abort(new DOMException("Stopped by user.", "AbortError"));
+    }
+    setBusy(false);
+    return;
+  }
+  const ctrl = new AbortController();
+  composerState.abortCtrl = ctrl;
+  setBusy(true);
+  const tStart = performance.now();
+  try {
+    ensureRuntimeReady();
+    pushMsg("user", "🧪 Running 16-Prompt Tablet Evaluation Suite...");
+    let passedCount = 0;
+    let scoreSum = 0.0;
+    let reSum = 0.0;
+    let oodAbstained = false;
+    const rows = [];
+    for (let i = 0; i < BENCHMARK_16_PROMPTS_JS.length; i++) {
+      throwIfAborted(ctrl.signal);
+      const p = BENCHMARK_16_PROMPTS_JS[i];
+      const t0 = performance.now();
+      const res = evaluateLocalMera(p);
+      const dt = Math.round(performance.now() - t0);
+      const isOod = p.startsWith("Quantum-entangled Martian");
+      const ok = isOod ? Boolean(res.abstain) : !res.abstain;
+      if (isOod) oodAbstained = Boolean(res.abstain);
+      if (ok) passedCount++;
+      reSum += Number(res.rE || 0);
+      const aud = blindWatchdogAudit(p, res.abstain ? "" : res.text, Number(res.rE || 0), -0.08);
+      scoreSum += isOod ? (res.abstain ? 1.0 : 0.3) : aud.score;
+      rows.push(`Q${String(i + 1).padStart(2, "0")} ${ok ? "✓" : "✗"} r_E=${Number(res.rE || 0).toFixed(2)} (${res.winnerRole || "local"}, ${dt}ms)`);
+      await new Promise(r => setTimeout(r, 0));
+    }
+    const elapsed = performance.now() - tStart;
+    const avgMs = Math.round(elapsed / BENCHMARK_16_PROMPTS_JS.length);
+    const meanRE = reSum / BENCHMARK_16_PROMPTS_JS.length;
+    const meanScore = scoreSum / BENCHMARK_16_PROMPTS_JS.length;
+    pushMsg(
+      "bot",
+      `16-Prompt Eval complete: ${passedCount}/16 passed • Mean score ${meanScore.toFixed(3)} • Mean r_E ${meanRE.toFixed(3)} • OOD Q16 Abstain: ${oodAbstained ? "YES ✓" : "NO"} • Avg ${avgMs} ms/prompt.\n${rows.join(" | ")}`,
+      `Total ${(elapsed / 1000).toFixed(2)}s • Pure Local Dual-Stage v4 + Blind Watchdog`
+    );
+  } catch (err) {
+    if (ctrl.signal.aborted || (err && err.name === "AbortError")) {
+      pushMsg("abstain", "⏹ 16-Prompt Eval stopped by user.", "AbortController handled");
+    } else {
+      renderErrorCard(err);
+    }
+  } finally {
+    if (composerState.abortCtrl === ctrl) composerState.abortCtrl = null;
+    setBusy(false);
+  }
+}
+
 async function handleSend(customQ, allowAutoWeb = true) {
   closeAllOverlays();
 
@@ -2921,7 +3093,8 @@ async function handleSend(customQ, allowAutoWeb = true) {
     ensureRuntimeReady();
     throwIfAborted(ctrl.signal);
 
-    const res = evaluateLocalMera(q);
+    const effQ = resolveFollowUpQuery(q);
+    const res = evaluateLocalMera(effQ);
     throwIfAborted(ctrl.signal);
 
     if (res.abstain && !res.singularity) {
@@ -2933,13 +3106,21 @@ async function handleSend(customQ, allowAutoWeb = true) {
         await runWebSearchAndGround(q, { signal: ctrl.signal, skipUserEcho: true });
         return;
       }
+    } else if (!res.singularity) {
+      const tWords = extractTerms(q).words.filter(w =>
+        w.length >= 4 && !/^(explain|more|about|tell|give|what|does|work|calculate|solve)$/.test(w)
+      );
+      if (tWords.length >= 2) {
+        lastTurnContext = { topic: tWords.slice(0, 4).join(" "), query: q };
+      }
     }
 
     const [s1, s2] = activeShardsTop2;
+    const ctxTag = effQ !== q ? ` • ctx="${lastTurnContext.topic}"` : "";
     pushMsg(
       res.abstain ? "abstain" : "bot",
       res.text,
-      `v=${vev.toFixed(1)} GeV • 256×256 Shards [(${s1>>>8},${s1&255}), (${s2>>>8},${s2&255})] • r_E=${res.rE.toFixed(3)}`
+      `v=${vev.toFixed(1)} GeV • 256×256 Shards [(${s1>>>8},${s1&255}), (${s2>>>8},${s2&255})] • r_E=${res.rE.toFixed(3)}${ctxTag}`
     );
   } catch (err) {
     if (ctrl.signal.aborted || (err && err.name === "AbortError")) {
@@ -3042,23 +3223,38 @@ async function runWebGpuTune() {
   if (adapter && typeof adapter.requestDevice === "function") {
     try {
       const device = await adapter.requestDevice();
-      // WGSL compute shader performing parallel RMS-normalized AdamW-like refinement on active T_root [4096] slice
-      const rootSlice = W.subarray(OFF.T_root, OFF.T_root + 4096);
-      const byteSize = rootSlice.byteLength;
+      // Dual-stage WGSL compute shader stabilizing T_root [4096], T_root_deep [4096], and W_highway [4096] = 12,288 floats
+      const packed = new Float32Array(12288);
+      packed.set(W.subarray(OFF.T_root, OFF.T_root + 4096), 0);
+      packed.set(W.subarray(OFF.T_root_deep, OFF.T_root_deep + 4096), 4096);
+      packed.set(W.subarray(OFF.W_highway, OFF.W_highway + 4096), 8192);
+      const byteSize = packed.byteLength;
       const bufW = device.createBuffer({ size: byteSize, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST });
       const bufOut = device.createBuffer({ size: byteSize, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
-      device.queue.writeBuffer(bufW, 0, rootSlice);
+      device.queue.writeBuffer(bufW, 0, packed);
 
       const shaderCode = `
         @group(0) @binding(0) var<storage, read_write> w: array<f32>;
+        var<workgroup> sq_buf: array<f32, 64>;
         @compute @workgroup_size(64)
-        fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
-          let i = gid.x;
-          if (i >= 4096u) { return; }
-          let row = i / 64u;
-          let col = i % 64u;
-          let anchor = select(0.0, 0.86, row == col);
-          w[i] = w[i] * 0.999 + anchor * 0.001;
+        fn main(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_id) lid: vec3<u32>) {
+          let row_id = wid.x;
+          let col = lid.x;
+          let mat_idx = row_id / 64u;
+          let row = row_id % 64u;
+          let idx = row_id * 64u + col;
+          let v = w[idx];
+          sq_buf[col] = v * v;
+          workgroupBarrier();
+          var total: f32 = 0.0;
+          for (var k: u32 = 0u; k < 64u; k = k + 1u) {
+            total = total + sq_buf[k];
+          }
+          let rms = sqrt(total / 64.0 + 1e-6);
+          let damp = 1.0 / max(1.0, rms * 1.15);
+          let diag_val = select(0.86, 0.50, mat_idx == 2u);
+          let anchor = select(0.0, diag_val, row == col);
+          w[idx] = (v * damp) * 0.998 + anchor * 0.002;
         }
       `;
       const mod = device.createShaderModule({ code: shaderCode });
@@ -3074,7 +3270,7 @@ async function runWebGpuTune() {
       const pass = enc.beginComputePass();
       pass.setPipeline(pipeline);
       pass.setBindGroup(0, bindGroup);
-      pass.dispatchWorkgroups(64);
+      pass.dispatchWorkgroups(192);
       pass.end();
       enc.copyBufferToBuffer(bufW, 0, bufOut, 0, byteSize);
       device.queue.submit([enc.finish()]);
@@ -3084,7 +3280,9 @@ async function runWebGpuTune() {
       let ok = true;
       for (let i = 0; i < updated.length; i++) if (!Number.isFinite(updated[i])) { ok = false; break; }
       if (ok) {
-        W.set(updated, OFF.T_root);
+        W.set(updated.subarray(0, 4096), OFF.T_root);
+        W.set(updated.subarray(4096, 8192), OFF.T_root_deep);
+        W.set(updated.subarray(8192, 12288), OFF.W_highway);
         usedGpu = true;
       }
       bufW.destroy();
@@ -3094,7 +3292,10 @@ async function runWebGpuTune() {
     }
   }
 
-  // Run one fast sparse BPTT consolidation pass across core dialogues and persist to IndexedDB
+  // Run one fast dual-stage sparse BPTT consolidation pass across core dialogues and persist to IndexedDB
+  touchFloatSpan(OFF.T_root, 4096);
+  touchFloatSpan(OFF.T_root_deep, 4096);
+  touchFloatSpan(OFF.W_highway, 4096);
   let loss = 0.0;
   for (let s = 0; s < 6; s++) {
     const item = compiledDialogues[s % compiledDialogues.length];
@@ -3106,17 +3307,17 @@ async function runWebGpuTune() {
   if (lossHistory.length > 120) lossHistory.shift();
   const dt = (performance.now() - t0).toFixed(1);
   document.getElementById("stLoss").textContent = loss.toFixed(4);
-  document.getElementById("teachTimer").textContent = `${usedGpu ? "WebGPU" : "CPU f32"} Tune in ${dt} ms ✓`;
+  document.getElementById("teachTimer").textContent = `${usedGpu ? "WebGPU 3×64²" : "CPU f32"} Tune in ${dt} ms ✓`;
   drawTelemetry();
   await saveCoreCheckpointToIDB(W, {
-    source: usedGpu ? "webgpu-tune" : "cpu-tune",
+    source: usedGpu ? "webgpu-dual-tune" : "cpu-dual-tune",
     final_loss: loss,
     updated_at: new Date().toISOString()
   });
   pushMsg(
     "bot",
-    `${usedGpu ? "⚡ WebGPU WGSL Compute + Sparse BPTT" : "CPU Float32 Sparse BPTT"} tuning complete in ${dt} ms (loss=${loss.toFixed(4)} nats). Updated core checkpoint persisted to IndexedDB.`,
-    usedGpu ? "WGSL @workgroup_size(64) • 4,096 T_root params refined on GPU" : "Seamless CPU Float32 fallback (WebGPU unavailable on this browser)"
+    `${usedGpu ? "⚡ Dual-Stage WebGPU WGSL Compute (12,288 floats)" : "CPU Float32 Dual-Stage Sparse BPTT"} tuning complete in ${dt} ms (loss=${loss.toFixed(4)} nats). Updated core checkpoint persisted to IndexedDB.`,
+    usedGpu ? "WGSL 192×64 • T_root, T_root_deep & W_highway row-RMS stabilized on GPU" : "Seamless CPU Float32 fallback (WebGPU unavailable on this browser)"
   );
 }
 
