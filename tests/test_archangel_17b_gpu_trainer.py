@@ -605,6 +605,139 @@ console.log(JSON.stringify({
         self.assertTrue(valid["no_truncated_list"])
         self.assertAlmostEqual(float(valid["eff_re"]), 0.163, places=3)
 
+    def test_v42_kv_cache_parity_algebra_arc_and_multiturn(self) -> None:
+        from src.archangel_17b_gpu_trainer import _extract_qa_from_row
+        from src.archangel_ensemble_coordinator import CorpusQualityScannerEnsemble, try_solve_math_query
+
+        # 1. Incremental KV & MERA cache parity across 140 tokens (exercises ATTN_WINDOW=128 & lag 96)
+        torch.manual_seed(17)
+        model = ArchAngel17BMeraGPU()
+        model.eval()
+        seq_140 = [((i * 37 + 11) % (VOCAB - 4)) + 4 for i in range(140)]
+        with torch.no_grad():
+            h_full, _, _, inter = model.forward_hidden(
+                torch.tensor([seq_140], dtype=torch.long), vev=246.22, return_intermediates=True
+            )
+            ctx = model._build_decode_ctx(150, vev=246.22)
+            max_step_diff = 0.0
+            last_shards = []
+            for p_idx in range(len(seq_140)):
+                h_step, last_shards = model._forward_step_cached(
+                    seq_140, p_idx, ctx, record_shards=(p_idx == len(seq_140) - 1)
+                )
+                d_val = float((h_step - h_full[0, p_idx]).abs().max().item())
+                if d_val > max_step_diff:
+                    max_step_diff = d_val
+            self.assertLess(max_step_diff, 1e-5, f"KV/MERA cache max_step_diff={max_step_diff}")
+            expected_shards = [
+                int(inter["e1"][0, -1].item()),
+                int(inter["e2"][0, -1].item()),
+                int(inter["e1_deep"][0, -1].item()) + 65_536,
+                int(inter["e2_deep"][0, -1].item()) + 65_536,
+            ]
+            self.assertEqual(last_shards, expected_shards)
+
+        codec = ArchAngel2048Codec()
+        g_cached = model.generate(codec, "Why is the sky blue?", max_new_tokens=20, temperature=0.0, use_kv_cache=True, return_stats=True)
+        g_full = model.generate(codec, "Why is the sky blue?", max_new_tokens=20, temperature=0.0, use_kv_cache=False, return_stats=True)
+        self.assertEqual(g_cached["text"], g_full["text"])
+        self.assertAlmostEqual(g_cached["r_E"], g_full["r_E"], places=5)
+        self.assertAlmostEqual(g_cached["mean_logp"], g_full["mean_logp"], places=5)
+
+        # 2. ARC row extraction (both direct and "Which of the following") + scanner acceptance
+        arc_direct = {
+            "question": "Why does a compass needle point north?",
+            "choices": {"label": ["A", "B", "C", "D"], "text": ["It weighs more", "It aligns with Earth's magnetic field lines", "It gets warmer", "Air pushes it"]},
+            "answerKey": "B",
+        }
+        arc_mcq = {
+            "question": "Which of the following is a metal conductor?",
+            "choices": {"label": ["A", "B", "C", "D"], "text": ["Rubber", "Glass", "Copper", "Wood"]},
+            "answerKey": "C",
+        }
+        p1 = _extract_qa_from_row(arc_direct)
+        p2 = _extract_qa_from_row(arc_mcq)
+        self.assertIsNotNone(p1)
+        self.assertIsNotNone(p2)
+        kept, _ = CorpusQualityScannerEnsemble().filter_online_pairs([p1, p2])
+        self.assertEqual(len(kept), 2)
+        self.assertIn("magnetic field", kept[0][1])
+        self.assertIn("C) Copper.", kept[1][1])
+
+        # 3. Python + Node JS Math/Algebra/Percent/Average verifier parity + multi-turn context
+        math_cases = [
+            ("What is 25% of 80?", "20"),
+            ("15 percent of 240", "36"),
+            ("Solve 3x + 7 = 22.", "5"),
+            ("Solve for x: 2*(x + 4) = 5x - 7", "5"),
+            ("What is the average of 12, 18, and 24?", "18"),
+            ("What is the square root of 144?", "12"),
+            ("What is 7 times 8?", "56"),
+        ]
+        none_cases = [
+            "42",
+            "Quantum-entangled Martian submarine telemetry nonce 99481-XZ?",
+            "How many times a day do tides rise?",
+        ]
+        for q, expected in math_cases:
+            res = try_solve_math_query(q)
+            self.assertIsNotNone(res, f"Expected math solve for: {q}")
+            self.assertEqual(res[1], expected, f"Mismatch for {q}: {res}")
+        for q in none_cases:
+            self.assertIsNone(try_solve_math_query(q), f"Expected None for: {q}")
+
+        node_bin = shutil.which("node")
+        if node_bin:
+            html_text = HTML_PATH.read_text(encoding="utf-8")
+            js_src = html_text.split("<script>", 1)[1].split("</script>", 1)[0]
+            core_js = js_src.split("// 8. INITIALIZE RUNTIME", 1)[0]
+            driver = r"""
+const noop = () => {};
+const fakeEl = () => ({
+  textContent: "", innerHTML: "", value: "", checked: true, style: {},
+  classList: { add: noop, remove: noop, toggle: noop },
+  setAttribute: noop, removeAttribute: noop, getAttribute: () => "", hasAttribute: () => true,
+  addEventListener: noop, appendChild: noop, querySelector: () => null, querySelectorAll: () => [],
+  getContext: () => ({ clearRect: noop, beginPath: noop, moveTo: noop, lineTo: noop, stroke: noop, fill: noop, arc: noop, fillRect: noop, strokeRect: noop, fillText: noop }),
+  getBoundingClientRect: () => ({ left: 0, width: 760, top: 0, height: 310 }),
+  focus: noop, setPointerCapture: noop, scrollHeight: 40, offsetWidth: 0
+});
+global.document = {
+  getElementById: () => fakeEl(), querySelector: () => null, querySelectorAll: () => [],
+  createElement: () => fakeEl(), addEventListener: noop, documentElement: fakeEl(), fullscreenElement: null
+};
+global.window = { location: { protocol: "https:" }, localStorage: { getItem: () => null, setItem: noop, removeItem: noop }, indexedDB: null };
+global.requestAnimationFrame = noop;
+global.navigator = { userAgent: "node-v42", onLine: false };
+""" + core_js + r"""
+const mathInputs = JSON.parse(MATH_INPUTS_JSON);
+const noneInputs = JSON.parse(NONE_INPUTS_JSON);
+const mathOut = mathInputs.map(q => { const r = trySolveMathQuery(q); return r ? r.formatted : null; });
+const noneOut = noneInputs.map(q => trySolveMathQuery(q));
+lastTurnContext = { topic: "photosynthesis plants glucose", query: "What is photosynthesis?" };
+const fuResolved = resolveFollowUpQuery("Explain it simply.");
+const fuStandalone = resolveFollowUpQuery("Why is the sky blue?");
+console.log(JSON.stringify({ mathOut, noneOut, fuResolved, fuStandalone }));
+"""
+            driver = driver.replace(
+                "MATH_INPUTS_JSON", json.dumps(json.dumps([q for q, _ in math_cases]))
+            ).replace(
+                "NONE_INPUTS_JSON", json.dumps(json.dumps(none_cases))
+            )
+            with tempfile.TemporaryDirectory() as td:
+                real_js = Path(td) / "real.js"
+                real_js.write_text(js_src, encoding="utf-8")
+                chk = subprocess.run([node_bin, "--check", str(real_js)], capture_output=True, text=True)
+                self.assertEqual(chk.returncode, 0, f"node --check failed: {chk.stderr}")
+                jf = Path(td) / "v42_parity.js"
+                jf.write_text(driver, encoding="utf-8")
+                proc = subprocess.run([node_bin, str(jf)], capture_output=True, text=True, check=True)
+                out = json.loads(proc.stdout.strip().splitlines()[-1])
+            self.assertEqual(out["mathOut"], [exp for _, exp in math_cases])
+            self.assertEqual(out["noneOut"], [None] * len(none_cases))
+            self.assertIn("photosynthesis plants glucose", out["fuResolved"])
+            self.assertEqual(out["fuStandalone"], "Why is the sky blue?")
+
 
 if __name__ == "__main__":
     unittest.main()
