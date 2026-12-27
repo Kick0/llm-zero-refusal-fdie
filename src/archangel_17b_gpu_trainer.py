@@ -435,6 +435,17 @@ PRESETS: Dict[str, Dict[str, object]] = {
     "quick_3min": {"steps": 600, "batch_size": 28, "lr": 7e-3, "max_online_pairs": 12000, "max_seq_len": 128},
     "balanced_10min": {"steps": 1200, "batch_size": 32, "lr": 6e-3, "max_online_pairs": 60000, "max_seq_len": 128},
     "deep_30min": {"steps": 4800, "batch_size": 32, "lr": 4.5e-3, "max_online_pairs": 80000, "max_seq_len": 144},
+    "stage2_boost_t4": {
+        "steps": 2400,
+        "batch_size": 32,
+        "lr": 3.5e-3,
+        "max_online_pairs": 70000,
+        "max_seq_len": 160,
+        "core_share": 0.08,
+        "stage1_lr_scale": 0.12,
+        "stage2_warmup_steps": 800,
+        "head2_gain": 0.28,
+    },
     "starter_cpu": {"steps": 400, "batch_size": 16, "lr": 1.0e-2, "max_online_pairs": 0, "max_seq_len": 128},
 }
 
@@ -1735,6 +1746,10 @@ def train_archangel_gpu(
     seed: int = 20261226,
     shuffle_seed: Optional[int] = None,
     use_ensemble_coordinator: bool = True,
+    core_share: Optional[float] = None,
+    stage1_lr_scale: Optional[float] = None,
+    stage2_warmup_steps: Optional[int] = None,
+    head2_gain: Optional[float] = None,
 ) -> Dict[str, object]:
     # Fixed `seed` protects the 600-example held-out validation split across all stages!
     # `shuffle_seed` drives fresh without-replacement batch shuffling on every run.
@@ -1753,6 +1768,9 @@ def train_archangel_gpu(
 
     codec = ArchAngel2048Codec()
     core_pairs = get_core_dialogues(include_extended=True)
+    core_max_len = max(int(max_seq_len), 192)
+    online_max_len = max(int(max_seq_len), 160)
+    val_split_len = 128
 
     online_pairs: List[Tuple[str, str]] = []
     online_sources: List[str] = []
@@ -1766,33 +1784,48 @@ def train_archangel_gpu(
         custom_pairs = load_custom_qa_pairs(custom_data)
 
     all_dialogues = list(core_pairs) + custom_pairs + online_pairs
-    base_core_eval = compile_examples(codec, core_pairs + custom_pairs, max_seq_len=max_seq_len)
+    base_core_eval = compile_examples(codec, core_pairs + custom_pairs, max_seq_len=core_max_len)
 
-    # Compile online pairs paired with raw text so `val_online` (600 items, seed=20261226)
-    # stays strictly identical and untouched BEFORE any ensemble filtering or augmentation.
-    raw_and_compiled_online: List[Tuple[Tuple[str, str], Tuple[List[int], int]]] = []
+    # Canonical <=128-token split keeps `val_online` (600 items, seed=20261226)
+    # strictly identical and untouched across v3, v4, and v4.1!
+    canonical_128_online: List[Tuple[Tuple[str, str], Tuple[List[int], int]]] = []
+    extra_long_online: List[Tuple[Tuple[str, str], Tuple[List[int], int]]] = []
     for q_raw, a_raw in online_pairs:
         pre = codec.encode2048(f"Q: {q_raw}\nA: ")
         ans = codec.encode2048(a_raw)
-        if not ans or len(pre) >= max_seq_len - 4 or len(pre) + len(ans) + 1 > max_seq_len:
+        if not ans:
             continue
+        tot_len = len(pre) + len(ans) + 1
         full = pre + ans + [EOS_TOK]
         ans_start = len(pre) - 1
-        if len(full) - 1 > ans_start:
-            raw_and_compiled_online.append(((q_raw, a_raw), (full, ans_start)))
+        if len(full) - 1 <= ans_start:
+            continue
+        if len(pre) < val_split_len - 4 and tot_len <= val_split_len:
+            canonical_128_online.append(((q_raw, a_raw), (full, ans_start)))
+        elif len(pre) < online_max_len - 4 and val_split_len < tot_len <= online_max_len:
+            extra_long_online.append(((q_raw, a_raw), (full, ans_start)))
 
     val_online: List[Tuple[List[int], int]] = []
     train_online: List[Tuple[List[int], int]] = []
     val_raw_qs: List[str] = []
     train_online_raw: List[Tuple[str, str]] = []
-    if raw_and_compiled_online:
-        perm = split_rng.permutation(len(raw_and_compiled_online))
-        val_count = min(600, max(60, len(raw_and_compiled_online) // 25))
-        val_raw_qs = [raw_and_compiled_online[int(i)][0][0] for i in perm[:val_count]]
-        val_online = [raw_and_compiled_online[int(i)][1] for i in perm[:val_count]]
+    if canonical_128_online:
+        perm = split_rng.permutation(len(canonical_128_online))
+        val_count = min(600, max(60, len(canonical_128_online) // 25))
+        val_raw_qs = [canonical_128_online[int(i)][0][0] for i in perm[:val_count]]
+        val_online = [canonical_128_online[int(i)][1] for i in perm[:val_count]]
         val_online.sort(key=lambda it: len(it[0]))
-        train_online_raw = [raw_and_compiled_online[int(i)][0] for i in perm[val_count:]]
-        train_online = [raw_and_compiled_online[int(i)][1] for i in perm[val_count:]]
+        train_online_raw = [canonical_128_online[int(i)][0] for i in perm[val_count:]]
+        train_online = [canonical_128_online[int(i)][1] for i in perm[val_count:]]
+
+        if extra_long_online:
+            from src.archangel_ensemble_coordinator import build_val_question_hashes, normalize_question_hash
+
+            extra_val_hashes = build_val_question_hashes(val_raw_qs)
+            for (q_x, a_x), comp_x in extra_long_online:
+                if normalize_question_hash(q_x) not in extra_val_hashes:
+                    train_online_raw.append((q_x, a_x))
+                    train_online.append(comp_x)
 
     ensemble_audit: Optional[Dict[str, object]] = None
     compiled_core = base_core_eval
@@ -1827,8 +1860,8 @@ def train_archangel_gpu(
             curated_core_raw, role_ratio=0.35, seed=shuf_seed + 7
         )
         if clean_online_aug:
-            train_online = compile_examples(codec, clean_online_aug, max_seq_len=max_seq_len)
-        compiled_core = compile_examples(codec, curated_core_aug, max_seq_len=max_seq_len) or base_core_eval
+            train_online = compile_examples(codec, clean_online_aug, max_seq_len=online_max_len)
+        compiled_core = compile_examples(codec, curated_core_aug, max_seq_len=core_max_len) or base_core_eval
         ensemble_audit = {
             "enabled": True,
             "val_q_hashes_locked": len(val_q_hashes),
@@ -1845,24 +1878,82 @@ def train_archangel_gpu(
     if not compiled_core and not train_online:
         raise RuntimeError("No valid training examples compiled.")
 
+    resumed = bool(resume_bin and Path(resume_bin).exists())
+    if resumed:
+        model = ArchAngel17BMeraGPU.load_checkpoint(resume_bin, device=device)
+    else:
+        model = ArchAngel17BMeraGPU().to(device)
+
+    if core_share is not None:
+        eff_core_share = max(0.0, min(0.85, float(core_share)))
+    elif resumed:
+        eff_core_share = 0.10
+    else:
+        eff_core_share = 0.22 if use_ensemble_coordinator else 0.18
+
     if train_online and compiled_core:
-        core_share = 0.30 if use_ensemble_coordinator else 0.20
-        core_repeats = max(1, round(core_share * len(train_online) / max(1, len(compiled_core))))
-        train_pool = list(train_online) + list(compiled_core) * core_repeats
+        target_core_items = int(round((eff_core_share / max(1e-6, 1.0 - eff_core_share)) * len(train_online)))
+        core_pool: List[Tuple[List[int], int]] = []
+        if target_core_items > 0:
+            full_reps = target_core_items // len(compiled_core)
+            rem = target_core_items % len(compiled_core)
+            if full_reps > 0:
+                core_pool.extend(list(compiled_core) * full_reps)
+            if rem > 0:
+                pick_rng = np.random.default_rng(shuf_seed + 17)
+                pick_idx = pick_rng.permutation(len(compiled_core))[:rem]
+                core_pool.extend(compiled_core[int(i)] for i in pick_idx)
+        train_pool = list(train_online) + core_pool
     elif train_online:
         train_pool = list(train_online)
     else:
         train_pool = list(compiled_core)
+        eff_core_share = 1.0
     shuffler = MultiCorpusShuffler(train_pool, batch_size, seed=shuf_seed + 31)
 
-    if resume_bin and Path(resume_bin).exists():
-        model = ArchAngel17BMeraGPU.load_checkpoint(resume_bin, device=device)
-        resumed = True
-    else:
-        model = ArchAngel17BMeraGPU().to(device)
-        resumed = False
+    # Disjoint 3-group differential AdamW partition:
+    # - idx_h2: g_head2 (1 float)
+    # - idx_s2: Stage-2 gates [10..19], Stage-2 gammas [10..20], and Stage-2 slices [LEGACY_V3_FLOATS..TOTAL_FLOATS]
+    # - idx_s1: all remaining Stage-1 floats
+    idx_h2 = torch.tensor([OFF_GATES_SC + 20], dtype=torch.long, device=device)
+    s2_parts = [
+        torch.arange(OFF_GATES_SC + 10, OFF_GATES_SC + 20, dtype=torch.long, device=device),
+        torch.arange(OFF_GAMMA + 10 * D, OFF_GAMMA + NUM_GAMMAS * D, dtype=torch.long, device=device),
+        torch.arange(LEGACY_V3_FLOATS, TOTAL_FLOATS, dtype=torch.long, device=device),
+    ]
+    idx_s2 = torch.cat(s2_parts, dim=0)
+    is_s2_or_h2 = torch.zeros(TOTAL_FLOATS, dtype=torch.bool, device=device)
+    is_s2_or_h2[idx_s2] = True
+    is_s2_or_h2[idx_h2] = True
+    idx_s1 = torch.nonzero(~is_s2_or_h2, as_tuple=False).squeeze(-1)
+    if int(idx_s1.numel() + idx_s2.numel() + idx_h2.numel()) != TOTAL_FLOATS:
+        raise RuntimeError(
+            f"Differential parameter partition mismatch: {idx_s1.numel()}+{idx_s2.numel()}+{idx_h2.numel()} != {TOTAL_FLOATS}"
+        )
 
-    opt = torch.optim.AdamW(model.parameters(), lr=lr, betas=(0.9, 0.999), eps=1e-8, weight_decay=weight_decay)
+    cur_h2 = float(model.W[OFF_GATES_SC + 20].detach().item())
+    cold_stage2 = abs(cur_h2) < 0.08
+    eff_s1_scale = float(stage1_lr_scale) if stage1_lr_scale is not None else (0.12 if resumed else 1.0)
+    eff_s1_scale = max(0.0, eff_s1_scale)
+    eff_s2_warmup = (
+        max(0, int(stage2_warmup_steps))
+        if stage2_warmup_steps is not None
+        else ((steps // 3) if (resumed and cold_stage2) else 0)
+    )
+    with torch.no_grad():
+        if head2_gain is not None:
+            model.W.data[OFF_GATES_SC + 20] = float(head2_gain)
+        elif resumed and cold_stage2:
+            model.W.data[OFF_GATES_SC + 20] = 0.28
+
+    p_s1 = nn.Parameter(model.W.detach()[idx_s1].clone())
+    p_s2 = nn.Parameter(model.W.detach()[idx_s2].clone())
+    p_h2 = nn.Parameter(model.W.detach()[idx_h2].clone())
+    opt_s1 = torch.optim.AdamW([p_s1], lr=lr * eff_s1_scale, betas=(0.9, 0.999), eps=1e-8, weight_decay=weight_decay)
+    opt_s2 = torch.optim.AdamW([p_s2], lr=lr, betas=(0.9, 0.999), eps=1e-8, weight_decay=weight_decay)
+    opt_h2 = torch.optim.AdamW([p_h2], lr=lr * 0.25, betas=(0.9, 0.999), eps=1e-8, weight_decay=0.0)
+    clamp_h2 = resumed or (head2_gain is not None)
+
     warmup = max(1, steps // 12)
     min_lr = lr * 0.08
 
@@ -1880,21 +1971,20 @@ def train_archangel_gpu(
     use_amp = device.type == "cuda"
 
     print(
-        f"[ArchAngel-17B v4] device={device} resumed={resumed} shuffle_seed={shuf_seed} "
+        f"[ArchAngel-17B v4.1] device={device} resumed={resumed} shuffle_seed={shuf_seed} "
         f"floats={TOTAL_FLOATS:,} ({len(SLICES)} slices) core={len(compiled_core)} train_online={len(train_online)} val_online={len(val_online)} "
-        f"sources={online_sources} steps={steps} batch={batch_size} lr={lr} amp={use_amp}",
+        f"core_share={eff_core_share:.3f} s1_scale={eff_s1_scale:.3f} s2_warmup={eff_s2_warmup} "
+        f"g_head2={float(p_h2.item()):.3f} sources={online_sources} steps={steps} batch={batch_size} lr={lr} amp={use_amp}",
         flush=True,
     )
 
     model.train()
     for step in range(steps):
         cur_lr = lr_at(step)
-        for pg in opt.param_groups:
-            pg["lr"] = cur_lr
 
         idx_list = shuffler.next_indices(batch_size)
         inp, tgt, n_tok = build_batch(train_pool, idx_list, device=device)
-        opt.zero_grad(set_to_none=True)
+        model.zero_grad(set_to_none=True)
 
         if use_amp:
             with torch.amp.autocast("cuda", dtype=torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16):
@@ -1903,8 +1993,36 @@ def train_archangel_gpu(
             loss, ce_loss, aux_loss = model.compute_loss(inp, tgt, vev=246.22)
 
         loss.backward()
-        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
-        opt.step()
+        grad_w = model.W.grad
+        assert grad_w is not None
+
+        p_s2.grad = grad_w[idx_s2].clone()
+        torch.nn.utils.clip_grad_norm_([p_s2], 1.0)
+        opt_s2.param_groups[0]["lr"] = cur_lr
+        opt_s2.step()
+
+        step_s1 = (step >= eff_s2_warmup) and (eff_s1_scale > 0.0)
+        step_h2 = step >= eff_s2_warmup
+        if step_s1:
+            p_s1.grad = grad_w[idx_s1].clone()
+            torch.nn.utils.clip_grad_norm_([p_s1], 1.0)
+            opt_s1.param_groups[0]["lr"] = cur_lr * eff_s1_scale
+            opt_s1.step()
+        if step_h2:
+            p_h2.grad = grad_w[idx_h2].clone()
+            torch.nn.utils.clip_grad_norm_([p_h2], 1.0)
+            opt_h2.param_groups[0]["lr"] = cur_lr * 0.25
+            opt_h2.step()
+            if clamp_h2:
+                with torch.no_grad():
+                    p_h2.data.clamp_(min=0.14, max=0.85)
+
+        with torch.no_grad():
+            model.W[idx_s2] = p_s2
+            if step_s1:
+                model.W[idx_s1] = p_s1
+            if step_h2:
+                model.W[idx_h2] = p_h2
 
         ce_val = float(ce_loss.item())
         last_ce = ce_val
@@ -1924,7 +2042,7 @@ def train_archangel_gpu(
             ep_str = f"ep={shuffler.epoch}"
             print(
                 f"  step {step + 1:4d}/{steps} [{ep_str}] | ce={avg_ce:.4f} | ppl={ppl:.2f}{val_str} | "
-                f"aux={float(aux_loss.item()):.3f} | lr={cur_lr:.5f} | {total_tokens / elapsed:,.0f} tok/s",
+                f"aux={float(aux_loss.item()):.3f} | g_h2={float(p_h2.item()):.4f} | lr={cur_lr:.5f} | {total_tokens / elapsed:,.0f} tok/s",
                 flush=True,
             )
 
@@ -1933,6 +2051,24 @@ def train_archangel_gpu(
     if math.isnan(last_val_ce) and val_online:
         last_val_ce = _eval_ce(model, val_online, device=device)
     eval_ppl = math.exp(min(20.0, core_eval_ce))
+
+    stage2_gate_names = (
+        "g_4gram",
+        "g_ep2",
+        "g_mera2",
+        "g_rope3",
+        "g_rope4",
+        "g_mem2",
+        "g_moe2",
+        "g_swiglu2",
+        "g_bridge2",
+        "g_highway",
+        "g_head2",
+    )
+    stage2_gates = {
+        gname: round(float(model.W[OFF_GATES_SC + 10 + i].detach().item()), 5)
+        for i, gname in enumerate(stage2_gate_names)
+    }
 
     sample_prompts = [
         "What is ArchAngel Multiverse-17B Tablet?",
@@ -1946,7 +2082,7 @@ def train_archangel_gpu(
     ]
     samples = []
     for sp in sample_prompts:
-        ans, r_e = model.generate(codec, sp, max_new_tokens=96, temperature=0.0)
+        ans, r_e = model.generate(codec, sp, max_new_tokens=128, temperature=0.0)
         samples.append({"prompt": sp, "answer": ans, "r_E": round(r_e, 4)})
 
     meta = model.export_checkpoint(
@@ -1959,6 +2095,10 @@ def train_archangel_gpu(
             "batch_size": batch_size,
             "lr": lr,
             "shuffle_seed": shuf_seed,
+            "core_share": round(eff_core_share, 4),
+            "stage1_lr_scale": round(eff_s1_scale, 4),
+            "stage2_warmup_steps": eff_s2_warmup,
+            "stage2_gates": stage2_gates,
             "device": str(device),
             "elapsed_seconds": round(elapsed_total, 2),
             "tokens_trained": total_tokens,
@@ -1982,8 +2122,8 @@ def train_archangel_gpu(
         },
     )
     print(
-        f"[Exported v4] {out_bin} ({TOTAL_BYTES:,} bytes, sha256={str(meta['sha256'])[:16]}..., "
-        f"core_ce={core_eval_ce:.4f}, val_ce={meta['val_loss']})",
+        f"[Exported v4.1] {out_bin} ({TOTAL_BYTES:,} bytes, sha256={str(meta['sha256'])[:16]}..., "
+        f"core_ce={core_eval_ce:.4f}, val_ce={meta['val_loss']}, g_head2={stage2_gates['g_head2']:.4f})",
         flush=True,
     )
     return meta
@@ -2113,6 +2253,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--seed", type=int, default=20261226)
     parser.add_argument("--shuffle-seed", type=int, default=None)
     parser.add_argument("--no-ensemble-coordinator", action="store_true")
+    parser.add_argument("--core-share", type=float, default=None)
+    parser.add_argument("--stage1-lr-scale", type=float, default=None)
+    parser.add_argument("--stage2-warmup-steps", type=int, default=None)
+    parser.add_argument("--head2-gain", type=float, default=None)
     parser.add_argument("--publish-github", action="store_true")
     parser.add_argument("--github-repo", default="Kick0/llm-zero-refusal-fdie")
     parser.add_argument("--github-branch", default="weights")
@@ -2130,6 +2274,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     lr = args.lr if args.lr is not None else float(cfg["lr"])
     max_online = args.max_online_pairs if args.max_online_pairs is not None else int(cfg["max_online_pairs"])
     max_seq_len = args.max_seq_len if args.max_seq_len is not None else int(cfg["max_seq_len"])
+    core_share = args.core_share if args.core_share is not None else cfg.get("core_share")
+    stage1_lr_scale = args.stage1_lr_scale if args.stage1_lr_scale is not None else cfg.get("stage1_lr_scale")
+    stage2_warmup_steps = (
+        args.stage2_warmup_steps if args.stage2_warmup_steps is not None else cfg.get("stage2_warmup_steps")
+    )
+    head2_gain = args.head2_gain if args.head2_gain is not None else cfg.get("head2_gain")
     if args.train_starter and args.max_online_pairs is None:
         max_online = 0
 
@@ -2150,6 +2300,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         seed=args.seed,
         shuffle_seed=args.shuffle_seed,
         use_ensemble_coordinator=not args.no_ensemble_coordinator,
+        core_share=float(core_share) if core_share is not None else None,
+        stage1_lr_scale=float(stage1_lr_scale) if stage1_lr_scale is not None else None,
+        stage2_warmup_steps=int(stage2_warmup_steps) if stage2_warmup_steps is not None else None,
+        head2_gain=float(head2_gain) if head2_gain is not None else None,
     )
 
     if args.publish_github:

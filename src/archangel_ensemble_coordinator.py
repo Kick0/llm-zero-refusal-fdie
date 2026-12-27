@@ -279,6 +279,12 @@ class CorpusQualityScannerEnsemble:
         stripped = re.sub(r"(?:^|\s)[0-9a-zA-Z]\)", " ", text)
         return stripped.count("(") == stripped.count(")") and stripped.count("[") == stripped.count("]")
 
+    @staticmethod
+    def _has_truncated_list(text: str) -> bool:
+        has_item1 = bool(re.search(r"(?:^|\s)1[.)]\s", text))
+        has_item2 = bool(re.search(r"(?:^|\s)2[.)]\s", text))
+        return has_item1 and not has_item2
+
     def filter_online_pairs(
         self,
         pairs: Sequence[Tuple[str, str]],
@@ -317,9 +323,7 @@ class CorpusQualityScannerEnsemble:
             if not ac.endswith((".", "!", "?", '"', "'", ")", "`")):
                 stats["dropped_missing_ending"] += 1
                 continue
-            has_item1 = bool(re.search(r"(?:^|\s)1[.)]\s", ac))
-            has_item2 = bool(re.search(r"(?:^|\s)2[.)]\s", ac))
-            if (has_item1 or "here are " in al and ":" in ac) and has_item1 and not has_item2:
+            if self._has_truncated_list(ac):
                 stats["dropped_truncated_list"] += 1
                 continue
             kept.append((qc, ac))
@@ -1008,6 +1012,7 @@ class BlindWatchdogVerifier:
                 "clean_ending": False,
                 "no_refusal": True,
                 "no_ngram_loop": True,
+                "no_truncated_list": True,
                 "math_verified": False,
                 "eff_re": round(max(0.0, min(1.0, float(first_re))), 4),
                 "watchdog_score": 0.0,
@@ -1019,6 +1024,7 @@ class BlindWatchdogVerifier:
         clean_end = t.endswith((".", "!", "?")) and len(t) >= 4
         no_refusal = not any(p in tl for p in _REFUSAL_PATTERNS)
         no_loop = not self._has_ngram_loop(t)
+        no_truncated_list = not CorpusQualityScannerEnsemble._has_truncated_list(t)
 
         # Deterministic ground-truth check for arithmetic queries (anti-label-gaming!)
         solved = try_solve_math_query(query)
@@ -1036,6 +1042,22 @@ class BlindWatchdogVerifier:
         # Base confidence from sequence-calibrated entropy eff_re and mean token log-probability
         seq_re = min(1.0, max(0.0, -float(mean_logp)) / 1.65)
         eff_re = max(float(first_re), seq_re)
+        if solved is None and (float(first_re) >= 0.26 or -float(mean_logp) >= 0.45):
+            from src.archangel_17b_gpu_trainer import extract_terms
+
+            _, q_words_raw = extract_terms(query)
+            q_words = [w for w in q_words_raw if len(w) >= 3]
+            if len(q_words) >= 3:
+                _, a_words = extract_terms(t)
+                hits = sum(
+                    1
+                    for qw in q_words
+                    if any(aw == qw or (len(qw) >= 4 and len(aw) >= 4 and aw[:4] == qw[:4]) for aw in a_words)
+                )
+                min_hits = 2 if len(q_words) >= 5 else 1
+                if hits < min_hits:
+                    eff_re = min(1.0, eff_re + 0.18)
+
         conf_re = max(0.0, min(1.0, 1.0 - max(0.0, eff_re) / max(0.1, tau_e * 1.35)))
         conf_lp = max(0.0, min(1.0, math.exp(max(-6.0, min(0.0, mean_logp * 0.45)))))
 
@@ -1047,6 +1069,8 @@ class BlindWatchdogVerifier:
             + (0.08 if no_refusal else 0.0)
             + (0.08 if no_loop else 0.0)
         )
+        if not no_truncated_list:
+            score *= 0.72
         if solved is not None:
             score = min(1.0, score + 0.12) if math_exact_hit else score * 0.25
         if eff_re > tau_e and not math_exact_hit:
@@ -1057,6 +1081,7 @@ class BlindWatchdogVerifier:
             and clean_end
             and no_refusal
             and no_loop
+            and no_truncated_list
             and math_ok
             and (eff_re <= tau_e or math_exact_hit)
         )
@@ -1065,6 +1090,7 @@ class BlindWatchdogVerifier:
             "clean_ending": clean_end,
             "no_refusal": no_refusal,
             "no_ngram_loop": no_loop,
+            "no_truncated_list": no_truncated_list,
             "math_verified": math_ok,
             "eff_re": round(float(eff_re), 4),
             "watchdog_score": round(float(score), 4),
@@ -1077,7 +1103,7 @@ class BlindWatchdogVerifier:
         codec: object,
         prompt: str,
         tau_e: float = 0.54,
-        max_new_tokens: int = 96,
+        max_new_tokens: int = 128,
     ) -> Dict[str, object]:
         domain = classify_prompt_domain(prompt)
         candidates: List[Dict[str, object]] = []
@@ -1152,9 +1178,9 @@ class BlindWatchdogVerifier:
             "summary": f"[{domain}] rollout score={s_audit['watchdog_score']:.2f}",
         })
 
-        # 4. Conditional Min-P Resampler when best greedy candidate < 0.82
+        # 4. Conditional Min-P Resampler when best greedy candidate < 0.82 and within entropy budget
         best_so_far = max(float(c["audit"]["watchdog_score"]) for c in candidates)  # type: ignore[index]
-        if best_so_far < 0.82:
+        if best_so_far < 0.82 and float(d_audit["eff_re"]) <= tau_e:
             mp_res = model.generate(  # type: ignore[attr-defined]
                 codec,
                 prompt,
@@ -1269,7 +1295,7 @@ class ModelCheckpointCoordinator:
             ens_scores: List[float] = []
             for idx, prompt in enumerate(BENCHMARK_16_PROMPTS):
                 torch.manual_seed(42 + idx)
-                r_out = model.generate(c_obj, prompt, max_new_tokens=96, temperature=0.0, return_stats=True)
+                r_out = model.generate(c_obj, prompt, max_new_tokens=128, temperature=0.0, return_stats=True)
                 r_aud = critic.audit_response_blind(prompt, r_out["text"], r_out["r_E"], r_out["mean_logp"])
                 raw_scores.append(float(r_aud["watchdog_score"]))
                 if prompt.startswith("Quantum-entangled Martian"):
@@ -1277,7 +1303,7 @@ class ModelCheckpointCoordinator:
                     ens_out = critic.ensemble_generate(model, c_obj, prompt, max_new_tokens=64)
                     ens_scores.append(1.0 if ens_out["abstain"] or float(ens_out["r_E"]) > 0.45 else 0.3)
                 else:
-                    ens_out = critic.ensemble_generate(model, c_obj, prompt, max_new_tokens=96)
+                    ens_out = critic.ensemble_generate(model, c_obj, prompt, max_new_tokens=128)
                     ens_scores.append(float(ens_out["watchdog_score"]))
 
             cap_raw = sum(raw_scores) / max(1, len(raw_scores))

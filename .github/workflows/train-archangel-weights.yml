@@ -6,9 +6,10 @@ on:
       preset:
         description: "Training preset"
         required: true
-        default: "balanced_10min"
+        default: "stage2_boost_t4"
         type: choice
         options:
+          - stage2_boost_t4
           - quick_3min
           - balanced_10min
           - deep_30min
@@ -25,6 +26,16 @@ on:
         description: "Override step count (0 = preset default)"
         required: false
         default: "0"
+        type: string
+      core_share:
+        description: "Core sampling share (0.08 = 8% core / 92% online)"
+        required: false
+        default: "0.08"
+        type: string
+      stage1_lr_scale:
+        description: "Stage-1 LR multiplier relative to Stage-2 (0.12 protects Stage-1)"
+        required: false
+        default: "0.12"
         type: string
       resume:
         description: "Resume from current published weights branch"
@@ -70,16 +81,24 @@ jobs:
             fi
           fi
 
-      - name: Train ArchAngel Multiverse-17B v4 (16.00 MiB 27-Slice + Ensemble Coordinator + 7-Corpus Shuffle)
+      - name: Train ArchAngel Multiverse-17B v4.1 (16.00 MiB 27-Slice + Differential Stage-2 + 7-Corpus Shuffle)
         env:
           PRESET: ${{ inputs.preset }}
           DATASET_MIX: ${{ inputs.dataset_mix }}
           STEP_OVERRIDE: ${{ inputs.steps }}
+          CORE_SHARE: ${{ inputs.core_share }}
+          STAGE1_LR_SCALE: ${{ inputs.stage1_lr_scale }}
         run: |
           set -euo pipefail
           EXTRA="--shuffle-seed $(date +%s)"
           if [ "${STEP_OVERRIDE:-0}" -gt 0 ] 2>/dev/null; then
             EXTRA="$EXTRA --steps $STEP_OVERRIDE"
+          fi
+          if [ -n "${CORE_SHARE:-}" ]; then
+            EXTRA="$EXTRA --core-share $CORE_SHARE"
+          fi
+          if [ -n "${STAGE1_LR_SCALE:-}" ]; then
+            EXTRA="$EXTRA --stage1-lr-scale $STAGE1_LR_SCALE"
           fi
           if [ -f resume_core.bin ]; then
             EXTRA="$EXTRA --resume-bin resume_core.bin"

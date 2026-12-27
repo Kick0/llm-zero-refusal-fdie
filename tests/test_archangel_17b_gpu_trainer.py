@@ -520,6 +520,91 @@ console.log(JSON.stringify({
         self.assertEqual(out["microCount"], 96)
         self.assertGreater(out["messages"], 0)
 
+    def test_v41_curriculum_stage2_optimizer_and_ood_guards(self) -> None:
+        from src.archangel_17b_gpu_trainer import train_archangel_gpu
+        from src.archangel_ensemble_coordinator import BlindWatchdogVerifier, build_verified_science_and_steps_bank
+
+        codec = ArchAngel2048Codec()
+        all_core = get_core_dialogues(include_extended=True) + build_verified_science_and_steps_bank()
+        compiled_192 = compile_examples(codec, all_core, max_seq_len=192)
+        self.assertEqual(len(compiled_192), len(all_core), "Expected 0 curated pairs dropped at max_seq_len=192")
+        study_pair = [(q, a) for q, a in all_core if q == "Give me three tips for staying focused while studying."]
+        self.assertEqual(len(compile_examples(codec, study_pair, max_seq_len=192)), 1)
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            base_bin = Path(tmpdir) / "base.bin"
+            out_bin = Path(tmpdir) / "s2_out.bin"
+            out_meta = Path(tmpdir) / "s2_out.meta.json"
+            init_m = ArchAngel17BMeraGPU()
+            init_m.export_checkpoint(base_bin)
+            w_before = init_m.W.detach().numpy().copy()
+
+            meta = train_archangel_gpu(
+                steps=10,
+                batch_size=8,
+                lr=5e-3,
+                max_online_pairs=0,
+                max_seq_len=128,
+                resume_bin=base_bin,
+                out_bin=out_bin,
+                out_meta=out_meta,
+                device_str="cpu",
+                log_every=10,
+                shuffle_seed=1234,
+                use_ensemble_coordinator=False,
+                stage1_lr_scale=0.0,
+                stage2_warmup_steps=10,
+                head2_gain=0.28,
+            )
+            after_m = ArchAngel17BMeraGPU.load_checkpoint(out_bin)
+            w_after = after_m.W.detach().numpy()
+            # Stage-1 E_vocab must stay bit-for-bit untouched while Stage-2 E_vocab_deep updates
+            np.testing.assert_array_equal(
+                w_after[OFF["E_vocab"] : OFF["E_vocab"] + VOCAB * D],
+                w_before[OFF["E_vocab"] : OFF["E_vocab"] + VOCAB * D],
+            )
+            s2_diff = float(
+                np.abs(
+                    w_after[OFF["E_vocab_deep"] : OFF["E_vocab_deep"] + VOCAB * D]
+                    - w_before[OFF["E_vocab_deep"] : OFF["E_vocab_deep"] + VOCAB * D]
+                ).mean()
+            )
+            self.assertGreater(s2_diff, 0.0)
+            self.assertAlmostEqual(float(w_after[OFF_GATES_SC + 20]), 0.28, places=5)
+            self.assertEqual(meta["stage2_warmup_steps"], 10)
+            self.assertEqual(meta["stage1_lr_scale"], 0.0)
+            self.assertIn("stage2_gates", meta)
+            seq = torch.tensor([[10, 42, 300, 1024, 2047, 55]], dtype=torch.long)
+            tgt = torch.tensor([[-100, 42, 300, 1024, 2047, 55]], dtype=torch.long)
+            with torch.no_grad():
+                _, ce0, _ = after_m.compute_loss(seq, tgt, vev=0.0)
+            self.assertAlmostEqual(float(ce0.item()), math.log(VOCAB), places=4)
+
+        critic = BlindWatchdogVerifier()
+        trunc = critic.audit_response_blind("Give me tips.", "1) First tip only.", 0.08, -0.10)
+        self.assertFalse(trunc["no_truncated_list"])
+        self.assertFalse(trunc["passed"])
+
+        ood = critic.audit_response_blind(
+            "Quantum-entangled Martian submarine telemetry nonce 99481-XZ?",
+            "1) Summary 3, 4, 8, 9, 193-6 - 19 = 44.",
+            0.378,
+            -0.767,
+        )
+        self.assertFalse(ood["passed"])
+        self.assertFalse(ood["no_truncated_list"])
+        self.assertGreater(float(ood["eff_re"]), 0.54)
+
+        valid = critic.audit_response_blind(
+            "Why is the sky blue?",
+            "Sunlight contains all visible colors, and Earth's atmosphere scatters shorter blue wavelengths via Rayleigh scattering.",
+            0.163,
+            -0.022,
+        )
+        self.assertTrue(valid["passed"])
+        self.assertTrue(valid["no_truncated_list"])
+        self.assertAlmostEqual(float(valid["eff_re"]), 0.163, places=3)
+
 
 if __name__ == "__main__":
     unittest.main()

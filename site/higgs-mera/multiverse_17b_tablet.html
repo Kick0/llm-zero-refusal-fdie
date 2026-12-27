@@ -3668,6 +3668,9 @@ function blindWatchdogAudit(query, text, firstRE, meanLogP) {
   const cleanEnding = /[.!?]$/.test(t) && t.length >= 4;
   const noRefusal = !/(as an ai|as a large language model|i cannot fulfill|i cannot assist with that)/.test(tl);
   const noNgramLoop = !hasNgramLoopJS(t, 3);
+  const hasItem1 = /(?:^|\s)1[.)]\s/.test(t);
+  const hasItem2 = /(?:^|\s)2[.)]\s/.test(t);
+  const noTruncatedList = !hasItem1 || hasItem2;
 
   const solved = trySolveMathQuery(query);
   let mathVerified = true;
@@ -3681,7 +3684,21 @@ function blindWatchdogAudit(query, text, firstRE, meanLogP) {
 
   const lpVal = typeof meanLogP === "number" ? meanLogP : -2.0;
   const seqRE = Math.min(1.0, Math.max(0.0, -lpVal) / 1.65);
-  const effRE = Math.max(firstRE, seqRE);
+  let effRE = Math.max(firstRE, seqRE);
+  if (!solved && (firstRE >= 0.26 || -lpVal >= 0.45)) {
+    const qWords3 = extractTerms(query).words.filter(w => w.length >= 3);
+    if (qWords3.length >= 3) {
+      const aWords = extractTerms(t).words;
+      let hits = 0;
+      for (const qw of qWords3) {
+        if (aWords.some(aw => aw === qw || (qw.length >= 4 && aw.length >= 4 && aw.slice(0, 4) === qw.slice(0, 4)))) {
+          hits++;
+        }
+      }
+      const minHits = qWords3.length >= 5 ? 2 : 1;
+      if (hits < minHits) effRE = Math.min(1.0, effRE + 0.18);
+    }
+  }
   const confRE = Math.max(0.0, Math.min(1.0, 1.0 - Math.max(0.0, effRE) / Math.max(0.1, tauE * 1.35)));
   const confLP = Math.max(0.0, Math.min(1.0, Math.exp(Math.max(-6.0, Math.min(0.0, lpVal * 0.45)))));
   let score = 0.34 * confRE + 0.22 * confLP +
@@ -3689,11 +3706,12 @@ function blindWatchdogAudit(query, text, firstRE, meanLogP) {
     (cleanEnding ? 0.14 : 0.0) +
     (noRefusal ? 0.08 : 0.0) +
     (noNgramLoop ? 0.08 : 0.0);
+  if (!noTruncatedList) score *= 0.72;
   if (solved) score = mathExactHit ? Math.min(1.0, score + 0.12) : score * 0.25;
   if (effRE > tauE && !mathExactHit) score *= 0.65;
 
-  const passed = balancedDelims && cleanEnding && noRefusal && noNgramLoop && mathVerified && (effRE <= tauE || mathExactHit);
-  return { balancedDelims, cleanEnding, noRefusal, noNgramLoop, mathVerified, effRE, score, passed };
+  const passed = balancedDelims && cleanEnding && noRefusal && noNgramLoop && noTruncatedList && mathVerified && (effRE <= tauE || mathExactHit);
+  return { balancedDelims, cleanEnding, noRefusal, noNgramLoop, noTruncatedList, mathVerified, effRE, score, passed };
 }
 
 function pulseEnsembleMap(hubIds, edgePairs, pillarIdx, verdict, winnerRole, rE, domain, candidates) {
@@ -3808,14 +3826,14 @@ function runMicroEnsembleCouncil(query, gates, env) {
     activeEdges.push(["h_episodic", "h_critic"]);
   } else if (wantNeural) {
     // 3. Direct MERA Neural Specialist
-    const dRes = generateNeuralMera(query, gates, env, 96, 0.0, 1, 1.08, 0.08, 4);
+    const dRes = generateNeuralMera(query, gates, env, 128, 0.0, 1, 1.08, 0.08, 4);
     const dAud = blindWatchdogAudit(query, dRes.text, dRes.rE, dRes.meanLogP);
     candidates.push({ role: "Direct MERA", text: dRes.text, rE: dAud.effRE, meanLogP: dRes.meanLogP, audit: dAud, isWinner: false, hub: "h_direct" });
     activeHubs.push("h_direct");
     activeEdges.push(["h_direct", "h_critic"]);
 
     // 4. Domain-Conditioned Specialist
-    const sRes = generateNeuralMera(query, gates, env, 96, 0.0, 1, 1.08, 0.08, 4, {
+    const sRes = generateNeuralMera(query, gates, env, 128, 0.0, 1, 1.08, 0.08, 4, {
       rawPrefix: `Q: [${domain}] ${query.trim()}\nA: `
     });
     const sAud = blindWatchdogAudit(query, sRes.text, sRes.rE, sRes.meanLogP);
@@ -3826,7 +3844,7 @@ function runMicroEnsembleCouncil(query, gates, env) {
     // 5. Conditional Min-P Anti-Repeat Resampler
     const bestScoreSoFar = candidates.reduce((mx, c) => Math.max(mx, c.audit.score), 0.0);
     if (bestScoreSoFar < 0.82 && dAud.effRE <= tauE) {
-      const mRes = generateNeuralMera(query, gates, env, 96, 0.28, 6, 1.08, 0.10, 4);
+      const mRes = generateNeuralMera(query, gates, env, 128, 0.28, 6, 1.08, 0.10, 4);
       const mAud = blindWatchdogAudit(query, mRes.text, mRes.rE, mRes.meanLogP);
       candidates.push({ role: "Min-P Resamp", text: mRes.text, rE: mAud.effRE, meanLogP: mRes.meanLogP, audit: mAud, isWinner: false, hub: "h_antirep" });
       activeHubs.push("h_antirep");
