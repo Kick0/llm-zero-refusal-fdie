@@ -1,0 +1,294 @@
+{
+  "model": "ArchAngel Multiverse-17B Tablet Core (v4 Dual-Stage 16.00 MiB 27-Slice + 34.36B Virtual + Codec v2)",
+  "architecture_version": "4.2",
+  "codec_version": 2,
+  "filename": "v42_s3.bin",
+  "total_slices": 27,
+  "num_gammas": 21,
+  "total_floats": 4194304,
+  "total_bytes": 16777216,
+  "virtual_shards": 131072,
+  "virtual_params": 34359738368,
+  "sha256": "76603d8f93b0f1e0586507a7d10ee7cae940d4e8121963bef7933394dddd8894",
+  "trained_at": "2026-12-27T02:44:17.111375+00:00",
+  "steps": 500,
+  "batch_size": 28,
+  "lr": 0.00055,
+  "shuffle_seed": 202803,
+  "core_share": 0.24,
+  "stage1_lr_scale": 0.45,
+  "stage2_warmup_steps": 0,
+  "stage2_gates": {
+    "g_4gram": 0.70474,
+    "g_ep2": 0.52184,
+    "g_mera2": 0.49011,
+    "g_rope3": 0.23178,
+    "g_rope4": 0.16122,
+    "g_mem2": 0.27623,
+    "g_moe2": 0.22185,
+    "g_swiglu2": 0.22672,
+    "g_bridge2": 0.07692,
+    "g_highway": 0.31661,
+    "g_head2": 0.1819
+  },
+  "device": "cpu",
+  "elapsed_seconds": 326.19,
+  "tokens_trained": 807549,
+  "tokens_per_second": 2475.7,
+  "final_train_ce": 2.26184,
+  "final_loss": 0.05054,
+  "val_loss": 2.75531,
+  "val_perplexity": 15.726,
+  "perplexity": 1.052,
+  "dataset_mix": "all_10_corpora_shuffled",
+  "dataset_summary": {
+    "core_examples": 889,
+    "base_core_examples": 228,
+    "custom_examples": 0,
+    "train_online_examples": 26662,
+    "val_online_examples": 600,
+    "online_sources": [
+      "yahma/alpaca-cleaned:15600",
+      "garage-bAInd/Open-Platypus:10400",
+      "databricks/databricks-dolly-15k:9100",
+      "allenai/sciq:9100",
+      "OpenAssistant/oasst1:6500",
+      "openai/gsm8k:5850",
+      "HuggingFaceTB/smoltalk:3900",
+      "allenai/ai2_arc/ARC-Easy:2037",
+      "allenai/ai2_arc/ARC-Challenge:981",
+      "truthfulqa/truthful_qa:805"
+    ]
+  },
+  "ensemble_audit": {
+    "enabled": true,
+    "val_q_hashes_locked": 558,
+    "scanner": {
+      "input": 27848,
+      "kept": 22897,
+      "dropped_val_collision": 0,
+      "dropped_unbalanced_delims": 346,
+      "dropped_truncated_list": 235,
+      "dropped_missing_ending": 4274,
+      "dropped_missing_context": 0,
+      "dropped_refusal_boilerplate": 96
+    },
+    "verified_math_pairs": 307,
+    "verified_science_and_steps_pairs": 141,
+    "deduped_curated_core_raw": 659,
+    "online_role_augmented": {
+      "DIRECT": 3083,
+      "MATH": 189,
+      "SCIENCE": 713,
+      "STEPS": 137
+    },
+    "core_role_augmented": {
+      "DIRECT": 67,
+      "MATH": 100,
+      "SCIENCE": 48,
+      "STEPS": 15
+    },
+    "compiled_curated_core": 889,
+    "compiled_curated_online": 26662
+  },
+  "sample_generations": [
+    {
+      "prompt": "What is ArchAngel Multiverse-17B Tablet?",
+      "answer": "ArchAngel Multiverse-17B Tablet is a fullscreen Android SDK 34 and Web workstation combining a 16.00 MiB (4,194,304 Float32, 27-slice, 4-layer, 256-expert) resident causal Higgs-MERA core with 131,072 Product-Key sparse expert shards (34.36B virtual parameters), IndexedDB persistence, and CORS-free live web search.",
+      "r_E": 0.0456
+    },
+    {
+      "prompt": "Why is the sky blue?",
+      "answer": "Sunlight contains all visible colors, and Earth's atmosphere scatters shorter blue wavelengths much more strongly than longer red wavelengths via Rayleigh scattering.",
+      "r_E": 0.1947
+    },
+    {
+      "prompt": "How does a battery work?",
+      "answer": "A battery converts stored chemical energy into electrical energy via reactions that push electrons from the negative anode through an external circuit to the positive cathode.",
+      "r_E": 0.0019
+    },
+    {
+      "prompt": "What is photosynthesis?",
+      "answer": "Photosynthesis is the biological process by which plants, algae, and cyanobacteria convert light energy, carbon dioxide (CO2), and water (H2O) into glucose and oxygen (O2).",
+      "r_E": 0.0423
+    },
+    {
+      "prompt": "How does Wi-Fi work?",
+      "answer": "Wi-Fi uses radio waves around 2.4, 5, or 6 GHz to transmit digital packets wirelessly between a router and nearby devices.",
+      "r_E": 0.0284
+    },
+    {
+      "prompt": "What is a transformer?",
+      "answer": "A transformer is a sequence architecture built on multi-head self-attention, positional encodings such as RoPE, SwiGLU feed-forward networks, residual connections, and normalization.",
+      "r_E": 0.0033
+    },
+    {
+      "prompt": "What is the capital of France?",
+      "answer": "The capital of France is Paris.",
+      "r_E": 0.0051
+    },
+    {
+      "prompt": "What is 2 + 2?",
+      "answer": "2 + 2 = 4.",
+      "r_E": 0.004
+    },
+    {
+      "prompt": "Calculate 7 * 8.",
+      "answer": "7 * 8 = 26=4( 7 = 42.",
+      "r_E": 0.0214
+    },
+    {
+      "prompt": "What is 25% of 80?",
+      "answer": "25% of 80 is 20 (0.25 * 80 = 20).",
+      "r_E": 0.0076
+    },
+    {
+      "prompt": "Explain why seasons happen on Earth.",
+      "answer": "Earth's seasons result from its 23.4-degree axial tilt during its yearly solar orbit: the hemisphere tilted sunward receives direct sunlight and longer summer days, while the opposite hemisprow objects towards the differences in the universe.",
+      "r_E": 0.0407
+    },
+    {
+      "prompt": "Give me three tips for staying focused while studying.",
+      "answer": "To staying preferences on a services.",
+      "r_E": 0.0512
+    },
+    {
+      "prompt": "Why does ice float on water?",
+      "answer": "When water freezes, hydrogen bonds lock molecules into an open hexagonal crystal that is less dense than liquid water, so ice floats.",
+      "r_E": 0.0263
+    },
+    {
+      "prompt": "How does gravity work?",
+      "answer": "Gravity is the fundamental attraction between mass and energy. It pulls objects toward one another and curves spacetime, keeping moons orbiting planets and planets orbiting the Sun.",
+      "r_E": 0.0719
+    },
+    {
+      "prompt": "Give me three tips for debugging code.",
+      "answer": "To debug code effectively: 1) Reproduce the failure with the smallest input and read the exact error line. 2) Isolate the root cause with targeted logs or a fair.",
+      "r_E": 0.2091
+    },
+    {
+      "prompt": "Quantum-entangled Martian submarine telemetry nonce 99481-XZ?",
+      "answer": "10 - 19 = 18.",
+      "r_E": 0.3943
+    }
+  ],
+  "base_v41_checkpoint": "v41_s4 (8c7b43d2b46214f8dea006f4b4bc23084efaf053868ca17c7195db0a92bc0d87)",
+  "v42_steps": 1560,
+  "cumulative_steps": 10330,
+  "tournament_winner": "v42_s3",
+  "tournament_score": 0.54706,
+  "capability_raw_score": 0.8437,
+  "capability_ensemble_score": 0.9368,
+  "capability_mean_score": 0.8902,
+  "v0_diff": 2.1e-08,
+  "slice_moves_vs_lcg": {
+    "E_vocab_deep": 0.6141,
+    "H_engram_4gram": 1.0201,
+    "M_episodic_deep": 0.82,
+    "U_mera_deep": 1.2384,
+    "T_tree_deep": 1.1377,
+    "W_attn_deep": 1.026,
+    "T_mem_deep": 2.1312,
+    "MoE_deep_cache": 0.7862,
+    "W_proj_deep": 0.8724,
+    "T_root_deep": 0.4821,
+    "E_cluster_deep": 0.4585,
+    "W_highway": 1.4839,
+    "W_pk_deep": 3.0534
+  },
+  "tournament_scoreboard": [
+    {
+      "label": "v41_prev",
+      "val_ce": 2.86649,
+      "val_ppl": 17.575,
+      "core_ce": 0.07301,
+      "capability_raw_score": 0.8384,
+      "capability_ensemble_score": 0.9396,
+      "capability_mean_score": 0.889,
+      "tournament_score": 0.54231,
+      "v0_diff": 2.1e-08,
+      "sha256_prefix": "8c7b43d2b462"
+    },
+    {
+      "label": "v42_s1",
+      "val_ce": 2.76514,
+      "val_ppl": 15.881,
+      "core_ce": 0.08911,
+      "capability_raw_score": 0.7936,
+      "capability_ensemble_score": 0.9075,
+      "capability_mean_score": 0.8506,
+      "tournament_score": 0.52883,
+      "v0_diff": 2.1e-08,
+      "sha256_prefix": "293bef81958b"
+    },
+    {
+      "label": "v42_s2",
+      "val_ce": 2.75115,
+      "val_ppl": 15.661,
+      "core_ce": 0.06642,
+      "capability_raw_score": 0.8153,
+      "capability_ensemble_score": 0.9211,
+      "capability_mean_score": 0.8682,
+      "tournament_score": 0.53731,
+      "v0_diff": 2.1e-08,
+      "sha256_prefix": "ca1bc1e12517"
+    },
+    {
+      "label": "v42_s3",
+      "val_ce": 2.75531,
+      "val_ppl": 15.726,
+      "core_ce": 0.05054,
+      "capability_raw_score": 0.8437,
+      "capability_ensemble_score": 0.9368,
+      "capability_mean_score": 0.8902,
+      "tournament_score": 0.54706,
+      "v0_diff": 2.1e-08,
+      "sha256_prefix": "76603d8f93b0"
+    },
+    {
+      "label": "v42_swa_a",
+      "val_ce": 2.74487,
+      "val_ppl": 15.563,
+      "core_ce": 0.05384,
+      "capability_raw_score": 0.8165,
+      "capability_ensemble_score": 0.9125,
+      "capability_mean_score": 0.8645,
+      "tournament_score": 0.53591,
+      "v0_diff": 2.1e-08,
+      "sha256_prefix": "9888ef6ac1dd"
+    },
+    {
+      "label": "v42_swa_b",
+      "val_ce": 2.74736,
+      "val_ppl": 15.601,
+      "core_ce": 0.05316,
+      "capability_raw_score": 0.8167,
+      "capability_ensemble_score": 0.9161,
+      "capability_mean_score": 0.8664,
+      "tournament_score": 0.53664,
+      "v0_diff": 2.1e-08,
+      "sha256_prefix": "68bcd5df66f3"
+    },
+    {
+      "label": "v42_swa_c",
+      "val_ce": 2.74789,
+      "val_ppl": 15.61,
+      "core_ce": 0.05573,
+      "capability_raw_score": 0.8169,
+      "capability_ensemble_score": 0.9188,
+      "capability_mean_score": 0.8679,
+      "tournament_score": 0.53728,
+      "v0_diff": 2.1e-08,
+      "sha256_prefix": "27087fb2ca83"
+    }
+  ],
+  "parity_max_abs_diff": {
+    "h_out": 1.79e-07,
+    "h_out_1": 1.79e-07,
+    "h_out_2": 1.49e-08,
+    "pC": 1.79e-07,
+    "pF": 1.19e-07,
+    "r_E": 1.26e-07
+  }
+}
